@@ -495,7 +495,9 @@ const EBFU_SKIP = /календар|история|calendar|history|събити
 
 async function handleEbfu(request, url, env) {
   if (request.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
-  const member = await checkMember(request.headers.get('Authorization') || '', env);
+  // a login for the site's ebfu-auth function (signing in with ebfu.net) comes with a one-time ticket instead of a member's login
+  const nonce = url.pathname === '/ebfu/login' ? request.headers.get('X-Ebfu-Nonce') || '' : '';
+  const member = /^[0-9a-f]{64}$/.test(nonce) ? await takeTicket(nonce, env) : await checkMember(request.headers.get('Authorization') || '', env);
   if (!member.ok) return json({ ok: false, error: member.error }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'bad request' }, 400); }
@@ -506,6 +508,15 @@ async function handleEbfu(request, url, env) {
     if (url.pathname === '/ebfu/probe') return json(await ebfuProbe(String(body.url || ''), Number(body.at) || 0));
   } catch (e) { return json({ ok: false, error: 'ebfu.net: ' + (e.name === 'TimeoutError' ? 'no answer in time' : e.message), diag }); }
   return json({ ok: false, error: 'unknown action' }, 404);
+}
+
+async function takeTicket(nonce, env) {
+  const base = env.SUPABASE_URL || SB_URL, key = env.SUPABASE_ANON_KEY || SB_KEY;
+  try {
+    const r = await fetch(base + '/rest/v1/rpc/ebfu_signin_nonce_take', { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_nonce: nonce }), signal: AbortSignal.timeout(8000) });
+    return r.ok && (await r.json()) === true ? { ok: true } : { ok: false, error: 'The sign-in ticket is not valid.' };
+  } catch (e) { return { ok: false, error: 'Could not check the sign-in ticket: ' + e.message }; }
 }
 
 async function checkMember(auth, env) {

@@ -4580,11 +4580,11 @@ const Quiz = (() => {
 })();
 
 /* ======================= UI: ACCOUNT ======================= */
-let ACC_TAB = 'login', ACC_KEY = '';
+let ACC_TAB = 'ebfu', ACC_KEY = '';   // the sign-in tabs: ebfu (ebfu.net's username and password), login (email), register
 function renderAccount(force){
   const box = $('#accountBox');
   const key = [AUTH, USER && USER.id, PROFILE && PROFILE.approved, PROFILE && PROFILE.role, PROFILE && PROFILE.display_name, RECOVERY, ACC_TAB,
-    EBFU ? EBFU.name + EBFU.at : '-', EBFU_BUSY].join('|');
+    EBFU ? EBFU.name + EBFU.at : '-', EBFU_BUSY, recentFails().length].join('|');
   if (!force && key === ACC_KEY && box.firstChild) return;   // nothing changed — keep the form and what's typed in it
   ACC_KEY = key;
   preserveForm(box, () => drawAccount(box));
@@ -4599,24 +4599,34 @@ function drawAccount(box){
   }
   if (USER) {
     const status = isAdmin() ? 'Администратор' : approved() ? 'Одобрен член — можете да гледате, качвате и коментирате клипове' : 'Чака одобрение от администратор';
-    box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || USER.email)}</h2>
-      <p class="muted">${esc(USER.email)}</p><p><b>Статус:</b> ${esc(status)}</p>
+    const viaEbfu = viaEbfuAddr(USER.email);
+    box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || (viaEbfu ? 'Член' : USER.email))}</h2>
+      <p class="muted">${viaEbfu ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</p><p><b>Статус:</b> ${esc(status)}</p>
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p>
       <div class="bar">${approved() ? '<a class="btn primary" href="#videos">Качи клип</a>' : ''}${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button id="btnLogout">Изход</button></div></div>
-      ${approved() ? ebfuCard() : '<div class="card"><h2>ebfu.net</h2><p class="muted">Връзката с профила ви в ebfu.net се отключва, щом администраторът ви одобри.</p></div>'}`;
+      ${ebfuCard()}`;
     return;
   }
-  const login = ACC_TAB === 'login';
-  box.innerHTML = `<div class="card">
-    <div class="bar"><button class="${login ? 'primary' : ''}" data-tab="login">Вход</button><button class="${!login ? 'primary' : ''}" data-tab="register">Регистрация</button></div>
-    <form class="form" id="${login ? 'loginForm' : 'regForm'}">
-      ${login ? '' : '<label>Име, което се показва до клиповете ви<input type="text" name="name" required maxlength="60" autocomplete="nickname"></label>'}
+  const tab = ACC_TAB, blocked = tab === 'ebfu' && recentFails().length >= 2;
+  const tabs = `<div class="bar acctabs" role="tablist">${[['ebfu', 'Вход с ebfu.net'], ['login', 'Вход с имейл'], ['register', 'Регистрация']]
+    .map(([k, l]) => `<button class="${tab === k ? 'primary' : ''}" data-tab="${k}" role="tab" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
+  const form = tab === 'ebfu' ? `<form class="form" id="ebfuLoginForm" autocomplete="off">
+      <p>Влезте със същото потребителско име и парола като в ebfu.net. Не е нужно одобрение: профилът ви в сайта се създава при първия вход, а целият мач от видеоархива се отваря веднага.</p>
+      <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required maxlength="200" autocomplete="current-password"></label>
+      <p class="muted">Паролата отива веднъж до ebfu.net за входа и не се пази никъде. ebfu.net заключва профил след 5 грешни пароли, затова сайтът спира за 30 минути след 2 неуспешни опита.</p>
+      <div class="bar"><button class="primary" type="submit" ${blocked ? 'disabled' : ''}>Влез с ebfu.net</button></div>
+      <div id="accMsg" class="msg${blocked ? ' err' : ''}">${blocked ? 'Два неуспешни опита за последните 30 минути. Проверете потребителското име и паролата в самия ebfu.net и опитайте по-късно.' : ''}</div>
+    </form>` : `<form class="form" id="${tab === 'login' ? 'loginForm' : 'regForm'}">
+      ${tab === 'login' ? '' : '<label>Име, което се показва до клиповете ви<input type="text" name="name" required maxlength="60" autocomplete="nickname"></label>'}
       <label>Имейл<input type="email" name="email" required autocomplete="email"></label>
-      <label>Парола${login ? '' : ' (поне 8 знака)'}<input type="password" name="password" required ${login ? 'autocomplete="current-password"' : 'minlength="8" autocomplete="new-password"'}></label>
-      <div class="bar"><button class="primary" type="submit">${login ? 'Влез' : 'Създай профил'}</button>${login ? '<button type="button" id="btnForgot">Забравена парола?</button>' : ''}</div>
+      <label>Парола${tab === 'login' ? '' : ' (поне 8 знака)'}<input type="password" name="password" required ${tab === 'login' ? 'autocomplete="current-password"' : 'minlength="8" autocomplete="new-password"'}></label>
+      <div class="bar"><button class="primary" type="submit">${tab === 'login' ? 'Влез' : 'Създай профил'}</button>${tab === 'login' ? '<button type="button" id="btnForgot">Забравена парола?</button>' : ''}</div>
       <div id="accMsg" class="msg"></div>
-    </form>
-    <p class="muted">За новините не ви трябва профил. Профилите са за клиповете на членовете — гледане, качване и коментари след одобрение от администратор — и за да пазите прочетеното на всичките си устройства.</p>
+      ${tab === 'register' ? '<p class="muted">Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате: „Вход с ebfu.net“.</p>' : ''}
+    </form>`;
+  box.innerHTML = `<div class="card">${tabs}${form}
+    <p class="muted">За новините не ви трябва профил. Профилите са за клиповете на членовете — гледане, качване и коментари — за целия мач от видеоархива на ebfu.net и за да пазите прочетеното на всичките си устройства.</p>
   </div>`;
 }
 function accSay(t, cls){ const m = $('#accMsg'); if (m) { m.textContent = t; m.className = 'msg ' + (cls || ''); } }
@@ -4632,6 +4642,7 @@ function ebfuCard(){
   if (!EBFU) {
     const blocked = recentFails().length >= 2;
     return `<div class="card" id="ebfuCard"><h2>ebfu.net</h2>
+      ${approved() ? '' : '<p><b>Свържете профила си в ebfu.net и ще бъдете одобрени веднага, без да чакате администратор.</b></p>'}
       <p class="muted">Свържете своя профил в ebfu.net, за да може сайтът да отваря видео от мачовете в архива на БФС вместо вас. Паролата се използва веднъж за вход и не се пази никъде. Пази се само сесията на ebfu.net, на това устройство.</p>
       <form class="form" id="ebfuForm" autocomplete="off">
         <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
@@ -4658,30 +4669,73 @@ async function ebfuCall(action, payload){
   return j;
 }
 function ebfuSay(text, cls){ EBFU_MSG = text ? { text, cls } : null; renderAccount(true); }
+// ebfu.net's login, through the site's ebfu-auth function: signing in with it (link false), or connecting it to the
+// account one is logged in to (link true; the first time it approves a member not yet approved)
+const viaEbfuAddr = e => /@ebfu\.invalid$/i.test(String(e || ''));
+async function ebfuAuth(username, password, link){
+  const token = link ? await siteToken() : null;
+  if (link && !token) throw new Error('Влезте отново в сайта.');
+  let r;
+  try {
+    r = await fetch(SB_CONF.url + '/functions/v1/ebfu-auth', { method: 'POST', body: JSON.stringify({ username, password, link: !!link }),
+      headers: { 'Content-Type': 'application/json', apikey: SB_CONF.key, ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
+  } catch (e) { throw new Error('Няма връзка с услугата за вход. Опитайте пак.'); }
+  const j = await r.json().catch(() => ({ ok: false, error: 'Услугата за вход отговори ' + r.status + '.' }));
+  if (j.diag && j.diag.length) log('ebfu.net login: ' + j.diag.join(' → '));
+  return j;
+}
+// a refused login counts toward the 30-minute stop; a login page the site couldn't read goes to the developer (never the password)
+async function ebfuFailed(j){
+  if (j.refused || /ebfu\.net says|did not accept/.test(j.error || '')) saveJSON(EBFU_FAILS, recentFails().concat(Date.now()));
+  if (j.inspect && !/ebfu\.net says/.test(j.error || '') && SB) {
+    const { error } = await SB.from('ebfu_reports').insert({ report: { stage: 'login', error: j.error, page: j.inspect, steps: j.diag || [] } });
+    if (!error) return (j.error || 'Входът не успя.') + ' Сайтът изпрати на разработчика как е построена страницата за вход на ebfu.net (без паролата), за да се поправи.';
+  }
+  return j.error || 'Входът не успя.';
+}
+function ebfuSession(j){
+  EBFU = { session: j.ebfu.session, name: j.ebfu.name || '', at: Date.now(), w: j.ebfu.width || '' };
+  EBFU_EXPIRED = false;
+  saveJSON(EBFU_KEY, EBFU); saveJSON(EBFU_FAILS, []);
+}
+async function reloadProfile(){
+  if (!USER) return;
+  const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').eq('id', USER.id).maybeSingle();
+  if (data) PROFILE = data;
+  renderAll(); loadVideos(); Forum.load();
+}
 async function ebfuConnect(form){
   if (recentFails().length >= 2) return ebfuSay('Два неуспешни опита за последните 30 минути — изчакайте, преди да опитате пак.', 'err');
   const f = new FormData(form), username = String(f.get('ebfu_user') || '').trim(), password = String(f.get('ebfu_pass') || '');
   if (!username || !password) return;
   EBFU_BUSY = true; EBFU_MSG = null; renderAccount(true);
   try {
-    const j = await ebfuCall('login', { username, password });
+    const j = await ebfuAuth(username, password, true);
     EBFU_BUSY = false;
-    if (!j.ok) {
-      if (/ebfu\.net says|did not accept/.test(j.error || '')) saveJSON(EBFU_FAILS, recentFails().concat(Date.now()));
-      // the site couldn't make sense of ebfu.net's login page: send how that page is built (never the password)
-      let sent = '';
-      if (j.inspect && !/ebfu\.net says/.test(j.error || '')) {
-        const { error } = await SB.from('ebfu_reports').insert({ report: { stage: 'login', error: j.error, page: j.inspect, steps: j.diag || [] } });
-        sent = error ? '' : ' Сайтът изпрати на разработчика как е построена страницата за вход на ebfu.net (без паролата), за да се поправи.';
-      }
-      return ebfuSay((j.error || 'Връзката не успя.') + sent, 'err');
-    }
-    EBFU = { session: j.session, name: j.name || '', at: Date.now(), w: j.width || '' };
-    EBFU_EXPIRED = false;
-    saveJSON(EBFU_KEY, EBFU); saveJSON(EBFU_FAILS, []);
-    ebfuSay('Свързано. Целият мач вече се отваря на страницата на всеки български мач.', 'ok');
+    if (!j.ok) return ebfuSay(await ebfuFailed(j), 'err');
+    ebfuSession(j);
+    if (j.approved) await reloadProfile();
+    ebfuSay(j.approved ? 'Свързано и одобрено: вече можете да гледате, качвате и коментирате клипове, а целият мач се отваря на страницата на всеки български мач.'
+      : j.other ? 'Свързано за видеоархива. Този профил в ebfu.net вече е свързан с друг профил в сайта, затова входът с ebfu.net води там.'
+      : 'Свързано. Целият мач вече се отваря на страницата на всеки български мач.', 'ok');
     if (EBFU_BACK) { const h = EBFU_BACK; EBFU_BACK = ''; location.hash = h; }   // back to the match the member came from
   } catch (e) { EBFU_BUSY = false; ebfuSay(e.message, 'err'); }
+}
+// signing in with ebfu.net: the function finds or makes the member, the browser turns its token into a session
+async function ebfuSignIn(form){
+  if (recentFails().length >= 2) return renderAccount(true);
+  const f = new FormData(form), username = String(f.get('ebfu_user') || '').trim(), password = String(f.get('ebfu_pass') || '');
+  if (!username || !password) return;
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Влизане…'; accSay('');
+  try {
+    const j = await ebfuAuth(username, password, false);
+    if (!j.ok) { const t = await ebfuFailed(j); renderAccount(true); if (recentFails().length < 2) accSay(t, 'err'); return; }   // (two refused: the form says it stops)
+    ebfuSession(j);
+    const { error } = await SB.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
+    if (error) throw error;
+    if (EBFU_BACK) { const h = EBFU_BACK; EBFU_BACK = ''; location.hash = h; }
+  } catch (e) { btn.disabled = false; btn.textContent = 'Влез с ebfu.net'; accSay(e.message || String(e), 'err'); }
 }
 // ── the whole match, from ebfu.net's video archive. After a match the clubs upload their recording to ebfu.net (one or
 // both of them); the match page finds it with the member's own ebfu.net session and plays it here. A round's page in
@@ -4826,8 +4880,8 @@ function fullHtml(m){
   const p = t => `<p class="mempty">${t}</p>`;
   if (m.status === 'live') return box(p('Записът на целия мач се появява тук, след като отборите го качат в ebfu.net.'));
   if (AUTH === 'loading') return box(LOADING('Зареждане…', true));
-  if (!USER) return box(p('Целият мач от видеоархива на ebfu.net се гледа тук с вашия профил в ebfu.net. <a href="#account">Влезте в сайта</a>.'));
-  if (!approved()) return box(p('Целият мач от видеоархива на ebfu.net се отключва, щом администраторът одобри профила ви.'));
+  if (!USER) return box(p('Целият мач от видеоархива на ebfu.net се гледа тук с вашия профил в ebfu.net. <a href="#account" data-ebfu-go>Влезте с ebfu.net</a>.'));
+  if (!approved()) return box(p('Целият мач от видеоархива на ebfu.net се отключва, щом свържете профила си в ebfu.net — тогава сте одобрени веднага. <a href="#account" data-ebfu-go>Свържете ebfu.net</a>.'));
   if (got && got.v.length) {
     const two = got.v.length > 1;
     return box(`<div class="vbtns">${got.v.map((v, i) => { const by = ebfuBy(m, v);
@@ -5264,6 +5318,7 @@ function ebfuPlay(m, i, at){
 const redirectTo = () => location.origin + location.pathname;
 async function onAccountSubmit(form){
   if (form.id === 'ebfuForm') return ebfuConnect(form);
+  if (form.id === 'ebfuLoginForm') return ebfuSignIn(form);
   const f = new FormData(form), btn = form.querySelector('button[type=submit]');
   btn.disabled = true;
   try {
@@ -5294,7 +5349,7 @@ function renderAdmin(){
   ADMIN_KEY = key;
   if (!isAdmin()) { box.innerHTML = '<p class="muted">Само за администратори.</p>'; return; }
   const pending = USERS.filter(u => !u.approved && u.role !== 'admin');
-  const rows = u => `<tr><td><b>${esc(u.display_name || '—')}</b><div class="muted">${esc(u.email || '')}</div><div class="muted">регистриран ${esc(fmtDay(Date.parse(u.created_at)))}</div></td>
+  const rows = u => `<tr><td><b>${esc(u.display_name || '—')}</b><div class="muted">${viaEbfuAddr(u.email) ? 'вход с ebfu.net' : esc(u.email || '')}</div><div class="muted">регистриран ${esc(fmtDay(Date.parse(u.created_at)))}</div></td>
     <td>${u.role === 'admin' ? 'Администратор' : u.approved ? 'Одобрен' : '<b>Чака</b>'}</td>
     <td>${u.role === 'admin' ? '' : u.approved ? `<button class="small" data-approve="${esc(u.id)}" data-val="0">Отнеми</button>` : `<button class="small primary" data-approve="${esc(u.id)}" data-val="1">Одобри</button>`}</td></tr>`;
   box.innerHTML = `<div class="card"><h2>Членове</h2><p class="muted">${pending.length} чакат одобрение · общо ${USERS.length}</p>

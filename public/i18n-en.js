@@ -257,6 +257,27 @@ window.BGRW_EN = {
     // the player on a phone: taps on the sides of the picture, two fingers to zoom
     'Докоснете два пъти вляво или вдясно: 10 секунди назад или напред, всяко следващо докосване още 10. Увеличение: с два пръста.':
       'Double-tap on the left or right: 10 seconds back or forward, each further tap 10 more. Zoom: with two fingers.',
+    // signing in with ebfu.net
+    'Вход с ebfu.net': 'Log in with ebfu.net', 'Вход с имейл': 'Log in with email', 'Влез с ebfu.net': 'Log in with ebfu.net', 'Влизане…': 'Logging in…',
+    'Влезте със същото потребителско име и парола като в ebfu.net. Не е нужно одобрение: профилът ви в сайта се създава при първия вход, а целият мач от видеоархива се отваря веднага.':
+      'Log in with the same username and password as on ebfu.net. No approval needed: your account on this site is created the first time, and full matches from the video archive open straight away.',
+    'Паролата отива веднъж до ebfu.net за входа и не се пази никъде. ebfu.net заключва профил след 5 грешни пароли, затова сайтът спира за 30 минути след 2 неуспешни опита.':
+      'The password goes to ebfu.net once, for the login, and is not stored anywhere. ebfu.net locks an account after 5 wrong passwords, so the site stops for 30 minutes after 2 failed attempts.',
+    'Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате: „Вход с ebfu.net“.': 'An email account waits for an admin’s approval. With an ebfu.net account you don’t wait: “Log in with ebfu.net”.',
+    'За новините не ви трябва профил. Профилите са за клиповете на членовете — гледане, качване и коментари — за целия мач от видеоархива на ebfu.net и за да пазите прочетеното на всичките си устройства.':
+      'You don’t need an account for the news. Accounts are for the members’ clips — watching, uploading and commenting — for full matches from the ebfu.net video archive, and to keep what you’ve read on all your devices.',
+    'Влизате с профила си в ebfu.net': 'You log in with your ebfu.net account', 'вход с ebfu.net': 'logs in with ebfu.net',
+    'Свържете профила си в ebfu.net и ще бъдете одобрени веднага, без да чакате администратор.': 'Connect your ebfu.net account and you are approved straight away, without waiting for an admin.',
+    'Свързано и одобрено: вече можете да гледате, качвате и коментирате клипове, а целият мач се отваря на страницата на всеки български мач.':
+      'Connected and approved: you can now watch, upload and comment on clips, and the full match opens on every Bulgarian match page.',
+    'Свързано за видеоархива. Този профил в ebfu.net вече е свързан с друг профил в сайта, затова входът с ebfu.net води там.':
+      'Connected for the video archive. This ebfu.net account is already connected to another account on this site, so logging in with ebfu.net leads there.',
+    'Два неуспешни опита с това потребителско име за последните 30 минути. ebfu.net заключва профила след 5 грешни пароли — проверете паролата в самия ebfu.net и опитайте по-късно.':
+      'Two failed attempts with this username in the last 30 minutes. ebfu.net locks the account after 5 wrong passwords — check the password on ebfu.net itself and try later.',
+    'Твърде много опити от тази мрежа. Опитайте след половин час.': 'Too many attempts from this network. Try again in half an hour.',
+    'Въведете потребителското име и паролата си в ebfu.net.': 'Enter your ebfu.net username and password.', 'Няма връзка с услугата за вход. Опитайте пак.': 'No connection to the login service. Try again.',
+    'Влезте с ebfu.net': 'Log in with ebfu.net', 'Свържете ebfu.net': 'Connect ebfu.net',
+    'Целият мач от видеоархива на ebfu.net се отключва, щом свържете профила си в ebfu.net — тогава сте одобрени веднага.': 'The full match from the ebfu.net video archive opens once you connect your ebfu.net account — you are approved straight away.',
     // the full match from ebfu.net's video archive, on the match page
     'Целият мач': 'Full match', 'запис на': 'recording by', 'качен от': 'uploaded by',
     'И двата отбора са качили запис във видеоархива на ebfu.net.': 'Both clubs uploaded a recording to the ebfu.net video archive.',
@@ -351,7 +372,7 @@ window.BGRW_EN = {
     ['(\\d+) чакат одобрение · общо (\\d+)', '$1 waiting for approval · $2 in total'], ['регистриран (.+)', 'registered $1'],
     ['Свързано като (.+) · от (.+)', 'Connected as $1 · since $2'],
     ['проверено в (\\d{1,2}:\\d{2})', 'checked at $1'],
-    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
+    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
     ['ebfu\\.net не отговори както трябва: (.+)', 'ebfu.net did not answer properly: $1'],
   ],
 };

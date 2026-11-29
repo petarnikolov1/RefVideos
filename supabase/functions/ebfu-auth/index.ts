@@ -1,0 +1,148 @@
+// ebfu-auth: signing in to the site with an ebfu.net account, and connecting one to the account a member is logged in to.
+//
+// POST { username, password }                     → sign in: the member whose ebfu.net account this is, or a new member,
+//                                                    approved (ebfu.net vouches for them). Answers { ok, token_hash,
+//                                                    created, ebfu: { session, name, width } }; the browser turns the
+//                                                    token into its session (auth.verifyOtp) and keeps the ebfu.net session.
+// POST { username, password, link: true }         → with the member's Authorization: connects this ebfu.net account to
+//   their account and, the first time, approves them. Answers { ok, linked, approved, other, ebfu }.
+//
+// ebfu.net is logged in to by the site's worker (/ebfu/login), the same way Profile has always connected it; this function
+// sends it a one-time ticket (ebfu_signin_nonces) instead of a member's login. The password goes to ebfu.net once and is
+// not stored or logged anywhere. ebfu.net locks an account after 5 wrong passwords, so a username gets 2 refused tries in
+// 30 minutes here (and a network 10 tries), counted in ebfu_signin_attempts (kept a day). Only a hash of the username is
+// kept, in ebfu_accounts, to find the member again. A new member's address is a placeholder (ebfu-…@ebfu.invalid) that no
+// mail is ever sent to; their name on the site is the name ebfu.net shows, else the username.
+//
+// POST { selftest: true } with the x-sync-key header: creates a placeholder user, makes its sign-in token and deletes it.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const SB_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SECRET = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default; } catch { return undefined; } })();
+const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || SECRET || '';
+const SITE = (Deno.env.get('SITE_URL') || 'https://refvideos.pages.dev').replace(/\/$/, '');
+const db = createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const out = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+const MIN = 60e3;
+const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const placeholder = (key: string) => `ebfu-${key.slice(0, 24)}@ebfu.invalid`;
+
+// the worker logs in to ebfu.net with a ticket from here
+async function workerLogin(username: string, password: string) {
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const { error } = await db.from('ebfu_signin_nonces').insert({ nonce });
+  if (error) throw new Error('ticket: ' + error.message);
+  const r = await fetch(SITE + '/ebfu/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Ebfu-Nonce': nonce },
+    body: JSON.stringify({ username, password }), signal: AbortSignal.timeout(45000) });
+  if (!(r.headers.get('content-type') || '').includes('json')) throw new Error(`the site answered ${r.status}`);
+  return await r.json();
+}
+
+// a sign-in token for a user (the browser exchanges it for a session); no mail is sent
+async function tokenFor(email: string) {
+  const { data, error } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+  if (error || !data?.properties?.hashed_token) throw new Error('sign-in link: ' + (error?.message || 'no token'));
+  return data.properties.hashed_token;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return out({ ok: false, error: 'POST only' }, 405);
+  const body = await req.json().catch(() => ({}));
+
+  if (body.selftest) {
+    const k = req.headers.get('x-sync-key') ?? '';
+    const { data: okKey } = await db.rpc('football_sync_key_ok', { k });
+    if (!k || okKey !== true) return out({ ok: false, error: 'forbidden' }, 403);
+    const email = placeholder(await sha256('selftest-' + crypto.randomUUID()));
+    const steps: string[] = [];
+    let id = '';
+    try {
+      const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { display_name: 'selftest', via: 'ebfu' } });
+      if (error) throw new Error('create: ' + error.message);
+      id = data.user.id; steps.push('created ' + email);
+      steps.push('token ' + ((await tokenFor(email)) ? 'made' : 'missing'));
+      return out({ ok: true, steps });
+    } catch (e) { return out({ ok: false, steps, error: String((e as Error).message ?? e) }); }
+    finally { if (id) await db.auth.admin.deleteUser(id); }
+  }
+
+  const username = String(body.username ?? '').trim(), password = String(body.password ?? '');
+  if (!username || !password) return out({ ok: false, error: 'Въведете потребителското име и паролата си в ebfu.net.' }, 400);
+  if (username.length > 80 || password.length > 200) return out({ ok: false, error: 'Твърде дълго потребителско име или парола.' }, 400);
+  const key = await sha256(username.toLowerCase());
+  const ip = (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || '').split(',')[0].trim().slice(0, 64) || null;
+
+  // connecting from a logged-in account: who
+  let caller: { id: string } | null = null;
+  if (body.link) {
+    const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data, error } = jwt ? await db.auth.getUser(jwt) : { data: null, error: true };
+    if (error || !data?.user) return out({ ok: false, error: 'Влезте отново в сайта.' }, 401);
+    caller = data.user;
+  }
+
+  try {
+    // the limits: 2 refused tries for a username, 10 tries from a network, in 30 minutes
+    const since = new Date(Date.now() - 30 * MIN).toISOString();
+    const { data: mine } = await db.from('ebfu_signin_attempts').select('ok').eq('ebfu_key', key).gte('at', since);
+    if ((mine || []).filter(x => !x.ok).length >= 2)
+      return out({ ok: false, limited: true, error: 'Два неуспешни опита с това потребителско име за последните 30 минути. ebfu.net заключва профила след 5 грешни пароли — проверете паролата в самия ebfu.net и опитайте по-късно.' }, 429);
+    if (ip) {
+      const { count } = await db.from('ebfu_signin_attempts').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('at', since);
+      if ((count ?? 0) >= 10) return out({ ok: false, limited: true, error: 'Твърде много опити от тази мрежа. Опитайте след половин час.' }, 429);
+    }
+
+    const j = await workerLogin(username, password);
+    const refused = !j.ok && /ebfu\.net says|did not accept/.test(j.error || '');
+    if (j.ok || refused) await db.from('ebfu_signin_attempts').insert({ ebfu_key: key, ip, ok: !!j.ok });
+    if (Math.random() < 0.05) await db.from('ebfu_signin_attempts').delete().lt('at', new Date(Date.now() - 24 * 60 * MIN).toISOString());
+    if (!j.ok) return out({ ok: false, refused, error: j.error || 'ebfu.net did not accept the login.', inspect: j.inspect, diag: j.diag });
+    const ebfu = { session: j.session, name: j.name || '', width: j.width || '' };
+
+    const { data: row } = await db.from('ebfu_accounts').select('user_id').eq('ebfu_key', key).maybeSingle();
+    const now = new Date().toISOString();
+
+    if (caller) {
+      // connecting: the first link approves a member not yet approved (an admin's later "Отнеми" stays: no second time)
+      if (row && row.user_id !== caller.id) return out({ ok: true, other: true, linked: false, approved: false, ebfu });
+      if (row) { await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key); return out({ ok: true, linked: true, approved: false, ebfu }); }
+      const { data: prof } = await db.from('profiles').select('approved,role').eq('id', caller.id).maybeSingle();
+      const approve = !!prof && !prof.approved && prof.role !== 'admin';
+      const { error: le } = await db.from('ebfu_accounts').insert({ ebfu_key: key, user_id: caller.id, approved_by_ebfu: approve });
+      if (le) throw new Error('link: ' + le.message);
+      if (approve) { const { error } = await db.from('profiles').update({ approved: true }).eq('id', caller.id); if (error) throw new Error('approve: ' + error.message); }
+      return out({ ok: true, linked: true, approved: approve, ebfu });
+    }
+
+    // signing in: the member this account belongs to, or a new one
+    let email = '', created = false;
+    if (row) {
+      const { data, error } = await db.auth.admin.getUserById(row.user_id);
+      if (error || !data?.user?.email) throw new Error('member: ' + (error?.message || 'no address'));
+      email = data.user.email;
+      await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key);
+    } else {
+      email = placeholder(key);
+      const name = String(j.name || username).trim().slice(0, 60);
+      let uid = '';
+      const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { display_name: name, via: 'ebfu' } });
+      if (data?.user) { uid = data.user.id; created = true; }
+      else {
+        // (the address is taken: a member made earlier whose link was lost) the sign-in link names them
+        const { data: l, error: le } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+        if (le || !l?.user) throw new Error('new member: ' + (error?.message || le?.message));
+        uid = l.user.id;
+      }
+      const { error: pe } = await db.from('profiles').update({ approved: true }).eq('id', uid);
+      if (pe) throw new Error('approve: ' + pe.message);
+      const { error: ie } = await db.from('ebfu_accounts').insert({ ebfu_key: key, user_id: uid, approved_by_ebfu: true });
+      if (ie) throw new Error('link: ' + ie.message);
+    }
+    return out({ ok: true, created, token_hash: await tokenFor(email), ebfu });
+  } catch (e) {
+    return out({ ok: false, error: 'Входът с ebfu.net не успя: ' + String((e as Error).message ?? e) }, 500);
+  }
+});
