@@ -1116,6 +1116,7 @@
   #feed .card.hero h2{font:800 clamp(31px,8.4vw,54px)/1.02 var(--f-num);letter-spacing:.002em;margin:12px 0 0;max-width:20ch;text-shadow:0 1px 18px rgba(0,0,0,.18)}
   #feed .card.hero h2 a:hover{text-decoration-thickness:2px;text-underline-offset:.12em}
   #feed .card.hero.read h2{color:rgba(255,255,255,.78)}
+  #feed .card.hero.long h2{font-size:clamp(27px,6.8vw,42px);max-width:26ch}
   #feed .card.hero .hdesc{margin:14px 0 0;max-width:60ch;font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.9);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   #feed .card.hero .hsrc{margin:12px 0 0;font-size:13.5px;color:rgba(255,255,255,.8)}
   #feed .card.hero .mlinks{margin-top:14px}
@@ -2799,7 +2800,14 @@ function sideRx(){
     'Енцо Фернандес', 'Мак Алистър', 'Мадуеке', 'Палмър', 'Рашфорд', 'Неймар', 'Модрич', 'Ван Дайк', 'Деклан Райс', 'Одегор', 'Грийлиш', 'Лаутаро', 'Осимен', 'Педри',
     'Рафиня', 'Родри', 'Калвин Филипс', 'Калафиори', 'Ибрахимович', 'Гюлер', 'Рой Кийн', 'Гари Невил', 'Карагър', 'Шиърър', 'Линекер',
     'Майкъл Оливър', 'Антъни Тейлър', 'Пол Тиърни', 'Саймън Хупър', 'Крис Кавана', 'Хауърд Уеб', 'Колина', 'Орсато', 'Матеу Лаос', 'Марчиняк', 'Тюрпен', 'Летексие',
-    'Мариани', 'Цвайер', 'Айтекин', 'Винчич', 'Инфантино', 'Тръмп', 'Сицилия', 'Топ 5', '[Сс]ветовен рекорд'];
+    'Мариани', 'Цвайер', 'Айтекин', 'Винчич', 'Инфантино', 'Тръмп', 'Сицилия', 'Топ 5', '[Сс]ветовен рекорд',
+    // the big clubs' players most written about ("Беше ли дърпнат Доку за косата и трябваше ли Тимбер да получи червен картон?");
+    // not the names that are Bulgarian words or of players here (Шоу, Габриел, Педро, Бруно or Енцо alone)
+    'Доку', 'Тимбер', 'Хавертц', 'Мартинели', 'Салиба', 'Мерино', 'Гьокереш', 'Гвардиол', 'Шерки', 'Райндерс', 'Мармуш', 'Вирц', 'Исак', 'Гакпо', 'Собослаи', 'Гравенберх',
+    'Конате', 'Кайседо', 'Кукурея', 'Жоао Педро', 'Делап', 'Мбемо', 'Шешко', 'Мейну', 'Онана', 'Мусиала', 'Олисе', 'Валверде', 'Хюсен', 'Тчуамени', 'Камавинга',
+    'Тюрам', 'Барела', 'Чалханоглу', 'Леао', 'Пулишич', 'Влахович', 'Лукаку', 'Де Бройне', 'Мактоминей', 'Дибала', 'Гризман', 'Обамеянг', 'Ендрик', 'Арда Гюлер',
+    'Сам Бароут', 'Джарет Джилет', 'Андрю Мадли', 'Робърт Джоунс', 'Томас Брамъл', 'Томас Франк', 'Емери', 'Ман Сити', 'Канонирите', 'Гражданите',
+    '[Чч]ервените дяволи', 'Галактиците', '[Бб]лаугранас', '[Сс]тарата госпожа'];
   const latin = Object.values(BG_LATIN);
   SIDE_RX = {
     foreign: CS([...clubs, ...more, ...leagues]),
@@ -2942,7 +2950,7 @@ function storyCard(s, dayed, grouped, hero){
   const img = storyImage(s);
   if (hero) {
     const d = leadDesc(r), src = storySources(s);
-    return `<article class="card story hero${img ? ' hasph' : ''}${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
+    return `<article class="card story hero${img ? ' hasph' : ''}${r.title.length > 78 ? ' long' : ''}${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
     ${img ? `<img class="hbg" src="${esc(img)}" alt="" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">` : ''}
     <svg class="hchalk" viewBox="0 0 400 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M310 0v320"/><circle cx="310" cy="160" r="78"/><circle cx="310" cy="160" r="3.5" class="spot"/></svg>
     <div class="hbody">${storyKicker(s, worldTags)}${head}${d ? `<p class="hdesc">${esc(d)}</p>` : ''}${src ? `<p class="hsrc">${src}</p>` : ''}${matchLinks(s, 0, 1)}${meta}</div>${panel}
