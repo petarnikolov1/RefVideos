@@ -54,7 +54,8 @@ ok(list.length === L.length, `the list: ${list.length} matches read`);
 const sl = list.find(x => x.id === '9a682');
 ok(sl && sl.league === 'efbet' && sl.time === '14:45' && sl.home === 'ПФК Славия 1913' && sl.homeTown === 'София' && sl.away === 'ПФК Арда Кърджали 1924' && sl.venue === 'Славия - гр.София', 'a match: league, time, teams, towns, stadium');
 ok(list.filter(x => x.league === 'sw3').length === 9 && list.filter(x => x.league === 'mrbit').length === 6 && list.filter(x => x.league === 'efbet').length === 2, 'labels: В ЮЗ → sw3, ВПФЛ → mrbit, efbet Лига → efbet');
-ok(list.filter(x => x.league === null).map(x => x.label).join() === 'U15,В СИ,В ЮИ', 'other competitions are left out (league null)');
+ok(list.filter(x => x.league === 'u15').length === 1 && list.filter(x => x.league === 'ne3').length === 1 && list.filter(x => x.league === 'se3').length === 1, 'labels: U15 → u15, В СИ → ne3, В ЮИ → se3');
+ok(E.parseList(listHtml.replace(/>U15</, '>Купа<')).filter(x => x.league === null).map(x => x.label).join() === 'Купа', 'other competitions are left out (league null)');
 
 // our matches of that day (football_matches)
 const ours = [
@@ -149,5 +150,9 @@ ok(b.teams[0].coach === 'Игор Йовичевич' && b.teams[1].coach === '�
 ok(b.officials.map(o => o.r).join() === 'ГС,АС1,АС2,4-ТИ,ВАР,АВАР,ДЕЛЕГАТ,СН' && b.officials[2].n === 'Димо Вълчев' && b.officials[2].role === 'Асистент съдия 2' && b.officials[0].role === 'Главен съдия' && b.officials[7].town === 'Бургас', 'new layout: 8 officials, both assistants split, roles written normally');
 ok(E.complete(b) && E.readable(b), 'new layout: complete');
 ok(!E.readable(E.parseSheet('<html><body><p>Грешка</p></body></html>')) && E.readable(se), 'a page with nothing of a sheet is not saved; an early sheet with only referees is');
+{
+  const t = E.parseSheet(sheetHtml.replace('Никола Антонов Попов - гр.София', 'Тони Бонев Пандарски1 - гр.София').replace('Дениз Пиринов Соколов - гр.София', 'Димитър Димитров Димитров. - гр.София'));
+  ok(t.officials[0].n === 'Тони Бонев Пандарски' && t.officials[1].n === 'Димитър Димитров Димитров' && t.officials[0].town === 'София', 'sheet: a stray digit or dot after a name goes');
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exitCode = fails ? 1 : 0;

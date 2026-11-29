@@ -10,8 +10,10 @@
 // Plain functions, no network: the Edge Function fetches, this reads (and is tested in sheets.test.mjs).
 
 export const BASE = 'https://ebfu.net/teams/';
-// the competitions read, by ebfu's label: efbet Лига, Втора лига (ВПФЛ) and the Third League South-West (В ЮЗ)
-export const LEAGUES = { 'efbet Лига': 'efbet', 'ВПФЛ': 'mrbit', 'В ЮЗ': 'sw3' };
+// the competitions read, by ebfu's label: efbet Лига, Втора лига (ВПФЛ), the Third League's four groups (В ЮЗ South-West,
+// В СЗ North-West, В СИ North-East, В ЮИ South-East) and the elite youth groups U18–U15
+export const LEAGUES = { 'efbet Лига': 'efbet', 'ВПФЛ': 'mrbit', 'В ЮЗ': 'sw3', 'В СЗ': 'nw3', 'В СИ': 'ne3', 'В ЮИ': 'se3',
+  'U18': 'u18', 'U17': 'u17', 'U16': 'u16', 'U15': 'u15' };
 // the refereeing roles, as the site's other referee data writes them (football_officials.crew: { r, n })
 export const ROLES = {
   'главен съдия': 'ГС', 'асистент съдия 1': 'АС1', 'асистент съдия 2': 'АС2', 'четвърти съдия': '4-ТИ', 'вар': 'ВАР', 'авар': 'АВАР',
@@ -55,9 +57,11 @@ export function player(n, s){
   return p;
 }
 // "Никола Антонов Попов - гр.София" → { n: 'Никола Антонов Попов', town: 'София' }
+// (a typo's stray dot or digit at the end of a name goes: "Тони Бонев Пандарски1", "Димитър Димитров Димитров.")
+const tidy = s => nameCase(s.trim().replace(/[\s.,;\d]+$/, ''));
 function person(s){
   const t = text(s), m = t.match(/^(.*?)\s+-\s+((?:гр|с)\..*)$/i);
-  return m ? { n: nameCase(m[1].trim()), town: town(m[2]) } : { n: nameCase(t) };
+  return m ? { n: tidy(m[1]), town: town(m[2]) } : { n: tidy(t) };
 }
 
 // the match sheet: { home, away, stadium, competition, officials: [{ r, role, n, town }],

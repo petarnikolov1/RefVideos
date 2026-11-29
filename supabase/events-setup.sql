@@ -1,6 +1,8 @@
 -- What happened in each First and Second League match (goals, cards, substitutions, VAR reviews, each with its
--- minute), read by refs-sync from bulgarian-football.com's statistics; and where each half starts in a club's
--- full-match recording on ebfu.net, marked by members, so the minutes lead to the right moment of the recording.
+-- minute), read by stats-sync from bulgarian-football.com's statistics; where each half starts in a club's
+-- full-match recording on ebfu.net, marked by members, so the minutes lead to the right moment of the recording;
+-- the events members mark themselves (the Third League) and admins' corrections of any match's events; and the
+-- site's wording of the statistics' card reasons. Applied as the migration members_events_and_sheets_leagues.
 
 create table if not exists public.match_events (
   match_id   text primary key references public.football_matches(id) on delete cascade,
@@ -51,3 +53,57 @@ select cron.schedule('stats-sync-all', '17 4 * * *', $job$
     body := '{"all": true}'::jsonb,
     timeout_milliseconds := 150000)
 $job$);
+
+-- Events members add themselves (the Third League, from its recordings: the moment in the recording, and the minute if
+-- the halves are marked) and the admins' corrections of the statistics' events (base_sig: the event corrected; deleted:
+-- hidden). Members change and delete their own; admins anyone's.
+create table if not exists public.match_user_events (
+  id         bigint generated always as identity primary key,
+  match_id   text not null references public.football_matches(id) on delete cascade,
+  base_sig   text,
+  deleted    boolean not null default false,
+  rec        text,
+  t          real check (t is null or t >= 0),
+  k          text not null check (k in ('goal','pen','og','miss','y','yr','r','sub','var','void','other')),
+  min        text check (min is null or length(min) <= 12),
+  h          smallint, m smallint, x smallint not null default 0,
+  side       text not null default '' check (side in ('h','a','')),
+  p          text check (p is null or length(p) <= 80),
+  p2         text check (p2 is null or length(p2) <= 80),
+  why        text check (why is null or length(why) <= 200),
+  s          text check (s is null or length(s) <= 9),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (match_id, base_sig)
+);
+create index if not exists match_user_events_match on public.match_user_events(match_id);
+alter table public.match_user_events enable row level security;
+drop policy if exists "match user events: public read" on public.match_user_events;
+drop policy if exists "match user events: approved members add" on public.match_user_events;
+drop policy if exists "match user events: own or admin change" on public.match_user_events;
+drop policy if exists "match user events: own or admin delete" on public.match_user_events;
+create policy "match user events: public read" on public.match_user_events for select using (true);
+create policy "match user events: approved members add" on public.match_user_events for insert to authenticated
+  with check (private.is_approved() and created_by = (select auth.uid()) and (base_sig is null or private.is_admin()));
+create policy "match user events: own or admin change" on public.match_user_events for update to authenticated
+  using (private.is_admin() or created_by = (select auth.uid()))
+  with check (private.is_admin() or (created_by = (select auth.uid()) and base_sig is null));
+create policy "match user events: own or admin delete" on public.match_user_events for delete to authenticated
+  using (private.is_admin() or created_by = (select auth.uid()));
+revoke insert, update, delete, truncate on public.match_user_events from anon;
+
+-- an admin's wording of a card's reason, for every match ("реплика" → "несъгласие с решение")
+create table if not exists public.event_reason_names (
+  src        text primary key check (length(src) <= 200),
+  dst        text not null check (length(dst) between 1 and 200),
+  set_by     uuid default auth.uid() references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+alter table public.event_reason_names enable row level security;
+drop policy if exists "event reason names: public read" on public.event_reason_names;
+drop policy if exists "event reason names: admins set" on public.event_reason_names;
+create policy "event reason names: public read" on public.event_reason_names for select using (true);
+create policy "event reason names: admins set" on public.event_reason_names for all to authenticated
+  using (private.is_admin()) with check (private.is_admin());
+revoke insert, update, delete, truncate on public.event_reason_names from anon;

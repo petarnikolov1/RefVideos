@@ -224,6 +224,24 @@ window.BGRW_EN = {
     '1-во полувреме започва тук': 'First half starts here', '2-ро полувреме започва тук': 'Second half starts here', 'Събития': 'Events',
     'Пуснете записа до първия сигнал на съдията и натиснете. Отбелязаното важи за всички и минутите на събитията водят до момента в записа.':
       "Play the recording to the referee's first whistle and press. The mark is for everyone, and the events' minutes then lead to that moment of the recording.",
+    // members marking the events themselves (the Third League), and admins correcting any match's events
+    'Гол': 'Goal', 'Гол от дузпа': 'Penalty goal', 'Автогол': 'Own goal', 'Пропусната дузпа': 'Missed penalty', 'Жълт картон': 'Yellow card',
+    'Втори жълт картон': 'Second yellow card', 'Червен картон': 'Red card', 'Смяна': 'Substitution', 'ВАР проверка': 'VAR review',
+    'Отменено след ВАР': 'Overturned by VAR', 'Без минута': 'No minute', 'втори жълти картон': 'second yellow card',
+    'Добави събитие': 'Add an event', 'Поправи': 'Correct', 'Събитие': 'Event', 'Минута': 'Minute',
+    'Резултат след гола': 'Score after the goal', 'Играч': 'Player', 'Подаване от / излиза': 'Assist by / off', 'Причина / описание': 'Reason / description',
+    '23, 45+2, почивка': '23, 45+2, HT', 'напр. безразсъдно нарушение': 'e.g. reckless challenge',
+    'Тази причина („': 'Write this reason (“', '“) да се пише така във всички мачове': '”) this way in every match',
+    'Откажи': 'Cancel', 'Върни': 'Restore', 'Върни написаното от източника': 'Back to what the source says',
+    'Отбележи този момент': 'Mark this moment', '· с поправки на сайта': '· with corrections on this site',
+    'Отбелязани от членовете на сайта.': 'Marked by the members of this site.', 'Още няма отбелязани събития.': 'No events have been marked yet.',
+    'Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.':
+      'Mark them while you watch the full match: the player’s details have “Goal”, “Yellow card” and other buttons that record the moment.',
+    'Още няма отбелязани събития. Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.':
+      'No events have been marked yet. Mark them while you watch the full match: the player’s details have “Goal”, “Yellow card” and other buttons that record the moment.',
+    'Резултатът се пише така: 1-0.': 'Write the score like this: 1-0.',
+    // the match sheets of the Third League's groups and the youth groups
+    'протокол на мача': 'match sheet',
     // the full match from ebfu.net's video archive, on the match page
     'Целият мач': 'Full match', 'запис на': 'recording by', 'качен от': 'uploaded by',
     'И двата отбора са качили запис във видеоархива на ebfu.net.': 'Both clubs uploaded a recording to the ebfu.net video archive.',
@@ -318,7 +336,7 @@ window.BGRW_EN = {
     ['(\\d+) чакат одобрение · общо (\\d+)', '$1 waiting for approval · $2 in total'], ['регистриран (.+)', 'registered $1'],
     ['Свързано като (.+) · от (.+)', 'Connected as $1 · since $2'],
     ['проверено в (\\d{1,2}:\\d{2})', 'checked at $1'],
-    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
+    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
     ['ebfu\\.net не отговори както трябва: (.+)', 'ebfu.net did not answer properly: $1'],
   ],
 };

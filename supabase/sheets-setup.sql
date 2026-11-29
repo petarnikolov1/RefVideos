@@ -2,7 +2,8 @@
 -- Run after football-setup.sql and refs-setup.sql. Safe to run again.
 --
 -- The Edge Function "sheets-sync" (supabase/functions/sheets-sync) reads ebfu.net, the Bulgarian Football Union's
--- electronic championship (БФС Електронно първенство), for efbet Лига, Втора лига and the Third League South-West: each
+-- electronic championship (БФС Електронно първенство), for efbet Лига, Втора лига, the Third League's four groups and the
+-- elite youth groups U18–U15: each
 -- match's sheet — the starting elevens with shirt numbers (goalkeeper and captain marked), the substitutes, the head
 -- coaches, and the refereeing team (referee, assistants, fourth official, VAR, AVAR, the BFU delegate, the referee
 -- observer). The clubs fill the teams in about an hour or two before kick-off.
@@ -12,7 +13,7 @@
 
 create table if not exists public.match_sheets (
   match_id    text primary key references public.football_matches(id) on delete cascade,
-  league      text not null,                 -- efbet | mrbit | sw3
+  league      text not null,                 -- efbet | mrbit | sw3 | nw3 | ne3 | se3 | u18 | u17 | u16 | u15
   kickoff     timestamptz,
   ebfu_id     text,                          -- ebfu.net's code of the match (showMatchBtn)
   found       boolean not null default false,  -- paired with a match on ebfu.net
@@ -38,7 +39,8 @@ returns table (id text, league text, kickoff timestamptz, home_name text, away_n
 language sql stable security definer set search_path = public as $$
   select m.id, m.league, m.kickoff, m.home_name, m.away_name
   from public.football_matches m left join public.match_sheets s on s.match_id = m.id
-  where m.league in ('efbet', 'mrbit', 'sw3') and m.kickoff < now() - interval '6 hours' and m.kickoff > now() - interval '200 days'
+  where m.league in ('efbet', 'mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15')
+    and m.kickoff < now() - interval '6 hours' and m.kickoff > now() - interval '200 days'
     and (s.match_id is null or (not s.found and s.tries < 3 and s.fetched_at < now() - interval '1 day'))
   order by m.kickoff desc
   limit greatest(1, least(p_limit, 40));
