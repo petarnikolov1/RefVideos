@@ -6,19 +6,22 @@
 //                                 their account is made, and is not news), then sends if they still wait
 // POST { kind: 'test' }           sends a test message on every channel that is set up
 //
-// Channels (each used when its secrets are set, as Edge Function secrets — never in files):
-//   email     RESEND_API_KEY (resend.com; free up to 100 emails a day). From NOTIFY_FROM, else "eRefBG <onboarding@resend.dev>",
+// Channels (each used when its keys are set — in the vault, read through public.notify_secrets() which only the service
+// role may call, or as Edge Function secrets of the same names in capitals; never in files):
+//   email     resend_api_key (resend.com; free up to 100 emails a day). From notify_from, else "eRefBG <onboarding@resend.dev>",
 //             which Resend lets send only to the address of its own account: sign up there with the admin's address.
 //             To: every admin's address (profiles.role = 'admin').
-//   telegram  TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (a bot made with @BotFather, free)
-//   whatsapp  CALLMEBOT_APIKEY and ADMIN_WHATSAPP (callmebot.com's free personal API, when it takes new numbers)
+//   telegram  telegram_bot_token and telegram_chat_id (a bot made with @BotFather, free)
+//   whatsapp  callmebot_apikey and admin_whatsapp (callmebot.com's free personal API, when it takes new numbers)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SB_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SECRET = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default; } catch { return undefined; } })();
 const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || SECRET || '';
 const SITE = (Deno.env.get('SITE_URL') || 'https://refvideos.pages.dev').replace(/\/$/, '');
-const env = (k: string) => (Deno.env.get(k) || '').trim();
+// the channels' keys: the vault's (notify_secrets), else the function's own secrets
+let VAULT: Record<string, string> = {};
+const env = (k: string) => (VAULT[k.toLowerCase()] || Deno.env.get(k) || '').trim();
 const db = createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const escHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -52,6 +55,8 @@ Deno.serve(async (req) => {
   const { data: okKey } = await db.rpc('football_sync_key_ok', { k });
   if (!k || okKey !== true) return Response.json({ ok: false, error: 'forbidden' }, { status: 403 });
   const body = await req.json().catch(() => ({}));
+  const { data: sec } = await db.rpc('notify_secrets');
+  VAULT = sec && typeof sec === 'object' ? sec : {};
   const { data: admins } = await db.from('profiles').select('email').eq('role', 'admin');
   const to = (admins || []).map(a => a.email).filter((e: string) => e && !/@ebfu\.invalid$/i.test(e));
   const channels = { email: !!env('RESEND_API_KEY'), telegram: !!(env('TELEGRAM_BOT_TOKEN') && env('TELEGRAM_CHAT_ID')), whatsapp: !!(env('CALLMEBOT_APIKEY') && env('ADMIN_WHATSAPP')) };
