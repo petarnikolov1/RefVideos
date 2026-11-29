@@ -29,11 +29,15 @@
 //   yt     YouTube, through its player API: speed (0.25–2×), the end of the clip, zoom
 //   embed  another site's player in a frame: zoom only
 //   link   a page that can't be shown here: a button to open it
+// Gestures: a mouse clicks to play / pause and double-clicks to zoom in on a point (the wheel zooms too); a finger taps to
+// show / hide the controls, taps twice on the left or right of the picture for 10 seconds back or forward (each further tap
+// 10 more), pinches to zoom and pans with one finger while zoomed; a swipe across goes to the previous / next clip.
 (function () {
   'use strict';
   const FPS = 25;                                      // a frame step: TV pictures in Europe are 25 a second
   const RATES = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
   const ZMAX = 8;
+  const SKIP = 10, SKIP_RUN = 700;                     // a tap on a side of the picture: seconds back or forward; how long a run of taps lasts (ms)
   const K = { rate: 'bgRefWatch.vrate', auto: 'bgRefWatch.vauto', vol: 'bgRefWatch.vvol', thumbs: 'bgRefWatch.vthumbs', dur: 'bgRefWatch.vdur', side: 'bgRefWatch.vside' };
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -137,6 +141,20 @@
   .vp-flash{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:6px 14px;border-radius:20px;font-weight:700;font-size:14px;
     opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;white-space:nowrap}
   .vp-flash.on{opacity:1}
+  /* a finger's taps on the left or right of the picture: back or forward 10 seconds a tap, as on YouTube */
+  .vp-skip{position:absolute;top:0;bottom:0;width:38%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:3;
+    pointer-events:none;opacity:0;transition:opacity .3s;background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  .vp-skip .ar{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .vp-skip.l{left:0;border-radius:0 50% 50% 0/0 50% 50% 0} .vp-skip.r{right:0;border-radius:50% 0 0 50%/50% 0 0 50%}
+  .vp-skip.on{opacity:1;transition:opacity .08s}
+  .vp-skip .ar{display:flex;gap:2px} .vp-skip.l .ar{flex-direction:row-reverse}
+  .vp-skip .ar i{width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:12px solid #fff;opacity:.35;animation:vpskip .6s linear infinite}
+  .vp-skip.l .ar i{border-left:0;border-right:12px solid #fff}
+  .vp-skip .ar i:nth-child(2){animation-delay:.2s} .vp-skip .ar i:nth-child(3){animation-delay:.4s}
+  @keyframes vpskip{0%,100%{opacity:.35}30%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){ .vp-skip .ar i{animation:none;opacity:1} }
+  .vp-touch{display:none;color:#98a1ad;font-size:12px;margin:14px 4px 0;line-height:1.6}
+  @media (pointer:coarse){ .vp-touch{display:block} }
   .vp-badges{position:absolute;right:10px;top:58px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:3}
   .vp-badge{display:flex;align-items:center;gap:2px;background:rgba(0,0,0,.62);border-radius:18px;padding:0 0 0 11px;font-weight:700;font-size:13px;height:34px}
   button.vp-badge.mute{appearance:none;border:0;color:#fff;font:inherit;font-weight:700;font-size:13px;gap:6px;padding:0 13px 0 9px;cursor:pointer;background:rgba(220,38,38,.85)}
@@ -213,7 +231,7 @@
   `;
 
   /* ───────────── the player's parts ───────────── */
-  let R, ST, LAYER, POSTER, FRAME, SHIELD, CENTER, FLASH, BADGES, MENU, NEXTC, MSG, NOTE, SIDE, PANE, TITLE, POS, SEEK, BUF, PLAYED, KNOB, TIP, TIME;
+  let R, ST, LAYER, POSTER, FRAME, SHIELD, CENTER, FLASH, SKIPEL, BADGES, MENU, NEXTC, MSG, NOTE, SIDE, PANE, TITLE, POS, SEEK, BUF, PLAYED, KNOB, TIP, TIME;
   const V = [];
   let items = [], idx = 0, opt = {}, mode = '', cur = 0, tab = 'queue';
   // the sound as last left: muted or not (a stored volume that makes no sense is full volume: the player has no volume slider)
@@ -239,6 +257,7 @@
         <div class="vp-shield"></div>
         <div class="vp-center"><button class="vp-btn vp-big sm" data-a="prev" aria-label="Предишно">${IC.prev}</button><button class="vp-btn vp-big" data-a="toggle" aria-label="Пусни">${IC.play}</button><button class="vp-btn vp-big sm" data-a="next" aria-label="Следващо">${IC.next}</button></div>
         <div class="vp-flash" aria-live="polite"></div>
+        <div class="vp-skip" aria-live="polite"><span class="ar" aria-hidden="true"><i></i><i></i><i></i></span><b></b></div>
         <div class="vp-badges"></div>
         <div class="vp-nextc"></div>
         <div class="vp-top">
@@ -276,7 +295,7 @@
     document.body.appendChild(R);
     const q = s => R.querySelector(s);
     ST = q('.vp-stage'); LAYER = q('.vp-layer'); POSTER = q('.vp-poster'); FRAME = q('.vp-frame'); SHIELD = q('.vp-shield'); CENTER = q('.vp-center');
-    FLASH = q('.vp-flash'); BADGES = q('.vp-badges'); MENU = q('.vp-menu'); NEXTC = q('.vp-nextc'); SIDE = q('.vp-side'); PANE = q('.vp-pane');
+    FLASH = q('.vp-flash'); SKIPEL = q('.vp-skip'); BADGES = q('.vp-badges'); MENU = q('.vp-menu'); NEXTC = q('.vp-nextc'); SIDE = q('.vp-side'); PANE = q('.vp-pane');
     TITLE = q('.vp-title'); POS = q('.vp-pos'); SEEK = q('.vp-seek'); BUF = q('.vp-buf'); PLAYED = q('.vp-played'); KNOB = q('.vp-knob'); TIP = q('.vp-tip'); TIME = q('.vp-time');
     V.push(...R.querySelectorAll('.vp-layer>video'));
     V.forEach(bindVideo);
@@ -765,6 +784,35 @@
         if (z.s > 1 && pan.moved) { z.x = pan.zx + dx; z.y = pan.zy + dy; applyZ(false); }
       }
     });
+    // a finger (on a phone or a tablet): one tap shows or hides the controls; two quick taps on the left or the right of the
+    // picture go back or forward 10 seconds, and each further quick tap on that side 10 more (as on YouTube); two taps
+    // in the middle zoom back out. Zooming in is two fingers (pinch).
+    let burst = null;   // a run of taps on one side: { dir, n, at, timer }
+    const sideOf = x => { const r = ST.getBoundingClientRect(), f = (x - r.left) / (r.width || 1); return f < 0.35 ? -1 : f > 0.65 ? 1 : 0; };
+    const canSkip = () => (mode === 'file' || mode === 'yt') && mDur() > 0;
+    function skipTap(dir, now){
+      if (!burst || burst.dir !== dir) { clearTimeout(burst && burst.timer); burst = { dir, n: 0 }; }
+      burst.n++; burst.at = now;
+      seekIn(mTime() + dir * SKIP);
+      SKIPEL.className = 'vp-skip on ' + (dir < 0 ? 'l' : 'r');
+      SKIPEL.querySelector('b').textContent = burst.n * SKIP + ' секунди';
+      clearTimeout(burst.timer);
+      burst.timer = setTimeout(() => { burst = null; SKIPEL.classList.remove('on'); }, SKIP_RUN);
+      if (!R.classList.contains('idle')) poke();
+    }
+    function touchTap(x, y, now){
+      const dir = sideOf(x);
+      if (burst && dir === burst.dir && now - burst.at < SKIP_RUN) { skipTap(dir, now); return; }    // the run goes on
+      if (lastTap && now - lastTap.t < 320 && (dir ? sideOf(lastTap.x) === dir : Math.hypot(x - lastTap.x, y - lastTap.y) < 60)) {
+        clearTimeout(lastTap.timer); lastTap = null;
+        if (dir && canSkip()) skipTap(dir, now);
+        else if (z.s > 1) resetZoom();
+        return;
+      }
+      const t0 = { x, y, t: now };
+      t0.timer = setTimeout(() => { lastTap = null; if (R.classList.contains('idle')) poke(); else if (!mPaused()) { clearTimeout(idleT); R.classList.add('idle'); } else poke(); }, 300);
+      lastTap = t0;
+    }
     const up = e => {
       if (!P.has(e.pointerId)) return;
       P.delete(e.pointerId);
@@ -776,15 +824,15 @@
         if (Math.abs(dx) > 70 && Math.abs(dy) < 50 && now - swipe.t < 600) go(dx < 0 ? 1 : -1);
       }
       if (tap && now - tap.t < 300) {
-        // two taps: zoom in on that point (or back out); one tap: play / pause with a mouse, show / hide the controls on a touch screen
-        if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
-          clearTimeout(lastTap.timer); lastTap = null;
-          if (tap.type === 'mouse' && mode !== 'embed') togglePlay();      // the first click had toggled it
+        if (tap.type !== 'mouse') touchTap(e.clientX, e.clientY, now);
+        // a mouse: one click plays / pauses, two zoom in on that point (or back out)
+        else if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+          lastTap = null;
+          if (mode !== 'embed') togglePlay();      // the first click had toggled it
           if (z.s > 1) resetZoom(); else zoomAt(2.5, e.clientX, e.clientY, true);
         } else {
-          const t0 = { x: e.clientX, y: e.clientY, t: now };
-          if (tap.type === 'mouse') { if (mode !== 'embed' || z.s > 1) { if (mode !== 'embed') togglePlay(); } lastTap = t0; }
-          else { t0.timer = setTimeout(() => { lastTap = null; if (R.classList.contains('idle')) poke(); else if (!mPaused()) { clearTimeout(idleT); R.classList.add('idle'); } else poke(); }, 300); lastTap = t0; }
+          if (mode !== 'embed' || z.s > 1) { if (mode !== 'embed') togglePlay(); }
+          lastTap = { x: e.clientX, y: e.clientY, t: now };
         }
       }
       pan = null; tap = null; swipe = null;
@@ -951,7 +999,8 @@
             <span class="th" data-th="${i}">${d ? `<i>${fmt(d)}</i>` : ''}${playable(x) ? '' : '<i>↗</i>'}</span>
             <span class="tt">${esc(x.title)}</span></button></li>`; }).join('')}</ul>
         <div class="vp-kbd"><kbd>Интервал</kbd> пусни/спри, задръжте за 2× · <kbd>,</kbd> <kbd>.</kbd> кадър · <kbd>[</kbd> <kbd>]</kbd> скорост · <kbd>S</kbd> забавено ·
-          <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> увеличение · <kbd>←</kbd> <kbd>→</kbd> 5 с · <kbd>N</kbd> <kbd>P</kbd> следващо/предишно · <kbd>L</kbd> повтаряй · <kbd>F</kbd> цял екран</div>`;
+          <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> увеличение · <kbd>←</kbd> <kbd>→</kbd> 5 с · <kbd>N</kbd> <kbd>P</kbd> следващо/предишно · <kbd>L</kbd> повтаряй · <kbd>F</kbd> цял екран</div>
+        <div class="vp-touch">Докоснете два пъти вляво или вдясно: 10 секунди назад или напред, всяко следващо докосване още 10. Увеличение: с два пръста.</div>`;
       PANE.querySelectorAll('[data-th]').forEach(el => {
         const x = items[Number(el.dataset.th)];
         thumb(x).then(u => { if (u) el.style.backgroundImage = 'url("' + u.replace(/["\\\n]/g, encodeURIComponent) + '")'; });

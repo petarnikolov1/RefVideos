@@ -937,6 +937,12 @@
   /* the player's details: where the halves start in the recording, and the events */
   .vmk,.vev{margin-top:14px} .vmk h4,.vev h4{margin:0 0 6px;font-size:13.5px}
   .vmk-r{display:flex;align-items:center;gap:10px;margin:6px 0} .vmk-r span{font-variant-numeric:tabular-nums}
+  .vmk-h{font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 2px} .vmk-r .small{white-space:nowrap}
+  .vmk-r .vmk-l{flex:1 1 auto;min-width:0} .vmk-r .evt{font-variant-numeric:tabular-nums;min-width:62px;text-align:center} .vmk-n{min-width:62px;text-align:center;color:var(--muted)}
+  .vmk-ask{margin:8px 0;padding:10px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:10px;font-size:13.5px}
+  .vmk-ask p{margin:0 0 6px} .vmk-ask .evt{padding:0 4px}
+  .vinfo .vmk-ask{background:rgba(226,194,90,.12);border-color:rgba(226,194,90,.55)}
+  .evhalves{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px} .evhalves .msrc{margin:0 4px 0 0}
   .vmk .muted{font-size:12.5px;margin:6px 0 0} .vmk-err{color:var(--err);font-size:12.5px;margin:4px 0 0}
   .vinfo .evs .ev{font-size:13px;grid-template-columns:1fr 54px 1fr} .vinfo .evs .ev.c{grid-template-columns:54px 1fr}
   .vinfo button.evt{color:inherit;background:rgba(255,255,255,.12);border:0;border-radius:6px;padding:2px 6px;cursor:pointer}
@@ -4886,7 +4892,7 @@ async function loadEvents(m, again){
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
-    const { data, error } = await SB.from('recording_marks').select('rec,k1,k2').eq('match_id', id);
+    const { data, error } = await SB.from('recording_marks').select('rec,k1,k2,e1,e2').eq('match_id', id);
     if (error) throw error;
     MARKS[id] = Object.fromEntries((data || []).map(r => [r.rec, r]));
   } catch (e) { MARKS[id] = MARKS[id] || {}; }
@@ -4902,23 +4908,35 @@ function parseMin(s){
 }
 // where the halves start in a recording → [first, second] (one marked: the other from the first half's added time and a
 // 15-minute break, and approximate)
+// where the halves start (k1, k2) and end (e1, e2) in a recording: what members marked, the rest worked out from it (est):
+// a half is 45 minutes and its added time (the statistics', else 2 and 4), the break 15 minutes
+const HALF_KEYS = ['k1', 'e1', 'k2', 'e2'];
 function halves(mk, stop){
-  if (!mk || (mk.k1 == null && mk.k2 == null)) return null;
-  const gap = (45 + (stop && stop[0] != null ? stop[0] : 2) + 15) * 60;
-  return { k1: mk.k1 != null ? mk.k1 : mk.k2 - gap, k2: mk.k2 != null ? mk.k2 : mk.k1 + gap, only: mk.k1 == null ? 2 : mk.k2 == null ? 1 : 0 };
+  if (!mk || HALF_KEYS.every(k => mk[k] == null)) return null;
+  const len1 = (45 + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (45 + (stop && stop[1] != null ? stop[1] : 4)) * 60, brk = 15 * 60;
+  let { k1, e1, k2, e2 } = mk;
+  if (k1 == null && e1 != null) k1 = e1 - len1;
+  if (k2 == null && e1 != null) k2 = e1 + brk;
+  if (k2 == null && e2 != null) k2 = e2 - len2;
+  if (k1 == null) k1 = k2 - brk - len1;
+  if (k2 == null) k2 = k1 + len1 + brk;
+  if (e1 == null) e1 = k1 + len1;
+  if (e2 == null) e2 = k2 + len2;
+  return { k1: Math.max(0, k1), e1: Math.max(0, e1), k2: Math.max(0, k2), e2: Math.max(0, e2), est: Object.fromEntries(HALF_KEYS.map(k => [k, mk[k] == null])) };
 }
 // a minute of the match → seconds into the recording (5 seconds before the minute starts)
 function recTime(ev, mk, stop){
   const k = halves(mk, stop);
   if (!k || ev.m == null) return null;
   const t = ev.h === 1 ? k.k1 + (ev.m - 1 + (ev.x || 0)) * 60 : ev.h === 2 ? k.k2 + (ev.m - 46 + (ev.x || 0)) * 60 : ev.h === 0 ? k.k2 - 45 : null;
-  return t == null ? null : { t: Math.max(0, t - 5), approx: !!k.only && ev.h !== k.only };
+  return t == null ? null : { t: Math.max(0, t - 5), approx: ev.h === 1 ? k.est.k1 : k.est.k2 };
 }
 // a moment of the recording → the minute of the match ('' before the kick-off)
 function minuteAt(t, mk, stop){
   const k = halves(mk, stop);
   if (!k || t == null) return '';
   if (t >= k.k2) { const n = Math.floor((t - k.k2) / 60) + 46; return n > 90 ? '90+' + (n - 90) : String(n); }
+  if (!k.est.e1 && t >= k.e1) return 'почивка';   // after the first half's final whistle (as marked)
   if (t >= k.k1) { const n = Math.floor((t - k.k1) / 60) + 1; return n > 45 ? '45+' + (n - 45) : String(n); }
   return '';
 }
@@ -4950,7 +4968,7 @@ function mergedEvents(m){
 function evRecording(m){
   const got = EBFU_V.m[m.league + '|' + m.id], mk = MARKS[String(m.id)] || {};
   if (!got || !got.v.length) return null;
-  const i = got.v.findIndex((v, j) => { const x = mk[recKey(m, v, j)]; return x && (x.k1 != null || x.k2 != null); });
+  const i = got.v.findIndex((v, j) => { const x = mk[recKey(m, v, j)]; return x && HALF_KEYS.some(k => x[k] != null); });
   return { got, i, mk: i >= 0 ? mk[recKey(m, got.v[i], i)] : null };
 }
 // where an event leads: { i (recording), t, approx } — a member's mark to its own moment, a minute through the halves
@@ -5045,11 +5063,15 @@ function eventsHtml(m){
   if (st.err) return box(`<p class="mempty">Събитията не се заредиха: ${esc(st.err)}</p>`);
   const row = st.row, list = mergedEvents(m), stats = STATS_LG.has(m.league);
   const formOpen = EV_FORM && EV_FORM.mid === id && EV_FORM.where === 'page';
+  // where the halves start and end in the recording, once anyone has marked a moment of it: straight into the player
+  const jr = approved() ? evRecording(m) : null, jk = jr && jr.mk ? halves(jr.mk, row && row.stop) : null;
+  const jumps = jk ? `<div class="evhalves"><span class="msrc">В записа:</span>${HALF_ROWS.map(([key]) =>
+    `<button class="small" data-evt="${halfGo(key, jk[key])}" data-evr="${jr.i}"${jk.est[key] ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${HALF_SHORT[key]}${jk.est[key] ? '<span aria-hidden="true">&nbsp;≈</span>' : ''}</button>`).join('')}</div>` : '';
   if (!list.length && !formOpen) {
     if (m.status === 'scheduled') return '';
     const empty = stats ? (m.status === 'live' ? 'Събитията се появяват тук по време на мача.' : 'Още няма описани събития за този мач.')
       : `Още няма отбелязани събития.${approved() ? ' Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.' : ''}`;
-    return box(`<p class="mempty">${empty}</p>${add ? `<div class="evmark">${add}</div>` : ''}`);
+    return box(`<p class="mempty">${empty}</p>${add ? `<div class="evmark">${add}</div>` : ''}${jumps}`);
   }
   const rec = approved() ? evRecording(m) : null, got = EBFU_V.m[m.league + '|' + m.id];
   const head = `<div class="evteams"><span data-noi18n>${esc(teamName(m.home_name))}</span><span data-noi18n>${esc(teamName(m.away_name))}</span></div>`;
@@ -5058,7 +5080,7 @@ function eventsHtml(m){
   else if (rec && list.some(e => !(e.rec && e.t != null))) hint = `<div class="evmark"><p class="msrc">Минутите ще водят до момента в записа, щом някой отбележи в плейъра къде започва мачът.</p><button class="small" data-ebfu-mark>Отбележи в записа</button></div>`;
   const src = stats && row ? `<p class="msrc">Източник: <a href="${esc(row.source || 'https://bulgarian-football.com')}" target="_blank" rel="noopener">bulgarian-football.com</a>${list.some(e => e.fixed || e.uid) ? ' · с поправки на сайта' : ''}</p>`
     : list.some(e => e.uid) ? '<p class="msrc">Отбелязани от членовете на сайта.</p>' : '';
-  return box(`${add && !formOpen ? `<div class="evtop">${add}</div>` : ''}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}`);
+  return box(`${add && !formOpen ? `<div class="evtop">${add}</div>` : ''}${jumps}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}`);
 }
 function eventsPaint(){
   if (window.VPlayer && VPlayer.isOpen() && EBFU_PLAYING) VPlayer.refreshDetails();
@@ -5151,11 +5173,17 @@ async function evRestore(m, ev){
   if (error) { log('event restore: ' + error.message); return; }
   await evReload(m);
 }
-// saving where a half starts in this recording (the player's current moment), for everyone
-async function saveMark(m, rec, half){
-  const t = VPlayer.time();
+// saving where a half starts or ends in this recording (the player's current moment), for everyone. A moment already
+// marked (by anyone) is changed only once the member confirms it (MARK_ASK, shown in the player's details).
+let MARK_ASK = null;   // { mid, rec, half, t, was }
+async function saveMark(m, rec, half, t, sure){
+  if (t == null) t = VPlayer.time();
   if (t == null || !SB || !USER) return;
-  const id = String(m.id), row = { rec, match_id: id, [half]: Math.round(t * 10) / 10, set_by: USER.id, updated_at: new Date().toISOString() };
+  t = Math.round(t * 10) / 10;
+  const id = String(m.id), was = ((MARKS[id] || {})[rec] || {})[half];
+  if (!sure && was != null && Math.abs(was - t) >= 1) { MARK_ASK = { mid: id, rec, half, t, was }; eventsPaint(); return; }
+  MARK_ASK = null;
+  const row = { rec, match_id: id, [half]: t, set_by: USER.id, updated_at: new Date().toISOString() };
   (MARKS[id] = MARKS[id] || {})[rec] = { ...(MARKS[id][rec] || {}), rec, [half]: row[half] };
   eventsPaint();
   const { error } = await SB.from('recording_marks').upsert(row, { onConflict: 'rec' });
@@ -5163,13 +5191,27 @@ async function saveMark(m, rec, half){
 }
 const alertNote = t => { const n = document.querySelector('.vp-info .vmk-err'); if (n) n.textContent = t; };
 const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); };
-// the player's details beside a recording: where its halves start (to mark), a mark of this moment (who may), the events
+// the four moments of a recording: where each half starts and ends; a jump goes a little before (to see the whistle)
+const HALF_ROWS = [['k1', 'Начало на 1-во полувреме'], ['e1', 'Край на 1-во полувреме'], ['k2', 'Начало на 2-ро полувреме'], ['e2', 'Край на 2-ро полувреме']];
+const HALF_NAME = { k1: 'Началото на 1-во полувреме', e1: 'Краят на 1-во полувреме', k2: 'Началото на 2-ро полувреме', e2: 'Краят на 2-ро полувреме' };
+const HALF_SHORT = { k1: 'Начало 1-во', e1: 'Край 1-во', k2: 'Начало 2-ро', e2: 'Край 2-ро' };
+const halfGo = (key, t) => Math.round(Math.max(0, t - (key[0] === 'k' ? 3 : 8)));
+// the player's details beside a recording: where its halves start and end (to mark, to jump to), a mark of this moment (who may), the events
 function ebfuDetailsHtml(m, v, i){
   const id = String(m.id), rec = recKey(m, v, i), mk = (MARKS[id] || {})[rec] || {}, st = EVENTS[id], row = st && st.row;
-  const marks = `<div class="vmk"><h4>Къде започва мачът в този запис</h4>
-    <div class="vmk-r"><button class="small" data-mk="k1">1-во полувреме започва тук</button><span>${mk.k1 != null ? `<button class="evt" data-mkgo="${mk.k1}">${hms(mk.k1)}</button>` : '—'}</span></div>
-    <div class="vmk-r"><button class="small" data-mk="k2">2-ро полувреме започва тук</button><span>${mk.k2 != null ? `<button class="evt" data-mkgo="${mk.k2}">${hms(mk.k2)}</button>` : '—'}</span></div>
-    <p class="muted">Пуснете записа до първия сигнал на съдията и натиснете. Отбелязаното важи за всички и минутите на събитията водят до момента в записа.</p>
+  const k = halves(mk, row && row.stop), ask = MARK_ASK && MARK_ASK.mid === id && MARK_ASK.rec === rec ? MARK_ASK : null;
+  const half = ([key, label]) => {
+    if (ask && ask.half === key) return `<div class="vmk-ask" role="alertdialog" aria-label="${esc(label)}">
+      <p><b>${HALF_NAME[key]}</b> ${key[0] === 'k' ? 'вече е отбелязано' : 'вече е отбелязан'} на <button class="evt" data-mkgo="${halfGo(key, ask.was)}">${hms(ask.was)}</button>.</p>
+      <p>Да го сменим ли на <b>${hms(ask.t)}</b>? Новото важи за всички.</p>
+      <div class="evf-b"><button class="small primary" data-mkyes>Смени</button><button class="small" data-mkno>Остави както е</button></div></div>`;
+    const go = k ? `<button class="evt" data-mkgo="${halfGo(key, k[key])}" title="${k.est[key] ? 'Изчислено от другите отбелязани моменти' : 'Отбелязано'}">${hms(k[key])}${k.est[key] ? '≈' : ''}</button>` : '<span class="vmk-n">—</span>';
+    return `<div class="vmk-r" aria-label="${esc(label)}"><span class="vmk-l">${key[0] === 'k' ? 'Начало' : 'Край'}</span>${go}<button class="small" data-mk="${key}">Отбележи тук</button></div>`;
+  };
+  const marks = `<div class="vmk"><h4>Полувремената в този запис</h4>
+    <div class="vmk-h">1-во полувреме</div>${HALF_ROWS.slice(0, 2).map(half).join('')}
+    <div class="vmk-h">2-ро полувреме</div>${HALF_ROWS.slice(2).map(half).join('')}
+    <p class="muted">Пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).</p>
     <p class="vmk-err" role="status"></p></div>`;
   const quick = canAddEv(m) ? `<div class="vmk"><h4>Отбележи този момент</h4><div class="evq">${[['goal', 'Гол'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['sub', 'Смяна'], ['var', 'ВАР'], ['other', 'Друго']]
     .map(([k, l]) => `<button class="small" data-evq="${k}">${l}</button>`).join('')}</div></div>` : '';
@@ -5197,6 +5239,8 @@ function ebfuPlay(m, i, at){
         ${EVENT_LG.has(m.league) && approved() ? ebfuDetailsHtml(m, v, j) : ''}</div>`;
       box.onclick = e => {
         const mk = e.target.closest('[data-mk]'); if (mk) { saveMark(m, recKey(m, v, j), mk.dataset.mk); return; }
+        if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true); return; }
+        if (e.target.closest('[data-mkno]')) { MARK_ASK = null; eventsPaint(); return; }
         const go = e.target.closest('[data-mkgo]'); if (go) { VPlayer.jump(+go.dataset.mkgo); return; }
         if (evClick(e, m, 'player', { rec: recKey(m, v, j) })) return;
         const ev = e.target.closest('[data-evt]'); if (ev && +ev.dataset.evr === j) VPlayer.jump(+ev.dataset.evt);

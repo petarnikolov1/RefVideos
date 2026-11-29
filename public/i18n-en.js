@@ -242,6 +242,21 @@ window.BGRW_EN = {
     'Резултатът се пише така: 1-0.': 'Write the score like this: 1-0.',
     // the match sheets of the Third League's groups and the youth groups
     'протокол на мача': 'match sheet',
+    // where the halves start and end in a recording: marked by members, jumped to from the player and the match page
+    'Полувремената в този запис': 'The halves in this recording', 'Отбележи тук': 'Mark here', 'В записа:': 'In the recording:',
+    'Начало на 1-во полувреме': 'Start of the first half', 'Край на 1-во полувреме': 'End of the first half',
+    'Начало на 2-ро полувреме': 'Start of the second half', 'Край на 2-ро полувреме': 'End of the second half',
+    'Началото на 1-во полувреме': 'The start of the first half', 'Краят на 1-во полувреме': 'The end of the first half',
+    'Началото на 2-ро полувреме': 'The start of the second half', 'Краят на 2-ро полувреме': 'The end of the second half',
+    'вече е отбелязано на': 'is already marked at', 'вече е отбелязан на': 'is already marked at', 'Да го сменим ли на': 'Change it to',
+    '? Новото важи за всички.': '? The new mark is for everyone.', 'Смени': 'Change', 'Остави както е': 'Keep it as it is',
+    'Изчислено от другите отбелязани моменти': 'Worked out from the other marked moments', 'Отбелязано': 'Marked',
+    'Начало 1-во': '1st half start', 'Край 1-во': '1st half end', 'Начало 2-ро': '2nd half start', 'Край 2-ро': '2nd half end',
+    'Пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).':
+      'Play the recording to the referee’s whistle and press “Mark here”. A mark is for everyone, and the events’ minutes then lead to that moment of the recording; what isn’t marked is worked out from the rest (≈).',
+    // the player on a phone: taps on the sides of the picture, two fingers to zoom
+    'Докоснете два пъти вляво или вдясно: 10 секунди назад или напред, всяко следващо докосване още 10. Увеличение: с два пръста.':
+      'Double-tap on the left or right: 10 seconds back or forward, each further tap 10 more. Zoom: with two fingers.',
     // the full match from ebfu.net's video archive, on the match page
     'Целият мач': 'Full match', 'запис на': 'recording by', 'качен от': 'uploaded by',
     'И двата отбора са качили запис във видеоархива на ebfu.net.': 'Both clubs uploaded a recording to the ebfu.net video archive.',
@@ -336,7 +351,7 @@ window.BGRW_EN = {
     ['(\\d+) чакат одобрение · общо (\\d+)', '$1 waiting for approval · $2 in total'], ['регистриран (.+)', 'registered $1'],
     ['Свързано като (.+) · от (.+)', 'Connected as $1 · since $2'],
     ['проверено в (\\d{1,2}:\\d{2})', 'checked at $1'],
-    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
+    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
     ['ebfu\\.net не отговори както трябва: (.+)', 'ebfu.net did not answer properly: $1'],
   ],
 };

@@ -24,9 +24,13 @@ create table if not exists public.recording_marks (
   match_id   text not null references public.football_matches(id) on delete cascade,
   k1         real check (k1 is null or k1 >= 0),   -- seconds into the recording where the first half starts
   k2         real check (k2 is null or k2 >= 0),   -- … and the second half
+  e1         real check (e1 is null or e1 >= 0),   -- where the first half ends (its final whistle)
+  e2         real check (e2 is null or e2 >= 0),   -- … and the second half
   set_by     uuid default auth.uid() references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+-- (added later: migration recording_marks_half_ends)
+alter table public.recording_marks add column if not exists e1 real check (e1 is null or e1 >= 0), add column if not exists e2 real check (e2 is null or e2 >= 0);
 alter table public.recording_marks enable row level security;
 drop policy if exists "recording marks: approved members read" on public.recording_marks;
 drop policy if exists "recording marks: approved members add" on public.recording_marks;
