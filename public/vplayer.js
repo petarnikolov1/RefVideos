@@ -227,7 +227,8 @@
   /* the page-filling full screen (no full screen in the browser: an iPhone) */
   .vp.pfs{height:100vh;height:100dvh}
   /* a phone: full screen in place of "repeat" */
-  @media (max-width:560px), (pointer:coarse){ .vp .vp-loop{display:none} }
+  /* (and "play the next one", which looks like it: it is a switch in the queue tab) */
+  @media (max-width:560px), (pointer:coarse){ .vp .vp-loop,.vp .vp-row [data-a="auto"]{display:none} }
   .vp.full.noside .vp-side{display:flex}
   .vp .hide-s{display:inline-grid}
   .vp.col [data-a="side"]{display:none}

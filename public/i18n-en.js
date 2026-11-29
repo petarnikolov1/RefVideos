@@ -254,6 +254,15 @@ window.BGRW_EN = {
     'Начало 1-во': '1st half start', 'Край 1-во': '1st half end', 'Начало 2-ро': '2nd half start', 'Край 2-ро': '2nd half end',
     'Пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).':
       'Play the recording to the referee’s whistle and press “Mark here”. A mark is for everyone, and the events’ minutes then lead to that moment of the recording; what isn’t marked is worked out from the rest (≈).',
+    // the events from the match report
+    'От протокола': 'From the report', 'Попълване от протокола на мача': 'Filling in from the match report', 'Избери снимки или файл': 'Choose photos or a file',
+    'Снимки на протокола от ebfu.net — може няколко — или файлът му: PDF или Word (.docx). Сайтът разчита картоните, головете и смените; проверете ги и добавете. Файловете не се качват никъде: четат се на вашето устройство.':
+      'Photos of the report from ebfu.net — several are fine — or its file: PDF or Word (.docx). The site reads the cards, the goals and the substitutions; check them and add them. The files are not uploaded anywhere: they are read on your device.',
+    'Снимки, PDF или Word файл на протокола': 'Photos, a PDF or a Word file of the report', 'Зареждане на програмата за разчитане…': 'Loading the reader…',
+    'вече е в списъка': 'already in the list', 'Добави 1 събитие': 'Add 1 event', 'Добавяне…': 'Adding…', 'Добавено е 1 събитие от протокола.': '1 event was added from the report.',
+    'Не разчетох събития. Проверете дали на снимките се виждат таблиците „Предупреждения“, „Отбелязани голове“ и „Смени“.':
+      'No events were read. Check that the photos show the tables “Предупреждения”, “Отбелязани голове” and “Смени”.',
+    'Ще се добавят като ваши лични бележки: виждат се само от вас и от тези, с които ги споделите.': 'They will be added as your private notes: seen only by you and those you share them with.',
     // the player on a phone: taps on the sides of the picture, two fingers to zoom
     'Затвори панела': 'Close the panel', 'Изход от цял екран': 'Exit full screen',
     'Докоснете два пъти вляво или вдясно: 10 секунди назад или напред, всяко следващо докосване още 10. Увеличение: с два пръста.':
@@ -392,7 +401,11 @@ window.BGRW_EN = {
     ['(\\d+) чакат одобрение · общо (\\d+)', '$1 waiting for approval · $2 in total'], ['регистриран (.+)', 'registered $1'],
     ['Свързано като (.+) · от (.+)', 'Connected as $1 · since $2'],
     ['проверено в (\\d{1,2}:\\d{2})', 'checked at $1'],
-    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Не се сподели: (.+)', 'Not shared: $1'], ['Търсенето не успя: (.+)', 'The search failed: $1'], ['(.+) — титуляри', '$1 — starting eleven'], ['(.+) — резерви', '$1 — substitutes'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
+    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Добави (\\d+) събития', 'Add $1 events'], ['(\\d+) файла', '$1 files'], ['Добавени са (\\d+) събития от протокола\\.', '$1 events were added from the report.'],
+    ['Разчитане на (\\d+) от (\\d+) \\((.+)\\)… (\\d+)%', 'Reading $1 of $2 ($3)… $4%'], ['Разчитане \\((.+)\\)… (\\d+)%', 'Reading ($1)… $2%'],
+    ['Неразчетени редове \\((\\d+)\\)', 'Rows not read ($1)'], ['Разчитането не успя: (.+)', 'Reading failed: $1'], ['Не се добавиха: (.+)', 'Not added: $1'],
+    ['Протоколът изглежда е за друг мач \\((.+)\\)\\. Проверете, преди да добавите\\.', 'The report looks like another match’s ($1). Check before adding.'],
+    ['Добавете ги на ръка с „(.+)“\\.', 'Add them by hand with “$1”.'], ['Не се сподели: (.+)', 'Not shared: $1'], ['Търсенето не успя: (.+)', 'The search failed: $1'], ['(.+) — титуляри', '$1 — starting eleven'], ['(.+) — резерви', '$1 — substitutes'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
     ['ebfu\\.net не отговори както трябва: (.+)', 'ebfu.net did not answer properly: $1'],
   ],
 };

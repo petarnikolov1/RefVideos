@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=5214fad6"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -933,6 +933,22 @@
   button.danger{color:var(--err);border-color:currentColor}
   .evtop{display:flex;justify-content:flex-end;margin:-6px 0 8px}
   .evq{display:flex;flex-wrap:wrap;gap:6px}
+  /* the events from the match report */
+  .evrep{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:grid;gap:8px}
+  .evrep h4{margin:0;font-size:14px} .evrep p{margin:0}
+  .evrep-prog{font-size:13px;color:var(--muted)} .evrep-warn{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-line)}
+  .evrep-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;max-height:420px;overflow:auto}
+  .evrep .sub{display:inline-flex;flex-direction:column;gap:1px} .evrep .sub .out{color:var(--muted)}
+  .evrep-file{position:relative;display:inline-flex;align-items:center;gap:8px;justify-self:start;flex-wrap:wrap}
+  .evrep-file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer} .evrep-file input:disabled{cursor:default}
+  .evrep-file .btn.small{font-size:13px;padding:4px 10px} .evrep-file [aria-disabled]{opacity:.5}
+  .evrep-file:focus-within .small{outline:2px solid var(--accent);outline-offset:2px} .evrep-file .muted{font-size:13px}
+  .evrep-list li{border-bottom:1px solid var(--line)} .evrep-list li:last-child{border-bottom:0} .evrep-list li.dup{opacity:.65}
+  .evrep-list label{display:grid;grid-template-columns:auto 44px 1fr;gap:2px 8px;align-items:center;padding:7px 10px;cursor:pointer;font-size:13.5px}
+  .evrep-min{font-variant-numeric:tabular-nums;font-weight:700;text-align:right} .evrep-ev{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+  .evrep-side,.evrep-dup{grid-column:3;font-size:12px;color:var(--muted)} .evrep-dup{font-style:italic}
+  .evrep-unread{font-size:13px} .evrep-unread ul{margin:6px 0;padding-left:18px;color:var(--muted)}
+  .evrep-said{margin:0 0 10px}
   /* a member's own notes (private), and those shared with them */
   .evtag{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);border:1px dashed currentColor;border-radius:999px;padding:0 7px;line-height:18px}
   .evlock{width:12px;height:12px;flex:0 0 auto;vertical-align:-2px}
@@ -1110,8 +1126,8 @@
   <section id="view-admin" hidden><div id="adminBox"></div></section>
 </main>
 
-<script src="/table.js"></script>
-<script src="/vplayer.js"></script>
+<script src="/table.js?v=ddc7283c"></script>
+<script src="/vplayer.js?v=772416bf"></script>
 <script>
 (() => {
 'use strict';
@@ -1175,6 +1191,7 @@ const confirmT = m => window.confirm(I18N.tr(m)), alertT = m => window.alert(I18
 const SUPABASE_URL      = 'https://zinuspouctowujhocevy.supabase.co';          // RefVideos project
 const SUPABASE_ANON_KEY = 'sb_publishable_sElFdQnVmyqIZMRqBV5dAg_VrstG7T8';     // publishable key — meant to be public; data is protected by RLS
 const SUPABASE_JS       = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+const PROTOCOL_V        = '57ac0b4e';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
 const EBFU_URL          = 'https://ebfu.net/';   // match-video site — automatic search will be added once the process is defined
 const MAX_UPLOAD_MB     = 50;   // Supabase free plan upload limit; bigger recordings are compressed in the browser first
 const MEDIABUNNY        = 'https://cdn.jsdelivr.net/npm/mediabunny@1.61.6/dist/bundles/mediabunny.min.mjs';   // in-browser video compressor
@@ -1948,7 +1965,7 @@ async function initSupabase(){
 async function handleSession(session){
   const uid = session && session.user ? session.user.id : null;
   if (uid && USER && USER.id === uid && PROFILE) { AUTH = 'ready'; return; }
-  USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARE = null;
+  USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARE = null; REP = null;
   if (!USER) USERS = [];
   if (USER) {
     const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').eq('id', USER.id).maybeSingle();
@@ -5233,6 +5250,84 @@ function evFormHtml(m, ev){
       ${ev && !ev.gone ? `<button type="button" class="small danger" data-evdel>Изтрий</button>` : ''}${base && ev.fixed ? `<button type="button" class="small" data-evorig>Върни написаното от източника</button>` : ''}</div>
     <p class="evf-err" role="status"></p></form>`;
 }
+// ── the events from the match report (протокол): photos or screenshots of ebfu.net's report, its PDF or Word file, read on
+// the member's device (public/protocol.js, loaded the first time); the member checks the rows, then adds them
+let REP = null;        // { mid, busy, prog, err, items: [{ e, on, dup }], unread: [], clubs, warn, files }
+let REP_SAID = null;   // { mid, text }: what the last import added
+const REP_GENERIC = new Set('пфк фк офк сфк футболен футболна клуб професионален сдружение общински обединен ад еад оод ооод спортен гр'.split(' '));
+const repWords = s => String(s || '').toLowerCase().split(/[^a-zа-яё0-9]+/).filter(w => w.length >= 3 && !REP_GENERIC.has(w));
+function repSheet(m){
+  const sh = SHEETS.byMatch.get(String(m.id));
+  if (!hasSheet(sh)) return null;
+  const list = t => ['xi', 'subs'].flatMap(g => ((t && t[g]) || []).filter(x => x && x.name).map(x => ({ n: String(x.n || '').trim() || null, name: x.name })));
+  return { h: list(sh.home), a: list(sh.away) };
+}
+const REP_GROUP = { y: 'card', yr: 'card', r: 'card', goal: 'goal', pen: 'goal', og: 'goal', sub: 'sub' };
+function repHtml(m){
+  const r = REP, side = s => s === 'h' ? teamName(m.home_name) : s === 'a' ? teamName(m.away_name) : '—';
+  const pick = r.items.filter(x => x.on).length;
+  const prog = r.busy ? `<p class="evrep-prog" role="status">${esc(r.prog || 'Зареждане…')}</p>` : '';
+  const list = r.items.length ? `<ul class="evrep-list">${r.items.map((x, i) => `<li${x.dup ? ' class="dup"' : ''}><label><input type="checkbox" data-evrep-on="${i}"${x.on ? ' checked' : ''}>
+      <span class="evrep-min">${esc(x.e.min)}'</span><span class="evrep-ev">${evText({ ...x.e })}</span>
+      <span class="evrep-side" data-noi18n>${esc(side(x.e.side))}</span>${x.dup ? '<span class="evrep-dup">вече е в списъка</span>' : ''}</label></li>`).join('')}</ul>` : '';
+  const none = !r.busy && r.done && !r.items.length ? '<p class="evf-err">Не разчетох събития. Проверете дали на снимките се виждат таблиците „Предупреждения“, „Отбелязани голове“ и „Смени“.</p>' : '';
+  const unread = r.unread && r.unread.length ? `<details class="evrep-unread"><summary>Неразчетени редове (${r.unread.length})</summary><ul>${r.unread.map(l => `<li data-noi18n>${esc(l)}</li>`).join('')}</ul>
+      <p class="muted">Добавете ги на ръка с „${canAddEv(m) ? 'Добави събитие' : 'Добави лична бележка'}“.</p></details>` : '';
+  const priv = r.items.length ? (canAddEv(m) ? `<label class="evf-c"><input type="checkbox" data-evrep-priv${r.priv ? ' checked' : ''}><span>Само за мен — вижда се само от вас и от тези, с които споделите бележките си</span></label>`
+    : `<p class="evf-note">${LOCK}Ще се добавят като ваши лични бележки: виждат се само от вас и от тези, с които ги споделите.</p>`) : '';
+  return `<div class="evrep">
+    <h4>Попълване от протокола на мача</h4>
+    <p class="muted">Снимки на протокола от ebfu.net — може няколко — или файлът му: PDF или Word (.docx). Сайтът разчита картоните, головете и смените; проверете ги и добавете. Файловете не се качват никъде: четат се на вашето устройство.</p>
+    <label class="evrep-file"><span class="btn small"${r.busy ? ' aria-disabled="true"' : ''}>Избери снимки или файл</span>${r.names ? `<span class="muted"${/^\d+ файла$/.test(r.names) ? '' : ' data-noi18n'}>${esc(r.names)}</span>` : ''}
+      <input type="file" multiple data-evrep-file aria-label="Снимки, PDF или Word файл на протокола" accept="image/*,.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"${r.busy ? ' disabled' : ''}></label>
+    ${prog}${r.err ? `<p class="evf-err">${esc(r.err)}</p>` : ''}${r.warn ? `<p class="evrep-warn">${esc(r.warn)}</p>` : ''}${none}${list}${unread}${priv}
+    <div class="evf-b">${r.items.length ? `<button class="small primary" data-evrep-save${pick && !r.busy ? '' : ' disabled'}>Добави ${pick === 1 ? '1 събитие' : pick + ' събития'}</button>` : ''}<button class="small" data-evrep-close>Затвори</button></div></div>`;
+}
+const repProg = t => { if (REP) REP.prog = t; document.querySelectorAll('.evrep-prog').forEach(el => { el.textContent = t; }); };
+async function repRead(m, files){
+  if (!files || !files.length || !REP || REP.busy) return;
+  const id = String(m.id);
+  const names = [...files].map(f => f.name);
+  Object.assign(REP, { busy: true, err: '', warn: '', items: [], unread: [], done: false, prog: 'Зареждане на програмата за разчитане…',
+    names: names.length > 2 ? `${names.length} файла` : names.join(', ') });
+  eventsPaint();
+  try {
+    if (!window.Protocol) await loadScript('/protocol.js?v=' + PROTOCOL_V);
+    const pages = await Protocol.read(files, (i, n, p, name) => repProg(`Разчитане${n > 1 ? ` на ${i + 1} от ${n}` : ''} (${name})… ${Math.round(p * 100)}%`));
+    const r = Protocol.parse(pages, repSheet(m));
+    const have = mergedEvents(m);
+    // already in the list: the same kind of event, in the same minute, of the same player
+    const dup = e => have.some(h => REP_GROUP[h.k] === REP_GROUP[e.k] && String(h.m ?? '') === String(parseMin(e.min).m ?? '') && h.p && sameName(h.p, e.p));
+    // the report of another match? its clubs against this match's teams
+    let warn = '';
+    const fits = (club, team) => { const a = repWords(club), b = repWords(teamName(team)); return !a.length || a.some(w => b.includes(w)); };
+    if ((r.clubs.h && !fits(r.clubs.h, m.home_name)) || (r.clubs.a && !fits(r.clubs.a, m.away_name)))
+      warn = `Протоколът изглежда е за друг мач (${[r.clubs.h, r.clubs.a].filter(Boolean).join(' – ')}). Проверете, преди да добавите.`;
+    if (!REP || REP.mid !== id) return;
+    Object.assign(REP, { busy: false, done: true, prog: '', warn, unread: r.unread, items: r.events.map(e => { const d = dup(e); return { e, on: !d, dup: d }; }) });
+  } catch (e) {
+    if (REP && REP.mid === id) Object.assign(REP, { busy: false, done: false, prog: '', err: 'Разчитането не успя: ' + (e.message || e) });
+  }
+  eventsPaint();
+}
+async function repSave(m){
+  if (!REP || REP.busy) return;
+  const id = String(m.id), at = new Date().toISOString(), priv = canAddEv(m) ? !!REP.priv : true;
+  const cut = (s, n) => s ? String(s).slice(0, n) : null;
+  const rows = REP.items.filter(x => x.on).map(({ e }) => {
+    const t = parseMin(e.min);
+    return { k: e.k, min: t.min, h: t.h, m: t.m, x: t.x || 0, side: e.side || '', n: cut(e.n, 3), p: cut(e.p, 80), p2: cut(e.p2, 80), why: cut(e.why, 200), s: cut(e.s, 9),
+      private: priv, match_id: id, created_by: USER.id, updated_at: at };
+  });
+  if (!rows.length) return;
+  REP.busy = true; REP.prog = 'Добавяне…'; eventsPaint();
+  const { error } = await SB.from('match_user_events').insert(rows);
+  if (error) { REP.busy = false; REP.prog = ''; REP.err = 'Не се добавиха: ' + error.message; eventsPaint(); return; }
+  REP = null;
+  REP_SAID = { mid: id, text: rows.length === 1 ? 'Добавено е 1 събитие от протокола.' : `Добавени са ${rows.length} събития от протокола.` };
+  await loadEvents(m, true);
+}
+
 // ── sharing one's own notes of a match: chosen members see them (and the ones added later), with their moments in the recording
 const nm = id => `<span data-noi18n>${esc(MEMBER_NAMES[id] || 'член')}</span>`;
 function shareResHtml(out){
@@ -5298,6 +5393,14 @@ async function shareRemove(m, owner, to){
 // what changes in a form or the share panel without a click: the event's kind or team, a player list, a member ticked
 function evChange(e, m){
   const t = e.target, form = t.closest && t.closest('.evform');
+  if (t.matches && t.matches('[data-evrep-file]')) return repRead(m, t.files);
+  if (t.matches && t.matches('[data-evrep-on]') && REP) {
+    const x = REP.items[Number(t.dataset.evrepOn)]; if (x) x.on = t.checked;
+    const n = REP.items.filter(x => x.on).length;
+    document.querySelectorAll('[data-evrep-save]').forEach(el => { el.disabled = !n; el.textContent = 'Добави ' + (n === 1 ? '1 събитие' : n + ' събития'); });
+    return;
+  }
+  if (t.matches && t.matches('[data-evrep-priv]') && REP) { REP.priv = t.checked; return; }
   if (form && (t.name === 'k' || t.name === 'side' || t.dataset.pick)) return evFormSync(form, m, t.dataset.pick ? t.dataset.pick + '_pick' : t.name);
   if (t.matches && t.matches('[data-evshare-pick]') && SHARE) {
     if (t.checked) SHARE.sel.set(t.dataset.evsharePick, t.dataset.name || ''); else SHARE.sel.delete(t.dataset.evsharePick);
@@ -5314,7 +5417,8 @@ function eventsHtml(m){
   if (!NOTE_LG.has(m.league) || (!EVENT_LG.has(m.league) && !canNote(m))) return '';
   const id = String(m.id), st = EVENTS[id], pub = EVENT_LG.has(m.league);
   const box = body => `<section class="msec mevents" data-mev="${esc(m.league + '|' + m.id)}"><h2>${pub ? 'Събития в мача' : 'Моите бележки от мача'}</h2>${body}</section>`;
-  const add = canMark(m) && m.status !== 'scheduled' ? `<button class="small" data-evadd>${canAddEv(m) ? 'Добави събитие' : 'Добави лична бележка'}</button>` : '';
+  const add = canMark(m) && m.status !== 'scheduled' ? `<button class="small" data-evadd>${canAddEv(m) ? 'Добави събитие' : 'Добави лична бележка'}</button><button class="small" data-evrep>От протокола</button>` : '';
+  const repOpen = REP && REP.mid === id, repBox = repOpen ? repHtml(m) : '', repSaid = REP_SAID && REP_SAID.mid === id ? `<p class="msg ok evrep-said">${esc(REP_SAID.text)}</p>` : '';
   if (!st || st === 'loading') return m.status === 'scheduled' ? '' : box(LOADING('Зареждане…', true));
   if (st.err) return box(`<p class="mempty">Събитията не се заредиха: ${esc(st.err)}</p>`);
   const row = st.row, list = mergedEvents(m), stats = STATS_LG.has(m.league);
@@ -5328,7 +5432,7 @@ function eventsHtml(m){
     const empty = stats ? (m.status === 'live' ? 'Събитията се появяват тук по време на мача.' : 'Още няма описани събития за този мач.')
       : !pub ? 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Виждат се само от вас и от тези, с които ги споделите.'
       : `Още няма отбелязани събития.${approved() ? ' Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.' : ''}`;
-    return box(`<p class="mempty">${empty}</p>${add ? `<div class="evmark">${add}</div>` : ''}${jumps}${shareHtml(m, 'page')}`);
+    return box(`${repSaid}<p class="mempty">${empty}</p>${add && !repOpen ? `<div class="evmark">${add}</div>` : ''}${repBox}${jumps}${shareHtml(m, 'page')}`);
   }
   const rec = approved() ? evRecording(m) : null, got = EBFU_V.m[m.league + '|' + m.id];
   const head = `<div class="evteams"><span data-noi18n>${esc(teamName(m.home_name))}</span><span data-noi18n>${esc(teamName(m.away_name))}</span></div>`;
@@ -5337,7 +5441,7 @@ function eventsHtml(m){
   else if (rec && list.some(e => !(e.rec && e.t != null))) hint = `<div class="evmark"><p class="msrc">Минутите ще водят до момента в записа, щом някой отбележи в плейъра къде започва мачът.</p><button class="small" data-ebfu-mark>Отбележи в записа</button></div>`;
   const src = stats && row ? `<p class="msrc">Източник: <a href="${esc(row.source || 'https://bulgarian-football.com')}" target="_blank" rel="noopener">bulgarian-football.com</a>${list.some(e => e.fixed || (e.uid && !e.priv)) ? ' · с поправки на сайта' : ''}</p>`
     : list.some(e => e.uid && !e.priv) ? '<p class="msrc">Отбелязани от членовете на сайта.</p>' : '';
-  return box(`${add && !formOpen ? `<div class="evtop">${add}</div>` : ''}${jumps}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${shareHtml(m, 'page')}`);
+  return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${jumps}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${shareHtml(m, 'page')}`);
 }
 function eventsPaint(){
   if (window.VPlayer && VPlayer.isOpen() && EBFU_PLAYING) VPlayer.refreshDetails();
@@ -5364,6 +5468,11 @@ const evById = (m, key) => mergedEvents(m).find(e => evKey(e) === key) || null;
 // the events' buttons, on the match page and in the player's details (where: 'page' | 'player')
 function evClick(e, m, where, ctx){
   const id = String(m.id), b = s => e.target.closest(s);
+  if (b('[data-evrep]')) { REP = { mid: id, busy: false, items: [], priv: false }; REP_SAID = null; EV_FORM = null; eventsPaint();
+    setTimeout(() => { const f = document.querySelector('[data-evrep-file]'); if (f) f.focus(); }, 50); return true; }
+  if (b('[data-evrep-close]')) { REP = null; eventsPaint(); return true; }
+  if (b('[data-evrep-save]')) { repSave(m); return true; }
+  if (b('.evrep')) return true;   // (a click inside the panel: ticking a row, choosing files)
   if (b('[data-evshare]')) { SHARE = { mid: id, where, q: '', res: [], sel: new Map(), busy: true, msg: '' }; eventsPaint(); shareSearch(m);
     setTimeout(() => { const q = document.querySelector('[data-evshare-q]'); if (q) q.focus(); }, 50); return true; }
   if (b('[data-evshare-close]')) { SHARE = null; eventsPaint(); return true; }
