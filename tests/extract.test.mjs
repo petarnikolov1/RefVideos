@@ -59,5 +59,17 @@ const text = 'Треньорът коментира съдийството сл�
   ok(urls(r).length === 1 && /DDDDDDDDDDD/.test(urls(r)[0]) && r.videos[0].how === 'ld', 'the JSON-LD video is the article\'s');
 }
 
+// the article's photo: the one for sharing; not a logo; else the structured data's; else the first sizeable picture in the text
+{
+  const og = extractFromHtml(page('Съдията свири дузпа', '<meta property="og:image" content="https://cdn.example.bg/news/2026/11/ref-penalty.jpg?w=1200">', `<p>${text}</p>`), 'https://example.bg/a/1');
+  ok(og.image === 'https://cdn.example.bg/news/2026/11/ref-penalty.jpg?w=1200', 'the photo for sharing: ' + og.image);
+  const logo = extractFromHtml(page('Съдията свири дузпа', '<meta property="og:image" content="/static/logo-og.png"><script type="application/ld+json">{"@type":"NewsArticle","image":{"url":"https://example.bg/up/2026/ref.jpg"}}</script>', `<p>${text}</p>`), 'https://example.bg/a/2');
+  ok(logo.image === 'https://example.bg/up/2026/ref.jpg', 'a site logo is no photo; the article\'s structured data has it: ' + logo.image);
+  const body = extractFromHtml(page('Съдията свири дузпа', '', `<p>${text}</p><img src="/icons/share.png" width="24"><img data-src="/uploads/2026/11/match.webp" width="900">`), 'https://example.bg/a/3');
+  ok(body.image === 'https://example.bg/uploads/2026/11/match.webp', 'else the first sizeable picture in the text: ' + body.image);
+  const none = extractFromHtml(page('Съдията свири дузпа', '<meta property="og:image" content="https://example.bg/img/default.jpg">', `<p>${text}</p>`), 'https://example.bg/a/4');
+  ok(none.image === '', 'a stand-in picture: no photo');
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -2,7 +2,7 @@
 //
 //   /feed?url=...                 Google News / Bing News RSS relay (only those hosts).
 //   /extract?url=...&title=&src=  Opens a news article and returns, as JSON only, the videos embedded in it,
-//                                 the match minutes the text mentions, and what was tried (diag).
+//                                 the match minutes the text mentions, its preview photo (image) and what was tried (diag).
 //   /logo?u=...                   a team crest from mr-bit.bg or bgclubs.eu, served from this site's own address and
 //                                 cached for 30 days (blockers, rate limits).
 //   /config.json                  Supabase URL + key from the Pages environment variables
@@ -18,7 +18,7 @@
 
 const FEED_HOSTS = ['news.google.com', 'www.bing.com', 'bing.com'];
 const FEED_CACHE_SECONDS = 900;
-const EXTRACT_VERSION = 5;   // bump to ignore results cached by older versions
+const EXTRACT_VERSION = 6;   // bump to ignore results cached by older versions (6: the article's photo)
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const BROWSER_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'bg-BG,bg;q=0.9,en;q=0.6' };
 // Google shows a cookie-consent page to EU servers unless consent cookies are present
@@ -383,7 +383,49 @@ export function extractFromHtml(html, pageUrl) {
   }
 
   const text = htmlToText(region.slice(0, 150000)).slice(0, 100000);
-  return { title: title.slice(0, 300), videos: cands.slice(0, 10), minutes: findMinutes(text) };
+  return { title: title.slice(0, 300), videos: cands.slice(0, 10), minutes: findMinutes(text), image: articleImage(html, pageUrl, meta, region) };
+}
+
+// The article's photo: the one it gives for sharing (og:image, twitter:image), else its structured data's, else the first
+// sizeable picture in its text. Not a site's logo or stand-in picture ("logo", "default", "placeholder", "no-image"…),
+// not an icon, not an SVG.
+const NOT_PHOTO = /logo|favicon|sprite|placeholder|no[-_]?(?:image|photo|img)|default[-_]?(?:image|img|share|og|thumb|cover)?\.|blank\.|spacer|pixel\.|avatar|icon[-_.]|\.svg(?:\?|$)|\/emoji\//i;
+export function articleImage(html, pageUrl, meta, region) {
+  const ok = u => {
+    if (!u) return '';
+    u = decodeEntities(String(u).trim());
+    if (u.startsWith('//')) u = 'https:' + u;
+    let p; try { p = new URL(u, pageUrl); } catch { return ''; }
+    if (!/^https?:$/.test(p.protocol) || NOT_PHOTO.test(p.pathname + p.search) || AD_HOSTS.test(p.href) || isPrivateHost(p.hostname)) return '';
+    return p.href.slice(0, 600);
+  };
+  const w = Number(meta('og:image:width')) || 0;
+  for (const prop of ['og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src']) {
+    const u = ok(meta(prop));
+    if (u && !(w && w < 200)) return u;
+  }
+  let ld = '';
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      walk(JSON.parse(m[1].trim()), o => {
+        if (ld || !/Article|NewsArticle|BlogPosting|WebPage/i.test(String(o['@type'] || ''))) return;
+        const im = Array.isArray(o.image) ? o.image[0] : o.image;
+        ld = ok(typeof im === 'string' ? im : im && (im.url || im.contentUrl));
+      });
+    } catch {}
+    if (ld) return ld;
+  }
+  const rel = (html.match(/<link[^>]+rel=["']image_src["'][^>]*>/i) || [])[0];
+  const ru = rel && ok((rel.match(/href=["']([^"']+)["']/i) || [])[1]);
+  if (ru) return ru;
+  for (const m of String(region || '').matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0], src = (tag.match(/\s(?:data-src|data-lazy-src|data-original|src)=["']([^"']+)["']/i) || [])[1];
+    const width = Number((tag.match(/\swidth=["']?(\d+)/i) || [])[1]) || 0;
+    if (width && width < 300) continue;
+    const u = ok(src);
+    if (u && /\.(?:jpe?g|png|webp|avif)(?:\?|$)/i.test(u)) return u;
+  }
+  return '';
 }
 
 function walk(o, fn) {
