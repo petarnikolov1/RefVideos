@@ -18,7 +18,7 @@
 
 const FEED_HOSTS = ['news.google.com', 'www.bing.com', 'bing.com'];
 const FEED_CACHE_SECONDS = 900;
-const EXTRACT_VERSION = 6;   // bump to ignore results cached by older versions (6: the article's photo)
+const EXTRACT_VERSION = 7;   // bump to ignore results cached by older versions (6: the article's photo; 7: more ways past Google News)
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const BROWSER_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'bg-BG,bg;q=0.9,en;q=0.6' };
 // Google shows a cookie-consent page to EU servers unless consent cookies are present
@@ -112,12 +112,13 @@ async function handleExtract(request, url, ctx) {
   const diag = [];
   let result;
   try {
-    let articleUrl = target.toString();
+    let articleUrl = target.toString(), got = null;
     if (target.hostname === 'news.google.com') {
-      articleUrl = await resolveGoogleNews(target, hint, diag);
-      if (!articleUrl) throw new Error('could not find the original article behind the Google News link');
+      got = await resolveGoogleNewsPage(target, hint, diag);
+      if (!got) throw new Error('could not find the original article behind the Google News link');
+      articleUrl = got.url;
     }
-    const page = await fetchArticle(articleUrl, diag);
+    const page = got && got.html ? { html: got.html, finalUrl: got.url } : await fetchArticle(articleUrl, diag);
     if (!page) throw new Error('the news site did not let us open the article');
     result = { ok: true, url: page.finalUrl, ...extractFromHtml(page.html, page.finalUrl), diag };
   } catch (e) {
@@ -185,6 +186,58 @@ function isPrivateHost(h) {
 
 // Google News RSS links are encoded article ids. Old ids contain the URL; new ones need Google's decoder call.
 // If Google refuses, the same headline is looked up on Bing, which links to the original site directly.
+// A Google News link → the article. An old id carries the address; for the others, at the same time: Google's own decoder
+// (which often answers "503" to cloud servers), a reader service that opens the link like a browser and lands on the
+// article (then its page comes with it), and the headline searched on Bing and DuckDuckGo (on the outlet's own site
+// when it is known). The first that finds the article wins. → { url, html? } or null
+async function resolveGoogleNewsPage(u, hint, diag) {
+  const m = u.pathname.match(/\/(?:rss\/)?articles\/([^/?#]+)/);
+  if (!m) { diag.push('not a Google News article link'); return null; }
+  try {
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    const found = bin.match(/https?:\/\/[\x21-\x7e]+/);
+    if (found && !bin.includes('AU_yqL')) { diag.push('google id decoded'); return { url: found[0] }; }
+  } catch {}
+  const site = outletSite(hint.src);
+  const ways = [
+    resolveGoogleNews(u, { ...hint, title: '' }, diag).then(url => url ? { url } : Promise.reject(new Error('decoder'))),
+    readerPage(u.toString(), diag),
+  ];
+  if (hint.title) ways.push(bingTitle(hint.title, site, diag).then(url => ({ url })), ddgTitle(hint.title, site, diag).then(url => ({ url })));
+  const hit = await Promise.any(ways).catch(() => null);
+  if (!hit) diag.push('the article was not found');
+  return hit;
+}
+// the outlets Google names without their address (the rest: their name is it, "Blitz.bg", "Arenasport.bg.")
+const OUTLET_SITES = { 'БНТ Новини': 'bntnews.bg', 'БНТ': 'bntnews.bg', 'БНР Новини': 'bnr.bg', 'БНР': 'bnr.bg', 'БТА': 'bta.bg', 'ФОКУС': 'focus-news.net',
+  'Novsport': 'novsport.com', 'Делник БГ': 'delnik.bg', 'Арена Спорт': 'arenasport.bg', 'Таралеж: Истината има значение': 'taralej.com', 'bTV Спорт': 'btvsport.bg',
+  'Тема Спорт': 'temasport.com', 'Утро Русе': 'utroruse.com', 'Пловдив Нюз': 'plovdivnews.bg', 'Пловдив Прес': 'plovdivpress.bg', 'Webcafe': 'webcafe.bg',
+  'Евроком': 'eurocom.bg', 'Стандарт нюз': 'standartnews.com', 'Bgonair': 'bgonair.bg', 'KotaSport': 'kotasport.com', 'вестник Струма': 'struma.bg',
+  'Вестник СТРУМА – Вестникът на югозападна България': 'struma.bg', 'Vbox7': 'vbox7.com', 'ФАКТИ.БГ': 'fakti.bg', 'Dir.bg': 'dir.bg', 'Gong.bg': 'gong.bg',
+  'Sky Sports': 'skysports.com', 'BBC': 'bbc.com', 'ESPN': 'espn.com', 'The Guardian': 'theguardian.com', 'Goal.com': 'goal.com' };
+export function outletSite(src) {
+  const s = String(src || '').trim();
+  if (OUTLET_SITES[s]) return OUTLET_SITES[s];
+  const addr = s.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '').replace(/\.+$/, '');
+  return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}$/.test(addr) ? addr : '';
+}
+// the reader service opens the Google link like a browser, follows it to the article and hands over its page; the
+// article's address is the page's own (canonical, og:url)
+async function readerPage(link, diag) {
+  const r = await fetch('https://r.jina.ai/' + link, { headers: { 'X-Return-Format': 'html', 'X-Timeout': '18' }, signal: AbortSignal.timeout(22000) });
+  if (!r.ok) { diag.push('reader: HTTP ' + r.status); throw new Error('reader'); }
+  const html = new TextDecoder('utf-8').decode(await readBytes(r, MAX_BYTES));
+  const tag = re => (html.match(re) || [])[0] || '';
+  const attr = (t, a) => decodeEntities((t.match(new RegExp(`${a}=["']([^"']+)["']`, 'i')) || [])[1] || '');
+  const url = attr(tag(/<link\b[^>]*rel=["']canonical["'][^>]*>/i), 'href') || attr(tag(/<meta\b[^>]*property=["']og:url["'][^>]*>/i), 'content');
+  if (!/^https?:\/\//.test(url) || /(^|\.)google\./.test(new URL(url).hostname) || html.length < 3000 || BOT_RE.test(html.slice(0, 20000))) {
+    diag.push('reader: no article page'); throw new Error('reader');
+  }
+  diag.push('google link opened by the reader: ' + new URL(url).hostname);
+  return { url, html };
+}
+
 async function resolveGoogleNews(u, hint, diag) {
   const m = u.pathname.match(/\/(?:rss\/)?articles\/([^/?#]+)/);
   if (!m) { diag.push('not a Google News article link'); return null; }
@@ -222,6 +275,40 @@ async function resolveGoogleNews(u, hint, diag) {
 const words = s => new Set(String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(w => w.length > 2));
 function similarity(a, b) { const A = words(a), B = words(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n ? n / Math.max(A.size, B.size) : 0; }
 
+const titleQueries = (title, site) => [site ? `${title} site:${site}` : null, `"${title}"`].filter(Boolean);
+async function bingTitle(title, site, diag) {
+  const bases = ['https://www.bing.com/news/search?format=rss&q=', 'https://www.bing.com/search?format=rss&q='];
+  const hit = await Promise.any(titleQueries(title, site).flatMap(q => bases.map(async base => {
+    const r = await fetch(base + encodeURIComponent(q) + '&setlang=bg&cc=BG', { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(7000) });
+    const xml = await r.text();
+    for (const it of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+      const t = decodeEntities((it[1].match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
+      let link = decodeEntities((it[1].match(/<link>([\s\S]*?)<\/link>/) || [])[1] || '').trim(), host = '';
+      try { const lu = new URL(link); link = lu.searchParams.get('url') || link; host = new URL(link).hostname; } catch { continue; }
+      if (/(^|\.)(bing|google|microsoft|msn)\.com$/.test(host) || (site && !host.endsWith(site))) continue;
+      if (similarity(t, title) >= 0.6) return { link, host };
+    }
+    throw new Error('no match');
+  }))).catch(() => null);
+  if (!hit) { diag.push('headline not found on Bing'); throw new Error('bing'); }
+  diag.push('found on Bing: ' + hit.host); return hit.link;
+}
+// DuckDuckGo's plain page: each result's address sits in its link (…/l/?uddg=<address>)
+async function ddgTitle(title, site, diag) {
+  const hit = await Promise.any(titleQueries(title, site).map(async q => {
+    const r = await fetch('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q) + '&kl=bg-bg', { headers: { ...BROWSER_HEADERS, Accept: 'text/html' }, signal: AbortSignal.timeout(8000) });
+    const html = await r.text();
+    for (const m of html.matchAll(/<a\b[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+      let link = decodeEntities(m[1]), host = '';
+      try { const lu = new URL(link, 'https://duckduckgo.com'); link = lu.searchParams.get('uddg') || lu.href; host = new URL(link).hostname; } catch { continue; }
+      if (/(^|\.)(duckduckgo|google|bing)\.com$/.test(host) || (site && !host.endsWith(site))) continue;
+      if (similarity(decodeEntities(m[2].replace(/<[^>]+>/g, ' ')), title) >= 0.6) return { link, host };
+    }
+    throw new Error('no match');
+  })).catch(() => null);
+  if (!hit) { diag.push('headline not found on DuckDuckGo'); throw new Error('ddg'); }
+  diag.push('found on DuckDuckGo: ' + hit.host); return hit.link;
+}
 async function findByTitle(title, src, diag) {
   const site = /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}$/i.test(src) ? src.toLowerCase().replace(/^www\./, '') : '';
   const queries = [site ? `${title} site:${site}` : null, `"${title}"`].filter(Boolean);

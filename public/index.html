@@ -1884,10 +1884,12 @@ async function syncReads(){
 let EXTRACT = HOSTED ? 'unknown' : 'off';      // 'on' once /extract answers, 'off' if not on Cloudflare
 const XQ = [], XQSET = new Set();
 let xActive = 0;
-// a result counts only while it came from this finder version (5: nothing from the rest of the page; 6: the article's photo)
-// and the same address (a Google News link that news-links later replaced with the article's own address is looked at again)
-const XV = 6;
-const xFresh = a => { const c = X[a.aid]; return c && c.v === XV && c.link === a.link && Date.now() - c.t < (c.ok ? 3 * 864e5 : 6 * 3600e3); };
+// a result counts only while it came from this finder version (5: nothing from the rest of the page; 6: the article's photo;
+// 7: more ways past Google News — an article opened by 6 still counts, one it couldn't open is looked at again) and the
+// same address (a Google News link that news-links later replaced with the article's own address is looked at again)
+const XV = 7;
+const xNow = c => c && (c.v === XV || (c.v === 6 && c.ok));
+const xFresh = a => { const c = X[a.aid]; return xNow(c) && c.link === a.link && Date.now() - c.t < (c.ok ? 3 * 864e5 : 6 * 3600e3); };
 
 const xFail = (err, a) => ({ t: Date.now(), v: XV, link: a.link, ok: false, url: '', videos: [], minutes: [], img: '', err, diag: [] });
 async function extractArticle(a){
@@ -1939,7 +1941,7 @@ function imgStoryCount(img){
 function storyImage(s){
   for (const a of [s.rep, ...extractTargets(s)]) {
     const c = a && X[a.aid];
-    if (c && c.v === XV && c.img && !BAD_IMG.has(c.img) && imgStoryCount(c.img) < 3) return c.img;
+    if (xNow(c) && c.img && !BAD_IMG.has(c.img) && imgStoryCount(c.img) < 3) return c.img;
   }
   return '';
 }
