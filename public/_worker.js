@@ -18,7 +18,7 @@
 
 const FEED_HOSTS = ['news.google.com', 'www.bing.com', 'bing.com'];
 const FEED_CACHE_SECONDS = 900;
-const EXTRACT_VERSION = 7;   // bump to ignore results cached by older versions (6: the article's photo; 7: Bing on the outlet's site by its name)
+const EXTRACT_VERSION = 8;   // bump to ignore results cached by older versions (6: the article's photo; 7: Bing on the outlet's site by its name; 8: no reading times as minutes)
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const BROWSER_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'bg-BG,bg;q=0.9,en;q=0.6' };
 // Google shows a cookie-consent page to EU servers unless consent cookies are present
@@ -507,9 +507,12 @@ const MIN_TAGS = [
   ['offside', /засад|офсайд/iu], ['var', /(?<![\p{L}])(?:вар|var)(?![\p{L}])|видеоповтор/iu], ['goal', /(?<![\p{L}])(?:гол|гола|голът|изравни|откри резултата)(?![\p{L}])/iu],
   ['foul', /фаул|нарушение|събори|спъна/iu],
 ];
-function findMinutes(text) {
+export function findMinutes(text) {
   const hits = [];
   for (const m of text.matchAll(MIN_RE)) {
+    // (not an article's reading time: "Чете се за: 2 мин.", "4 мин. четене")
+    if (/(?:чете\s+се(?:\s+за)?|време\s+за\s+четене|reading\s+time)\s*:?\s*(?:\d{1,2}\s*:\s*)?$/iu.test(text.slice(Math.max(0, m.index - 30), m.index))
+      || /^\s*(?:за\s+)?четене/iu.test(text.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
     const min = Number(m[1] || m[3] || m[5]), plus = Number(m[2] || m[4] || m[6] || 0);
     if (min && min <= 130 && plus <= 20) hits.push({ min, plus, start: m.index, end: m.index + m[0].length, raw: m[0].trim() });
     if (hits.length >= 60) break;

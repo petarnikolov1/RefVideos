@@ -71,5 +71,11 @@ const text = 'Треньорът коментира съдийството сл�
   ok(none.image === '', 'a stand-in picture: no photo');
 }
 
+// bntnews.bg: the reading time ("Чете се за: 06: 02 мин.") is not a minute of the match
+{
+  const r = extractFromHtml(page('Арда повали ЦСКА 1948 в снежен Кърджали', '', `<p>Чете се за: 06: 02 мин.</p><p>${text}</p><p>В 67-ата минута съдията отсъди дузпа.</p><p>4 мин. четене</p>`), 'https://bntnews.bg/news/a-1424830news.html');
+  ok(r.minutes.map(m => m.m).join() === '67', 'only the match\'s minutes, not the reading time: ' + r.minutes.map(m => m.m).join());
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
