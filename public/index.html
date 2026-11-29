@@ -765,7 +765,7 @@
   .story .mlink .muted{color:var(--muted)}
   .story .mlink .mgo{color:var(--muted);margin-left:2px}
   .story .mlink:hover{text-decoration:underline;text-underline-offset:.18em}
-  .story.open>.mlinks .mmore,.story.open>.stx>.mlinks .mmore{display:none}
+  .story.open>.mlinks .mmore,.story.open>.hbody>.mlinks .mmore{display:none}
   .smeta{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:36px;font-size:13.5px;color:var(--muted)}
   .smeta .ssrc{font-weight:600}
   .smeta time{font-variant-numeric:tabular-nums}
@@ -1081,11 +1081,11 @@
   #feed .card{padding:22px 0 14px}
   #feed .card h2{font:700 22px/1.18 var(--f-head);margin:8px 0 6px;letter-spacing:-.008em;text-wrap:pretty}
   #feed .card.read h2{color:var(--muted)}
-  #feed .story .kick{font-size:13.5px;gap:4px 7px}
-  #feed .story .kick .khot{display:inline-block;padding:3px 9px 2px;border-radius:999px;background:var(--text);color:var(--bg);font:800 12px/1.3 var(--f-body)}
+  :is(#feed,.mnewsbox) .story .kick{font-size:13.5px;gap:4px 7px}
+  :is(#feed,.mnewsbox) .story .kick .khot{display:inline-block;padding:3px 9px 2px;border-radius:999px;background:var(--text);color:var(--bg);font:800 12px/1.3 var(--f-body)}
   #feed .story .mlink{font-size:14.5px;padding:4px 0}
   #feed .smeta{font-size:14px;gap:2px 12px;margin-top:4px}
-  #feed .smeta .stog{min-height:36px;padding:0 10px 0 14px;border-radius:999px;background:var(--chip);color:var(--text);font-size:14px}
+  :is(#feed,.mnewsbox) .smeta .stog{min-height:36px;padding:0 10px 0 14px;border-radius:999px;background:var(--chip);color:var(--text);font-size:14px}
   #feed .smeta .stog:hover{background:color-mix(in srgb,var(--accent) 14%,var(--chip))}
   #feed .smeta .stog[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink)}
   #feed .story .panel{margin-top:14px;padding:16px 0 10px}
@@ -1102,51 +1102,86 @@
   #feed .mgroup>.card+.card{padding-top:16px}
   #feed .mgroup>.card+.card::before{margin:-16px 0 15px}
   .mgmore{margin-left:24px}
-  /* the lead story: on the grass, chalk lines, the headline in white */
-  #feed .card.hero{position:relative;overflow:hidden;margin:18px 0 6px;padding:0;border:0;border-radius:20px;color:#fff;isolation:isolate;
-    background:radial-gradient(120% 90% at 12% -20%,var(--glow),transparent 60%),repeating-linear-gradient(90deg,var(--pitch-a) 0 58px,var(--pitch-b) 58px 116px)}
-  #feed .card.hero::before{content:"";position:absolute;inset:12px;border:2px solid rgba(255,255,255,.42);border-radius:6px;pointer-events:none;z-index:-1}
-  #feed .card.hero .hchalk{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-  #feed .card.hero .hchalk path,#feed .card.hero .hchalk circle{fill:none;stroke:rgba(255,255,255,.3);stroke-width:2.2}
-  #feed .card.hero .hchalk .spot{fill:rgba(255,255,255,.45);stroke:none}
-  #feed .card.hero .hbody{padding:30px 28px 18px}
-  #feed .card.hero .kick{color:rgba(255,255,255,.92)}
-  #feed .card.hero .kick i{color:rgba(255,255,255,.6)}
-  #feed .card.hero .kick .khot{background:#fff;color:var(--pitch-a)}
-  #feed .card.hero h2{font:800 clamp(31px,8.4vw,54px)/1.02 var(--f-num);letter-spacing:.002em;margin:12px 0 0;max-width:20ch;text-shadow:0 1px 18px rgba(0,0,0,.18)}
-  #feed .card.hero h2 a:hover{text-decoration-thickness:2px;text-underline-offset:.12em}
-  #feed .card.hero.read h2{color:rgba(255,255,255,.78)}
-  #feed .card.hero.long h2{font-size:clamp(27px,6.8vw,42px);max-width:26ch}
-  #feed .card.hero .hdesc{margin:14px 0 0;max-width:60ch;font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.9);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  #feed .card.hero .hsrc{margin:12px 0 0;font-size:13.5px;color:rgba(255,255,255,.8)}
-  #feed .card.hero .mlinks{margin-top:14px}
-  #feed .card.hero .mlink{display:inline-block;max-width:100%;padding:7px 14px;border-radius:14px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:14.5px;line-height:1.4}
-  #feed .card.hero .mlink .muted,#feed .card.hero .mlink .mgo{color:rgba(255,255,255,.75)} #feed .card.hero .mlink .muted{margin-left:4px}
-  #feed .card.hero .mlink:hover{background:rgba(255,255,255,.22);text-decoration:none} #feed .card.hero .mmore{color:rgba(255,255,255,.72)}
-  #feed .card.hero .smeta{margin-top:14px;color:rgba(255,255,255,.85)}
-  #feed .card.hero .smeta .ndot{background:#fff} #feed .card.hero .lng{color:#fff;border-color:rgba(255,255,255,.6);background:none}
-  #feed .card.hero .smeta .svid,#feed .card.hero .smeta .sread{color:#fff}
-  #feed .card.hero .smeta .stog{background:#fff;color:var(--pitch-a);font-weight:750}
-  #feed .card.hero .smeta .stog:hover{background:rgba(255,255,255,.88)}
-  #feed .card.hero .smeta .stog[aria-expanded="true"]{background:#fff;color:var(--pitch-a)}
-  #feed .card.hero .panel{margin:0 10px 10px;padding:6px 18px 14px;border:0;border-radius:14px;background:var(--card);color:var(--text)}
+  /* every story on the grass: its article's photo (or the training ground under Vitosha) under the green tint, the chalk lines,
+     the headline in white; the day's lead the largest. The match page's stories alike */
+  :is(#feed,.mnewsbox) .card.pc{position:relative;overflow:hidden;margin:14px 0;padding:0;border:0;border-radius:18px;color:#fff;isolation:isolate;
+    background:repeating-linear-gradient(90deg,var(--pitch-a) 0 58px,var(--pitch-b) 58px 116px);box-shadow:0 12px 30px -22px rgba(10,40,25,.6)}
+  :is(#feed,.mnewsbox) .card.pc::before{content:"";position:absolute;inset:9px;border:1.5px solid rgba(255,255,255,.38);border-radius:6px;pointer-events:none;z-index:-1}
+  :is(#feed,.mnewsbox) .card.pc::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+    background:linear-gradient(180deg,rgba(28,102,62,.58) 0%,rgba(24,92,56,.88) 42%,rgba(22,86,52,.95) 100%)}
+  :is(#feed,.mnewsbox) .card.pc .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;animation:phin .45s ease both}
+  :is(#feed,.mnewsbox) .card.pc .hbg.fb{object-position:50% 58%}
+  @keyframes phin{from{opacity:0}}
+  :is(#feed,.mnewsbox) .card.pc .hchalk{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;transform:translateX(22%)}
+  :is(#feed,.mnewsbox) .card.pc .hchalk path,:is(#feed,.mnewsbox) .card.pc .hchalk circle{fill:none;stroke:rgba(255,255,255,.28);stroke-width:2.2}
+  :is(#feed,.mnewsbox) .card.pc .hchalk .spot{fill:rgba(255,255,255,.42);stroke:none}
+  :is(#feed,.mnewsbox) .card.pc .hbody{padding:22px 20px 12px}
+  :is(#feed,.mnewsbox) .card.pc .kick{color:rgba(255,255,255,.92)}
+  :is(#feed,.mnewsbox) .card.pc .kick i{color:rgba(255,255,255,.6)}
+  :is(#feed,.mnewsbox) .card.pc .kick .khot{background:#fff;color:var(--pitch-a)}
+  :is(#feed,.mnewsbox) .card.pc h2{font:800 25px/1.06 var(--f-num);letter-spacing:.003em;margin:10px 0 0;text-shadow:0 1px 14px rgba(0,0,0,.2);text-wrap:pretty}
+  :is(#feed,.mnewsbox) .card.pc h2 a{color:#fff}
+  :is(#feed,.mnewsbox) .card.pc h2 a:hover{text-decoration-thickness:2px;text-underline-offset:.12em}
+  :is(#feed,.mnewsbox) .card.pc.read h2 a{color:rgba(255,255,255,.74)}
+  :is(#feed,.mnewsbox) .card.pc.read .hbg{filter:saturate(.45)}
+  :is(#feed,.mnewsbox) .card.pc .hdesc{margin:14px 0 0;max-width:60ch;font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.9);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  :is(#feed,.mnewsbox) .card.pc .hsrc{margin:10px 0 0;font-size:13.5px;color:rgba(255,255,255,.8)}
+  :is(#feed,.mnewsbox) .card.pc .mlinks{margin-top:12px}
+  :is(#feed,.mnewsbox) .card.pc .mlink{display:inline-block;max-width:100%;padding:7px 14px;border-radius:14px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:14.5px;line-height:1.4}
+  :is(#feed,.mnewsbox) .card.pc .mlink .muted,:is(#feed,.mnewsbox) .card.pc .mlink .mgo{color:rgba(255,255,255,.75)} :is(#feed,.mnewsbox) .card.pc .mlink .muted{margin-left:4px}
+  :is(#feed,.mnewsbox) .card.pc .mlink:hover{background:rgba(255,255,255,.22);text-decoration:none} :is(#feed,.mnewsbox) .card.pc .mmore{color:rgba(255,255,255,.72)}
+  :is(#feed,.mnewsbox) .card.pc .smeta{margin-top:10px;color:rgba(255,255,255,.85)}
+  :is(#feed,.mnewsbox) .card.pc .smeta .ndot{background:#fff} :is(#feed,.mnewsbox) .card.pc .lng{color:#fff;border-color:rgba(255,255,255,.6);background:none}
+  :is(#feed,.mnewsbox) .card.pc .smeta .svid,:is(#feed,.mnewsbox) .card.pc .smeta .sread{color:#fff}
+  :is(#feed,.mnewsbox) .card.pc .smeta .stog{background:#fff;color:var(--pitch-a);font-weight:750}
+  :is(#feed,.mnewsbox) .card.pc .smeta .stog:hover{background:rgba(255,255,255,.88)}
+  :is(#feed,.mnewsbox) .card.pc .smeta .stog[aria-expanded="true"]{background:#fff;color:var(--pitch-a)}
+  :is(#feed,.mnewsbox) .card.pc .panel{margin:0 8px 8px;padding:6px 16px 14px;border:0;border-radius:13px;background:var(--card);color:var(--text)}
+  /* under a match's heading: the same, a little smaller */
+  #feed .mgroup>.card.pc{margin:10px 0;padding:0;box-shadow:0 12px 30px -22px rgba(10,40,25,.6)}
+  #feed .mgroup>.card.pc+.card.pc{padding-top:0}
+  #feed .mgroup>.card.pc+.card.pc::before{height:auto;margin:0;background:none;opacity:1}
+  #feed .mgroup>.card.pc h2{font-size:22px}
+  .mnewsbox .card.pc h2{font-size:22px}
+  /* the lead */
+  #feed .card.pc.hero{margin:14px 0 6px;border-radius:20px}
+  #feed .card.pc.hero::before{inset:12px;border-width:2px}
+  #feed .card.pc.hero .hbody{padding:30px 28px 18px}
+  #feed .card.pc.hero h2{font-size:clamp(31px,8.4vw,54px);line-height:1.02;margin-top:12px;max-width:20ch;text-shadow:0 1px 18px rgba(0,0,0,.18)}
+  #feed .card.pc.hero.long h2{font-size:clamp(27px,6.8vw,42px);max-width:26ch}
+  #feed .card.pc.hero .hsrc,#feed .card.pc.hero .mlinks,#feed .card.pc.hero .smeta{margin-top:14px}
   @media (prefers-color-scheme: dark){
-    #feed .card.hero .kick .khot,#feed .card.hero .smeta .stog,#feed .card.hero .smeta .stog[aria-expanded="true"]{color:#0b2a1e}
-    /* under floodlights: two lamps over the pitch */
-    #feed .card.hero{background:radial-gradient(80% 75% at 8% -12%,rgba(232,240,255,.24),transparent 62%),radial-gradient(60% 60% at 104% -14%,rgba(232,240,255,.14),transparent 60%),
-      repeating-linear-gradient(90deg,#11452f 0 58px,#144d35 58px 116px);box-shadow:0 0 0 1px rgba(232,240,255,.08),0 18px 50px -24px rgba(0,0,0,.6)}
+    :is(#feed,.mnewsbox) .card.pc .kick .khot,:is(#feed,.mnewsbox) .card.pc .smeta .stog,:is(#feed,.mnewsbox) .card.pc .smeta .stog[aria-expanded="true"]{color:#0b2a1e}
+    :is(#feed,.mnewsbox) .card.pc{background:repeating-linear-gradient(90deg,#11452f 0 58px,#144d35 58px 116px);box-shadow:0 0 0 1px rgba(232,240,255,.06),0 16px 40px -26px rgba(0,0,0,.7)}
+    :is(#feed,.mnewsbox) .card.pc::after{background:linear-gradient(180deg,rgba(11,46,32,.58) 0%,rgba(9,38,26,.88) 42%,rgba(8,34,24,.95) 100%)}
+    /* the lead under floodlights: two lamps over the pitch */
+    #feed .card.pc.hero::after{background:radial-gradient(80% 75% at 8% -12%,rgba(232,240,255,.2),transparent 62%),radial-gradient(60% 60% at 104% -14%,rgba(232,240,255,.12),transparent 60%),
+      linear-gradient(180deg,rgba(11,46,32,.55) 0%,rgba(9,38,26,.88) 42%,rgba(8,34,24,.95) 100%)}
   }
   /* the lead's chalk circle draws itself once a visit */
   @media (prefers-reduced-motion:no-preference){
-    html.intro #feed .card.hero .hchalk circle:not(.spot){stroke-dasharray:491;stroke-dashoffset:491;animation:hdraw 1.4s cubic-bezier(.3,.7,.2,1) .25s forwards}
-    html.intro #feed .card.hero .hchalk path{stroke-dasharray:320;stroke-dashoffset:320;animation:hdraw 1s cubic-bezier(.3,.7,.2,1) forwards}
+    html.intro #feed .card.pc.hero .hchalk circle:not(.spot){stroke-dasharray:491;stroke-dashoffset:491;animation:hdraw 1.4s cubic-bezier(.3,.7,.2,1) .25s forwards}
+    html.intro #feed .card.pc.hero .hchalk path{stroke-dasharray:320;stroke-dashoffset:320;animation:hdraw 1s cubic-bezier(.3,.7,.2,1) forwards}
   }
+  @media (prefers-reduced-motion:reduce){ :is(#feed,.mnewsbox) .card.pc .hbg{animation:none} }
   @keyframes hdraw{to{stroke-dashoffset:0}}
   @media (max-width:560px){
-    #feed .card.hero{margin:14px -6px 4px;border-radius:18px}
-    #feed .card.hero .hbody{padding:26px 22px 14px}
-    #feed .card.hero::before{inset:9px}
-    #feed .card.hero .hchalk{transform:translateX(22%)}
+    #feed .card.pc{margin-left:-6px;margin-right:-6px}
+    #feed .mgroup>.card.pc{margin-left:-6px;margin-right:-6px}
+  }
+  @media (min-width:700px){
+    :is(#feed,.mnewsbox) .card.pc::after{background:linear-gradient(100deg,rgba(24,92,56,.95) 0%,rgba(28,102,62,.86) 45%,rgba(28,102,62,.52) 100%)}
+    :is(#feed,.mnewsbox) .card.pc .hchalk{transform:none}
+    :is(#feed,.mnewsbox) .card.pc .hbody{padding:26px 28px 14px}
+    :is(#feed,.mnewsbox) .card.pc h2{font-size:29px;max-width:34ch}
+    #feed .mgroup>.card.pc h2,.mnewsbox .card.pc h2{font-size:24px}
+    #feed .card.pc.hero .hbody{padding:40px 40px 22px}
+    #feed .card.pc.hero::before{inset:14px}
+  }
+  @media (min-width:700px) and (prefers-color-scheme: dark){
+    :is(#feed,.mnewsbox) .card.pc::after{background:linear-gradient(100deg,rgba(9,38,26,.95) 0%,rgba(11,46,32,.86) 45%,rgba(11,46,32,.52) 100%)}
+    #feed .card.pc.hero::after{background:radial-gradient(80% 75% at 8% -12%,rgba(232,240,255,.2),transparent 62%),radial-gradient(60% 60% at 104% -14%,rgba(232,240,255,.12),transparent 60%),
+      linear-gradient(100deg,rgba(9,38,26,.95) 0%,rgba(11,46,32,.86) 45%,rgba(11,46,32,.52) 100%)}
   }
   /* Най-обсъждани: only where there is room for it */
   #rail{display:none}
@@ -1165,44 +1200,6 @@
     .rtop .rt{display:flex;flex-direction:column;gap:5px;min-width:0}
     .rtop .rt b{font:700 16.5px/1.22 var(--f-head);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
     .rtop button:hover .rt b{text-decoration:underline;text-underline-offset:.16em}
-    #feed .card h2{font-size:24px}
-    #feed .mgroup>.card h2{font-size:21px}
-    #feed .card.hero .hbody{padding:40px 40px 22px}
-    #feed .card.hero::before{inset:14px}
-  }
-  /* ── the stories' photos: the article's own preview picture over a pitch tile with the story's sign. On a phone above the
-     headline; beside the text on a computer; small and on the right under a match's heading and on the match page */
-  .sph{position:relative;display:block;overflow:hidden;border-radius:14px;aspect-ratio:16/9;margin:0 0 14px;isolation:isolate;
-    background:repeating-linear-gradient(90deg,var(--pitch-a) 0 26px,var(--pitch-b) 26px 52px)}
-  .sph-t{position:absolute;inset:0;width:100%;height:100%}
-  .sph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--pitch-a);animation:phin .35s ease both;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-  .sph:hover img{transform:scale(1.03)}
-  .card.read .sph img{filter:saturate(.55);opacity:.8}
-  @keyframes phin{from{opacity:0}}
-  @media (prefers-reduced-motion:reduce){ .sph img{animation:none;transition:none} .sph:hover img{transform:none} }
-  #feed .card .stx>.kick:first-child{margin-top:0}
-  /* under a match's heading, and the match page's stories: a small photo on the right */
-  #feed .mgroup>.card>.sph,.mnewsbox .card.story>.sph{float:right;width:108px;aspect-ratio:4/3;margin:4px 0 8px 14px;border-radius:10px}
-  #feed .mgroup>.card>.panel,.mnewsbox .card.story>.panel{clear:both}
-  #feed .mgroup>.card,.mnewsbox .card.story{display:flow-root}
-  /* the lead: its photo under the green and the chalk */
-  #feed .card.hero .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;animation:phin .5s ease both}
-  #feed .card.hero.hasph::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
-    background:linear-gradient(100deg,rgba(24,92,56,.95) 0%,rgba(28,102,62,.86) 42%,rgba(28,102,62,.5) 100%)}
-  @media (max-width:560px){ #feed .card.hero.hasph::after{background:linear-gradient(180deg,rgba(28,102,62,.62) 0%,rgba(24,92,56,.9) 38%,rgba(22,86,52,.96) 100%)} }
-  @media (prefers-color-scheme: dark){
-    #feed .card.hero.hasph::after{background:linear-gradient(100deg,rgba(9,38,26,.95) 0%,rgba(11,46,32,.86) 42%,rgba(11,46,32,.5) 100%)}
-    .sph{background:repeating-linear-gradient(90deg,#11452f 0 26px,#144d35 26px 52px)}
-  }
-  @media (prefers-color-scheme: dark) and (max-width:560px){ #feed .card.hero.hasph::after{background:linear-gradient(180deg,rgba(11,46,32,.6) 0%,rgba(9,38,26,.9) 38%,rgba(8,34,24,.96) 100%)} }
-  @media (min-width:1000px){
-    #feed .card.story:not(.hero){display:grid;grid-template-columns:236px minmax(0,1fr);column-gap:26px;align-items:start}
-    #feed .card.story:not(.hero)>.sph{grid-column:1;grid-row:1;aspect-ratio:3/2;margin:4px 0 0;border-radius:12px}
-    #feed .card.story:not(.hero)>.stx{grid-column:2;grid-row:1;min-width:0}
-    #feed .card.story:not(.hero)>.panel{grid-column:1/-1}
-    #feed .mgroup>.card.story:not(.hero){display:flow-root}
-    #feed .mgroup>.card.story:not(.hero)>.sph{width:150px;aspect-ratio:3/2;margin:4px 0 8px 18px}
-    .mnewsbox .card.story>.sph{width:140px;aspect-ratio:3/2}
   }
 </style>
 </head>
@@ -2891,27 +2888,13 @@ function storyKicker(s, worldTags){
   if (s.hot) parts.unshift('<b class="khot">Горещо</b>');
   return parts.length ? `<div class="kick">${parts.join('<i aria-hidden="true">·</i>')}</div>` : '';
 }
-// a pitch tile with the story's sign, under its photo (or in its place): yellow and red cards, the penalty spot, VAR, the
-// assistant's flag, the whistle; the centre circle for the rest
-const PH_SIGN = {
-  red: '<rect x="37" y="27" width="26" height="36" rx="3" fill="var(--yc)" transform="rotate(-14 50 45)"/><rect x="52" y="30" width="26" height="36" rx="3" fill="var(--rc)" transform="rotate(10 65 48)"/>',
-  penalty: '<circle cx="60" cy="46" r="15" fill="#fff"/><path d="M60 38l7.6 5.5-2.9 9H55.3l-2.9-9z" fill="var(--pitch-a)"/><circle cx="60" cy="72" r="2.5" fill="#fff"/>',
-  var: '<rect x="36" y="30" width="48" height="32" rx="5" fill="none" stroke="#fff" stroke-width="3"/><text x="60" y="52.5" text-anchor="middle" font-family="Sofia Sans Extra Condensed,Sofia Sans,sans-serif" font-weight="800" font-size="17" fill="#fff">VAR</text><path d="M52 68h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
-  offside: '<path d="M48 72V24" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M50 26h26l-6 9 6 9H50z" fill="var(--yc)"/><path d="M50 26h13v9H50zM63 35h13l-6 9h-7z" fill="var(--rc)"/>',
-  committee: '<path d="M38 48a12 12 0 1 0 23.3-4.2L76 40v-8H51a12 12 0 0 0-13 16z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="48" r="3.5" fill="#fff"/>',
-};
-PH_SIGN.discipline = PH_SIGN.committee;
-function phTile(s){
-  const k = ['red', 'penalty', 'var', 'offside', 'committee', 'discipline'].find(c => s.cats.includes(c));
-  return `<svg class="sph-t" viewBox="0 0 120 90" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M60 -60v210" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/><g transform="translate(60 45) scale(.72) translate(-60 -45)">${k ? PH_SIGN[k]
-    : '<circle cx="60" cy="45" r="19" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/><circle cx="60" cy="45" r="2.5" fill="rgba(255,255,255,.6)"/>'}</g></svg>`;
-}
 // the outlets of a story, the best-known first: "Sportal.bg, Gong.bg, Blitz.bg и още 4"
-function storySources(s, k = 3){
+const srcName = x => String(x || '').replace(/^https?:\/\/(?:www\.)?/i, '').replace(/\/+$/, '');   // ("https://novini247.com/" → "novini247.com")
+function storySources(s, k = 3, min = 2){
   const seen = new Map();
-  for (const a of s.arts) if (a.src && !seen.has(a.src)) seen.set(a.src, mediaTier(a.src));
+  for (const a of s.arts) { const n = srcName(a.src); if (n && ![...seen.keys()].some(x => x.toLowerCase() === n.toLowerCase())) seen.set(n, mediaTier(a.src)); }
   const all = [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x);
-  return all.length < 2 ? '' : esc(all.slice(0, k).join(', ')) + (all.length > k ? ` и още ${all.length - k}` : '');
+  return all.length < min ? '' : esc(all.slice(0, k).join(', ')) + (all.length > k ? ` и още ${all.length - k}` : '');
 }
 // a description worth a line under the lead headline (not the headline again, not a stub)
 const leadDesc = r => { const d = String(r.desc || '').trim(); return d.length > 50 && !norm(d).startsWith(norm(r.title).slice(0, 40)) ? d : ''; };
@@ -2923,7 +2906,7 @@ function storyCard(s, dayed, grouped, hero){
   const worldTags = VIEW === 'world' || (VIEW === 'results' && isWorld(FB.league));
   const M = storyMedia(s), vid = storyHasVideo(s, M);
   const meta = `<div class="smeta">${s.hasNew && !read ? '<i class="ndot" aria-hidden="true"></i><span class="vh">Ново</span>' : ''}` +
-    `<span class="ssrc">${langTag(r)}${esc(r.src)}</span><time>${esc(dayed ? hhmm(s.date) : fmtDate(s.date))}</time>` +
+    `<span class="ssrc">${langTag(r)}${esc(srcName(r.src))}</span><time>${esc(dayed ? hhmm(s.date) : fmtDate(s.date))}</time>` +
     `${vid ? '<span class="svid">▶ Видео</span>' : ''}${read ? '<span class="sread">✓ Прочетено</span>' : ''}` +
     `<button class="stog" data-act="expand" aria-expanded="${open}">${n > 1 ? `${n} статии` : 'Още'}${CHEVRON}</button></div>`;
   let panel = '';
@@ -2947,23 +2930,14 @@ function storyCard(s, dayed, grouped, hero){
     </div>`;
   }
   const head = `<h2><a href="${esc(safeUrl(r.link))}" data-aid="${esc(r.aid)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></h2>`;
-  const img = storyImage(s);
-  if (hero) {
-    const d = leadDesc(r), src = storySources(s);
-    return `<article class="card story hero${img ? ' hasph' : ''}${r.title.length > 78 ? ' long' : ''}${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
-    ${img ? `<img class="hbg" src="${esc(img)}" alt="" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">` : ''}
-    <svg class="hchalk" viewBox="0 0 400 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M310 0v320"/><circle cx="310" cy="160" r="78"/><circle cx="310" cy="160" r="3.5" class="spot"/></svg>
-    <div class="hbody">${storyKicker(s, worldTags)}${head}${d ? `<p class="hdesc">${esc(d)}</p>` : ''}${src ? `<p class="hsrc">${src}</p>` : ''}${matchLinks(s, 0, 1)}${meta}</div>${panel}
-  </article>`;
-  }
-  // the photo's place: the article's photo over a pitch tile with the story's sign (a card, VAR, a whistle…), the tile alone
-  // while the photo is looked for, or when the article has none
-  const ph = `<a class="sph" href="${esc(safeUrl(r.link))}" data-aid="${esc(r.aid)}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">${phTile(s)}${img
-    ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</a>`;
-  return `<article class="card story${img ? ' hasph' : ''}${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
-    ${ph}<div class="stx">${storyKicker(s, worldTags)}
-    ${head}
-    ${grouped ? '' : matchLinks(s, 0, 1)}${meta}</div>${panel}
+  // every story on the grass: its article's photo (else the training ground under Vitosha) under the green, the chalk lines,
+  // the headline in white; the day's lead the largest, with a line of its description
+  const img = storyImage(s), d = hero ? leadDesc(r) : '', src = storySources(s, 3, hero ? 2 : 3);   // (a story of one or two outlets: its own shows below)
+  const bg = img ? `<img class="hbg" src="${esc(img)}" alt="" decoding="async"${hero ? ' fetchpriority="high"' : ' loading="lazy"'} referrerpolicy="no-referrer">`
+    : `<img class="hbg fb" src="/img/pitch-bg-800.jpg" srcset="/img/pitch-bg-800.jpg 760w, /img/pitch-bg.jpg 1400w" sizes="(max-width:700px) 100vw, 760px" alt="" decoding="async"${hero ? '' : ' loading="lazy"'}>`;
+  return `<article class="card story pc${hero ? ' hero' : ''}${hero && r.title.length > 78 ? ' long' : ''}${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
+    ${bg}<svg class="hchalk" viewBox="0 0 400 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M310 0v320"/><circle cx="310" cy="160" r="78"/><circle cx="310" cy="160" r="3.5" class="spot"/></svg>
+    <div class="hbody">${storyKicker(s, worldTags)}${head}${d ? `<p class="hdesc">${esc(d)}</p>` : ''}${src ? `<p class="hsrc">${src}</p>` : ''}${grouped ? '' : matchLinks(s, 0, 1)}${meta}</div>${panel}
   </article>`;
 }
 
@@ -7730,7 +7704,7 @@ function initUI(){
   // (error doesn't bubble: caught on the way down)
   document.addEventListener('error', e => {
     const im = e.target;
-    if (!im || im.tagName !== 'IMG' || !(im.closest('.sph') || im.classList.contains('hbg'))) return;
+    if (!im || im.tagName !== 'IMG' || !im.classList.contains('hbg') || im.classList.contains('fb')) return;
     const u = im.getAttribute('src'); if (u && !BAD_IMG.has(u)) { BAD_IMG.add(u); im.remove(); scheduleRender(); }
   }, true);
   $('#rail').addEventListener('click', e => {
