@@ -111,3 +111,77 @@ create policy "event reason names: public read" on public.event_reason_names for
 create policy "event reason names: admins set" on public.event_reason_names for all to authenticated
   using (private.is_admin()) with check (private.is_admin());
 revoke insert, update, delete, truncate on public.event_reason_names from anon;
+
+-- ───────── members' own (private) events, shirt numbers, and sharing one's notes of a match (migration match_notes_sharing) ─────────
+-- A private event is seen only by its author and the members they share that match's notes with (match_note_shares);
+-- members find each other by name only (member_search, member_names: approved members, no addresses).
+alter table public.match_user_events add column if not exists private boolean not null default false;   -- seen only by its author and whom they share with
+alter table public.match_user_events add column if not exists n text check (n is null or length(n) <= 3);   -- the player's shirt number
+alter table public.match_user_events drop constraint if exists match_user_events_k_check;
+alter table public.match_user_events add constraint match_user_events_k_check
+  check (k in ('goal','pen','og','miss','y','yr','r','sub','var','void','other','dispute','warn'));
+create index if not exists match_user_events_private on public.match_user_events(match_id, created_by) where private;
+
+-- a member's notes of a match, shared with other members (one row a recipient; the notes added later are shared too)
+create table if not exists public.match_note_shares (
+  match_id   text not null references public.football_matches(id) on delete cascade,
+  owner      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  to_user    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (match_id, owner, to_user),
+  check (owner <> to_user)
+);
+create index if not exists match_note_shares_to on public.match_note_shares(to_user, created_at desc);
+
+-- is this an approved member (or an admin)? (for the rules below; true or false only)
+create or replace function private.is_member(p_id uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = p_id and (approved or role = 'admin'));
+$$;
+
+alter table public.match_note_shares enable row level security;
+drop policy if exists "note shares: owner or recipient read" on public.match_note_shares;
+drop policy if exists "note shares: owner shares with members" on public.match_note_shares;
+drop policy if exists "note shares: owner or recipient remove" on public.match_note_shares;
+create policy "note shares: owner or recipient read" on public.match_note_shares for select to authenticated
+  using (owner = (select auth.uid()) or to_user = (select auth.uid()));
+create policy "note shares: owner shares with members" on public.match_note_shares for insert to authenticated
+  with check (owner = (select auth.uid()) and private.is_approved() and private.is_member(to_user));
+create policy "note shares: owner or recipient remove" on public.match_note_shares for delete to authenticated
+  using (owner = (select auth.uid()) or to_user = (select auth.uid()));
+revoke all on public.match_note_shares from anon;
+revoke update, truncate on public.match_note_shares from authenticated;
+
+-- the events: everyone sees the public ones; a private one only its author and the members it is shared with
+drop policy if exists "match user events: public read" on public.match_user_events;
+drop policy if exists "match user events: read" on public.match_user_events;
+create policy "match user events: read" on public.match_user_events for select using (
+  not private or created_by = (select auth.uid())
+  or exists (select 1 from public.match_note_shares s where s.match_id = match_user_events.match_id and s.owner = match_user_events.created_by and s.to_user = (select auth.uid())));
+drop policy if exists "match user events: approved members add" on public.match_user_events;
+create policy "match user events: approved members add" on public.match_user_events for insert to authenticated
+  with check (private.is_approved() and created_by = (select auth.uid()) and (base_sig is null or (private.is_admin() and not private)));
+drop policy if exists "match user events: own or admin change" on public.match_user_events;
+create policy "match user events: own or admin change" on public.match_user_events for update to authenticated
+  using (created_by = (select auth.uid()) or (private.is_admin() and not private))
+  with check (created_by = (select auth.uid()) and (base_sig is null or private.is_admin()) or (private.is_admin() and not private));
+drop policy if exists "match user events: own or admin delete" on public.match_user_events;
+create policy "match user events: own or admin delete" on public.match_user_events for delete to authenticated
+  using (created_by = (select auth.uid()) or (private.is_admin() and not private));
+
+-- finding members to share with: approved members only, by name (no addresses), not oneself
+create or replace function public.member_search(p_q text)
+returns table (id uuid, display_name text) language sql stable security definer set search_path = public as $$
+  select p.id, p.display_name from public.profiles p
+  where private.is_approved() and (p.approved or p.role = 'admin') and p.id <> auth.uid()
+    and (coalesce(trim(p_q), '') = '' or p.display_name ilike '%' || replace(replace(replace(trim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%')
+  order by lower(p.display_name) limit 30;
+$$;
+-- members' names by id (whose notes were shared with me, whom I shared with)
+create or replace function public.member_names(p_ids uuid[])
+returns table (id uuid, display_name text) language sql stable security definer set search_path = public as $$
+  select p.id, p.display_name from public.profiles p where private.is_approved() and p.id = any(p_ids) limit 200;
+$$;
+revoke all on function public.member_search(text) from public, anon;
+revoke all on function public.member_names(uuid[]) from public, anon;
+grant execute on function public.member_search(text) to authenticated;
+grant execute on function public.member_names(uuid[]) to authenticated;

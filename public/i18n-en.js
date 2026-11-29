@@ -278,6 +278,25 @@ window.BGRW_EN = {
     'Въведете потребителското име и паролата си в ebfu.net.': 'Enter your ebfu.net username and password.', 'Няма връзка с услугата за вход. Опитайте пак.': 'No connection to the login service. Try again.',
     'Влезте с ebfu.net': 'Log in with ebfu.net', 'Свържете ebfu.net': 'Connect ebfu.net',
     'Целият мач от видеоархива на ebfu.net се отключва, щом свържете профила си в ebfu.net — тогава сте одобрени веднага.': 'The full match from the ebfu.net video archive opens once you connect your ebfu.net account — you are approved straight away.',
+    // a member's own (private) notes of a match, the squad's players in the event form, sharing one's notes with members
+    'Спор': 'Dispute', 'Устно предупреждение': 'Verbal warning', 'Устно предупр.': 'Verbal warning', 'Моите бележки от мача': 'My notes on the match',
+    'Добави лична бележка': 'Add a private note', 'лично': 'private', 'от': 'by',
+    'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Виждат се само от вас и от тези, с които ги споделите.':
+      'Keep your own notes on the match here — a dispute, a verbal warning, a moment to review. Only you and those you share them with see them.',
+    'Голмайстор': 'Scorer', 'Подаване от': 'Assist by', 'Изпълнител': 'Taker', 'Автогол на': 'Own goal by', 'Влиза': 'On', 'Излиза': 'Off',
+    'Играч или друг': 'Player or other', 'Предупреден': 'Warned', 'Титуляри': 'Starting eleven', 'Друг (напишете)': 'Other (type it)',
+    'Само за мен — вижда се само от вас и от тези, с които споделите бележките си': 'Only for me — seen only by you and those you share your notes with',
+    'Лична бележка: вижда се само от вас и от тези, с които я споделите.': 'Private note: seen only by you and those you share it with.',
+    'Вижда се само от вас и от тези, с които споделите': 'Seen only by you and those you share with', 'Лична бележка, споделена с вас': 'A private note shared with you',
+    'Сподели личните си бележки': 'Share my private notes', 'Сподели личните си бележки от този мач': 'Share my private notes on this match',
+    'Избраните членове виждат личните ви бележки от мача — и тези, които добавите после — с моментите в записа. Могат само да ги гледат.':
+      'The members you choose see your private notes on the match — and the ones you add later — with their moments in the recording. They can only view them.',
+    'Търсете член по име': 'Search for a member by name', 'Няма член с такова име.': 'No member with that name.', 'Няма други одобрени членове.': 'No other approved members.',
+    'вече споделено': 'already shared', 'Избрани:': 'Chosen:', 'Споделено с': 'Shared with', 'Спри споделянето': 'Stop sharing',
+    'Скрий бележките на този член': 'Hide this member’s notes', 'Споделени с вас бележки от': 'Notes shared with you by',
+    'Споделени с вас бележки': 'Notes shared with you',
+    'Личните бележки на други членове за тези мачове — със споделените моменти от записа — са в „Събития в мача“ на страницата на мача.':
+      'Other members’ private notes on these matches — with the shared moments of the recording — are under “Match events” on the match page.',
     // the full match from ebfu.net's video archive, on the match page
     'Целият мач': 'Full match', 'запис на': 'recording by', 'качен от': 'uploaded by',
     'И двата отбора са качили запис във видеоархива на ebfu.net.': 'Both clubs uploaded a recording to the ebfu.net video archive.',
@@ -372,7 +391,7 @@ window.BGRW_EN = {
     ['(\\d+) чакат одобрение · общо (\\d+)', '$1 waiting for approval · $2 in total'], ['регистриран (.+)', 'registered $1'],
     ['Свързано като (.+) · от (.+)', 'Connected as $1 · since $2'],
     ['проверено в (\\d{1,2}:\\d{2})', 'checked at $1'],
-    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
+    ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Не се сподели: (.+)', 'Not shared: $1'], ['Търсенето не успя: (.+)', 'The search failed: $1'], ['(.+) — титуляри', '$1 — starting eleven'], ['(.+) — резерви', '$1 — substitutes'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
     ['ebfu\\.net не отговори както трябва: (.+)', 'ebfu.net did not answer properly: $1'],
   ],
 };
