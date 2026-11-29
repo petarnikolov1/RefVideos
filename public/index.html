@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=04825702"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=7c7ab65c"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1938,15 +1938,17 @@ function imgStoryCount(img){
   }
   return (IMG_USE.map.get(img) || { size: 0 }).size;
 }
+const isGoogleLink = a => /^https:\/\/news\.google\.com\//.test(a.link || '');
 function storyImage(s){
-  for (const a of [s.rep, ...extractTargets(s)]) {
+  for (const a of [s.rep, ...extractTargets(s).sort((x, y) => isGoogleLink(x) - isGoogleLink(y))]) {
     const c = a && X[a.aid];
     if (xNow(c) && c.img && !BAD_IMG.has(c.img) && imgStoryCount(c.img) < 3) return c.img;
   }
   return '';
 }
-// the next article to look in for a story's photo (the first three, one at a time)
-const photoNeed = s => storyImage(s) ? null : extractTargets(s).filter(a => a.link).slice(0, 3).find(a => !xFresh(a)) || null;
+// the next article to look in for a story's photo: those with the outlet's own address before the Google News ones (which
+// often can't be followed from a server), five at most, one at a time
+const photoNeed = s => storyImage(s) ? null : extractTargets(s).filter(a => a.link).sort((x, y) => isGoogleLink(x) - isGoogleLink(y)).slice(0, 5).find(a => !xFresh(a)) || null;
 
 // Turn a video URL into an embeddable player. Well-known hosts are rebuilt from their video id;
 // a news site's own player (kind 'player' from the worker) is embedded as-is in a sandboxed frame.
@@ -3226,11 +3228,12 @@ function preserveForm(container, draw){
 }
 
 /* ======================= UI: VIDEOS ======================= */
-// Members' clips: Bulgarian / World → approved by the Referee Committee or not checked → Laws-of-the-Game category.
+// Members' clips: Bulgarian / World → Laws-of-the-Game category (the Referee Committee's ✓ shows on each clip; there is no
+// filter for it any more).
 // Only approved members see them (the database enforces it). The admin keeps the categories and sorts the videos.
 const VREGION = { bg: 'Български клипове', world: 'Световни клипове' };
 const VREVIEW = { approved: 'Одобрени от Съдийската комисия', unchecked: 'Непроверени от Съдийската комисия' };
-const VSEL = Object.assign({ region: 'bg', status: '', cat: '' }, loadJSON('bgRefWatch.vsel') || {});
+const VSEL = Object.assign({ region: 'bg', status: '', cat: '' }, loadJSON('bgRefWatch.vsel') || {}, { status: '' });   // (a review filter kept from before is dropped)
 const VPICK = new Set();          // videos the admin has ticked for a bulk move / copy
 let DRIVE_PICK = null;            // videos found in the Google Drive folders of the upload form
 let UP_KEY = '', LIST_KEY = '';
@@ -3238,13 +3241,13 @@ const vRegion = v => v.region === 'world' ? 'world' : 'bg';
 const vCats = v => VCAT[v.id] || new Set();
 const catName = id => (CATS_V.find(c => c.id === Number(id)) || {}).name || '';
 const saveVsel = () => saveJSON('bgRefWatch.vsel', VSEL);
-const vMatch = (v, sel) => vRegion(v) === sel.region && (!sel.status || v.review_status === sel.status) &&
+const vMatch = (v, sel) => vRegion(v) === sel.region &&
   (!sel.cat || (sel.cat === 'none' ? !vCats(v).size : vCats(v).has(Number(sel.cat))));
 
 function renderVideos(){
   const box = $('#uploadBox'), member = approved();
   $('#vIntro').textContent = member
-    ? 'Клипове, споделени от членовете: български и световни, одобрени от Съдийската комисия или още непроверени, подредени по Правилата на играта.'
+    ? 'Клипове, споделени от членовете: български и световни, подредени по Правилата на играта. ✓ — одобрен от Съдийската комисия.'
     : 'Клипове, споделени от членовете — само за одобрени членове.';
   // the upload form is only re-drawn when who is logged in, the story it's for or the category list changes — never while typing
   const upKey = [AUTH, USER && USER.id, member, PREFILL ? PREFILL.article_key : '', CATV_VER].join('|');
@@ -3290,7 +3293,7 @@ function renderVideos(){
   renderBulk();
 }
 function renderVideoFilters(){
-  const inR = VIDEOS.filter(v => vRegion(v) === VSEL.region), inS = inR.filter(v => !VSEL.status || v.review_status === VSEL.status);
+  const inS = VIDEOS.filter(v => vRegion(v) === VSEL.region);
   const n = k => `<span class="n">${k}</span>`;
   const cnt = {};
   inS.forEach(v => vCats(v).forEach(c => cnt[c] = (cnt[c] || 0) + 1));
@@ -3298,9 +3301,6 @@ function renderVideoFilters(){
   $('#vFilters').innerHTML = `
     <div class="seg" role="tablist" aria-label="Български или световни">${Object.entries(VREGION).map(([k, l]) =>
       `<button class="${VSEL.region === k ? 'on' : ''}" data-vreg="${k}" role="tab" aria-selected="${VSEL.region === k}">${esc(l)}${n(VIDEOS.filter(v => vRegion(v) === k).length)}</button>`).join('')}</div>
-    <div class="seg vstatus" aria-label="Съдийска комисия">${[['', 'Всички', inR.length], ['approved', '✓ Одобрени от Съдийската комисия', inR.filter(v => v.review_status === 'approved').length],
-      ['unchecked', 'Непроверени', inR.filter(v => v.review_status !== 'approved').length]].map(([k, l, c]) =>
-      `<button class="${VSEL.status === k ? 'on' : ''}" data-vst="${k}">${esc(l)}${n(c)}</button>`).join('')}</div>
     <div class="chips" aria-label="Правила на играта">
       <button class="chip${!VSEL.cat ? ' on' : ''}" data-vcat="">Всички категории${n(inS.length)}</button>
       ${CATS_V.map(c => `<button class="chip${VSEL.cat === String(c.id) ? ' on' : ''}" data-vcat="${c.id}">${esc(c.name)}${n(cnt[c.id] || 0)}</button>`).join('')}
@@ -3854,8 +3854,6 @@ function initVideosUI(){
   view.addEventListener('click', e => {
     const r = e.target.closest('[data-vreg]');
     if (r) { VSEL.region = r.dataset.vreg; VSEL.status = ''; VSEL.cat = ''; saveVsel(); renderVideos(); return; }
-    const st = e.target.closest('[data-vst]');
-    if (st) { VSEL.status = st.dataset.vst; saveVsel(); renderVideos(); return; }
     const c = e.target.closest('[data-vcat]');
     if (c) { VSEL.cat = VSEL.cat === c.dataset.vcat && c.classList.contains('tag') ? '' : c.dataset.vcat; saveVsel(); renderVideos(); if (c.classList.contains('tag')) $('#vFilters').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const d = e.target.closest('[data-del]'); if (d) { deleteVideo(d.dataset.del); return; }

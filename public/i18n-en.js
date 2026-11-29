@@ -117,7 +117,7 @@ window.BGRW_EN = {
     'Статиите за този мач': 'The articles about this match', 'Скрий ▴': 'Hide ▴', 'Виж ▾': 'See ▾',
     // videos
     'Клипове, споделени от членовете.': 'Clips shared by the members.', 'Търси клип: отбор, съдия, дума…': 'Search clips: team, referee, word…',
-    'Клипове, споделени от членовете: български и световни, одобрени от Съдийската комисия или още непроверени, подредени по Правилата на играта.': 'Clips shared by the members: Bulgarian and world, approved by the Referee Committee or not checked yet, filed by the Laws of the Game.',
+    'Клипове, споделени от членовете: български и световни, подредени по Правилата на играта. ✓ — одобрен от Съдийската комисия.': 'Clips shared by the members: Bulgarian and world, filed by the Laws of the Game. ✓ — approved by the Referee Committee.',
     'Клипове, споделени от членовете — само за одобрени членове.': 'Clips shared by the members — for approved members only.',
     'Видеата изискват връзка с базата данни, която на този сайт още не е настроена.': 'Videos need the database connection, which is not set up on this site yet.',
     'Само за членове': 'Members only', 'Клиповете и коментарите на членовете се виждат от членове, одобрени от администратор.': 'The members’ clips and comments are visible to members approved by an admin.',

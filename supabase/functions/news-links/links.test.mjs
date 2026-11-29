@@ -25,5 +25,15 @@ ok(G.feedGuesses('blitz.bg').includes('https://sport.blitz.bg/rss') && G.feedGue
 ok(JSON.stringify(G.robotsSitemaps('User-agent: *\nDisallow: /x\nSitemap: https://gong.bg/sitemap.xml\nsitemap: https://gong.bg/sitemap-news.xml\n'))
   === '["https://gong.bg/sitemap-news.xml","https://gong.bg/sitemap.xml"]', 'robots.txt sitemaps, news first');
 ok(G.FEEDS['bbc.co.uk'][0].startsWith('https://feeds.bbci.co.uk/sport/football'), 'known football feeds');
+// an address listed without its headline: its words, each site's spelling evened out
+ok(G.slugScore('Сириус стана шампион на Швеция за първи път след драма в последния кръг', 'https://football24.bg/novina/sirius-stana-shampion-na-shvetsiya-za-parvi-pat-sled-drama-v-1000001400/') === 1
+  && G.slugScore('Само две точки делят Никола Цолов от върха във Формула 2', 'https://gong.bg/motorni/formula2/samo-dve-tochki-deliat-nikola-colov-ot-vyrha-vyv-formula-2-915061') === 1
+  && G.slugScore('Левски загуби от ЦСКА във вечното дерби', 'https://gong.bg/motorni/formula2/samo-dve-tochki-deliat-nikola-colov-ot-vyrha-915061') === 0, 'an address\'s words follow its headline (ц: ts/c, я: ya/ia, ъ: a/y), not another\'s');
+const idx = '<sitemapindex><sitemap><loc>https://bntnews.bg/sitemap/sitemap_galleries.xml</loc></sitemap><sitemap><loc>https://bntnews.bg/sitemap/sitemap_news_2026_10.xml</loc></sitemap><sitemap><loc>https://bntnews.bg/sitemap/sitemap_news_2026_11.xml</loc></sitemap></sitemapindex>';
+ok(JSON.stringify(G.pickChildren(G.sitemapChildren(idx), new Date('2026-11-29'))) === '["https://bntnews.bg/sitemap/sitemap_news_2026_11.xml"]'
+  && JSON.stringify(G.pickChildren(['https://football24.bg/football24-sitemap.xml', 'https://football24.bg/football24-news-sitemap.xml'])) === '["https://football24.bg/football24-news-sitemap.xml"]', 'an index of sitemaps: this month\'s, or the news one');
+const bnt = '<urlset><url><loc>https://bntnews.bg/news/sadiyata-otmeni-gola-na-levski-1424870news.html</loc></url><url><loc>https://bntnews.bg/news/30-noemvri-shte-bade-neucheben-den-1424866news.html</loc></url></urlset>';
+ok(G.matchItem(G.sitemapItems(bnt), 'Съдията отмени гола на Левски') === 'https://bntnews.bg/news/sadiyata-otmeni-gola-na-levski-1424870news.html', 'an article found in a sitemap by its address');
+ok(JSON.stringify(G.siteHosts('football24.bg')) === '["football24.bg","www.football24.bg","sport.football24.bg"]', 'the bare address first');
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
