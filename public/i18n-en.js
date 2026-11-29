@@ -255,6 +255,7 @@ window.BGRW_EN = {
     'Пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).':
       'Play the recording to the referee’s whistle and press “Mark here”. A mark is for everyone, and the events’ minutes then lead to that moment of the recording; what isn’t marked is worked out from the rest (≈).',
     // the player on a phone: taps on the sides of the picture, two fingers to zoom
+    'Затвори панела': 'Close the panel', 'Изход от цял екран': 'Exit full screen',
     'Докоснете два пъти вляво или вдясно: 10 секунди назад или напред, всяко следващо докосване още 10. Увеличение: с два пръста.':
       'Double-tap on the left or right: 10 seconds back or forward, each further tap 10 more. Zoom: with two fingers.',
     // signing in with ebfu.net

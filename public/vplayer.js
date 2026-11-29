@@ -211,12 +211,23 @@
   .vp.col .vp-main{flex-direction:column}
   .vp.col .vp-stage{flex:0 0 auto;height:var(--sh,56vw)}
   .vp.col .vp-side{width:auto;flex:1 1 auto;border-left:0;border-top:1px solid #20242b}
-  .vp-head{display:none}
-  .vp.col .vp-head{display:block}
+  .vp-head{display:none;align-items:flex-start;gap:8px} .vp-head h2{flex:1;min-width:0}
+  .vp.col .vp-head{display:flex}
   .vp.col .vp-ctrl{padding-top:16px} .vp.col .vp-top{padding-bottom:14px}
   /* a phone on its side, or full screen: only the picture; the list slides in over it */
   .vp.full .vp-side{position:absolute;right:0;top:0;bottom:0;width:min(372px,88vw);z-index:6;box-shadow:-10px 0 30px rgba(0,0,0,.5);transform:translateX(105%);transition:transform .25s;display:flex}
   .vp.full.sideon .vp-side{transform:none}
+  /* in full screen the details slide in over the picture: an X closes them, and so does sliding them to the right */
+  .vp-sidex{display:none;flex:0 0 auto;margin:-6px -6px 0 0}
+  .vp.full .vp-head{display:flex;padding:10px 10px 4px 22px} .vp.full .vp-sidex{display:inline-grid}
+  .vp.full .vp-side{touch-action:pan-y;padding-left:0}
+  .vp.full .vp-side::before{content:"";position:absolute;left:7px;top:50%;width:4px;height:48px;margin-top:-24px;border-radius:2px;background:rgba(255,255,255,.28)}
+  .vp.full .vp-tabs,.vp.full .vp-pane{margin-left:12px}
+  .vp.full .vp-side.drag{transition:none}
+  /* the page-filling full screen (no full screen in the browser: an iPhone) */
+  .vp.pfs{height:100vh;height:100dvh}
+  /* a phone: full screen in place of "repeat" */
+  @media (max-width:560px), (pointer:coarse){ .vp .vp-loop{display:none} }
   .vp.full.noside .vp-side{display:flex}
   .vp .hide-s{display:inline-grid}
   .vp.col [data-a="side"]{display:none}
@@ -237,7 +248,7 @@
   // the sound as last left: muted or not (a stored volume that makes no sense is full volume: the player has no volume slider)
   const vol0 = load(K.vol) || {};
   let rate = 1, auto = load(K.auto) !== false, loop = false, vol = { v: isFinite(vol0.v) && vol0.v > 0.05 ? Math.min(1, vol0.v) : 1, m: vol0.m === true };
-  let sideWanted = load(K.side) !== false, sideOpen = false;
+  let sideWanted = load(K.side) !== false, sideOpen = false, pfs = false;
   let z = { s: 1, x: 0, y: 0 }, ar = 16 / 9;
   let yt = null, ytReady = null, ytTime = 0, ytDur = 0, ytState = -1;
   let rng = null, mk = null;          // a cut being played { start, end, label, wait }; the marks of a cut being made { a, b }
@@ -279,7 +290,7 @@
             <button class="vp-btn vp-rate" data-a="rate" aria-label="Скорост" title="Скорост ([ ])">1×</button>
             <button class="vp-btn hide-s" data-a="zout" aria-label="Намали" title="Намали (−)">${IC.zout}</button>
             <button class="vp-btn hide-s" data-a="zin" aria-label="Увеличи" title="Увеличи (+)">${IC.zin}</button>
-            <button class="vp-btn" data-a="loop" aria-label="Повтаряй клипа" title="Повтаряй клипа (L)">${IC.loop}</button>
+            <button class="vp-btn vp-loop" data-a="loop" aria-label="Повтаряй клипа" title="Повтаряй клипа (L)">${IC.loop}</button>
             <button class="vp-btn hide-s" data-a="auto" aria-label="Пускай следващото" title="Пускай следващото (A)">${IC.auto}</button>
             <button class="vp-btn hide-s" data-a="mute" aria-label="Звук" title="Звук (M)">${IC.vol}</button>
             <button class="vp-btn" data-a="fs" aria-label="Цял екран" title="Цял екран (F)">${IC.fs}</button>
@@ -288,7 +299,7 @@
         <div class="vp-menu" hidden></div>
       </div>
       <aside class="vp-side">
-        <div class="vp-head"><h2></h2></div>
+        <div class="vp-head"><h2></h2><button class="vp-btn vp-sidex" data-a="sidex" aria-label="Затвори панела" title="Затвори панела">${IC.close}</button></div>
         <div class="vp-tabs" role="tablist"><button data-tab="queue" role="tab">Следващи</button><button data-tab="info" role="tab">Детайли</button></div>
         <div class="vp-pane"></div>
       </aside></div>`;
@@ -304,7 +315,7 @@
     document.addEventListener('keydown', e => { if (R && !R.hidden) onKey(e); });
     document.addEventListener('keyup', e => { if (R && !R.hidden && e.key === ' ') spaceUp(e); });
     window.addEventListener('blur', () => { if (fastOn) endFast(); spaceAt = 0; clearTimeout(holdT); });
-    bindGestures();
+    bindGestures(); bindSideSwipe();
     bindSeek();
     window.addEventListener('resize', layout);
     document.addEventListener('fullscreenchange', () => { layout(); paintButtons(); });
@@ -624,8 +635,9 @@
     R.querySelector('[data-a="loop"]').classList.toggle('on', loop);
     R.querySelector('[data-a="auto"]').classList.toggle('on', auto);
     const mb = R.querySelector('[data-a="mute"]'); mb.innerHTML = vol.m ? IC.mute : IC.vol;
-    const fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    const fb = R.querySelector('[data-a="fs"]'); fb.innerHTML = fsOn ? IC.fsx : IC.fs; fb.hidden = !fsAble();
+    const fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement) || pfs;
+    const fb = R.querySelector('[data-a="fs"]'); fb.innerHTML = fsOn ? IC.fsx : IC.fs; fb.hidden = false;
+    fb.setAttribute('aria-label', fsOn ? 'Изход от цял екран' : 'Цял екран');
     R.querySelector('[data-a="side"]').classList.toggle('on', R.classList.contains('full') ? sideOpen : !R.classList.contains('noside'));
     SEEK.style.visibility = canRate() ? '' : 'hidden';
     TIME.style.visibility = canRate() ? '' : 'hidden';
@@ -685,15 +697,21 @@
   function hideMenu(){ if (MENU) MENU.hidden = true; }
   function toggleMenu(){ if (MENU.hidden) { drawMenu(); MENU.hidden = false; } else hideMenu(); poke(); }
 
-  const fsAble = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  // full screen: the browser's own, or where it has none for a page (an iPhone) or refuses, the player fills the whole page
+  // (pfs) with the same layout: the picture edge to edge, the details sliding in over it
+  const fsAble = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(R.requestFullscreen || R.webkitRequestFullscreen);
+  function setPfs(on){ pfs = on; R.classList.toggle('pfs', on); layout(); paintButtons(); }
   function toggleFs(){
     const on = document.fullscreenElement || document.webkitFullscreenElement;
     if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else if (pfs) setPfs(false);
+    else if (!fsAble()) setPfs(true);
     else {
-      const p = (R.requestFullscreen || R.webkitRequestFullscreen).call(R);
+      let p;
+      try { p = (R.requestFullscreen || R.webkitRequestFullscreen).call(R); } catch (e) { setPfs(true); return; }
       // a phone turns the picture sideways for a wide clip
       const lock = () => { try { if (ar > 1.2 && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
-      if (p && p.then) p.then(lock).catch(() => {}); else lock();
+      if (p && p.then) p.then(lock).catch(() => setPfs(true)); else lock();
     }
   }
 
@@ -745,6 +763,42 @@
   }
   function resetZoom(now){ z = { s: 1, x: 0, y: 0 }; if (LAYER) applyZ(!now); }
 
+  // in full screen the details slide away to the right under a finger (or a mouse dragging them); the list still scrolls
+  function bindSideSwipe(){
+    let d = null;
+    SIDE.addEventListener('pointerdown', e => {
+      if (!R.classList.contains('full') || !sideOpen || e.button > 0) return;
+      if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable]')) return;
+      d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), on: false };
+    });
+    SIDE.addEventListener('pointermove', e => {
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { d = null; return; }   // (scrolling the list)
+        if (!(dx > 12 && dx > Math.abs(dy) * 1.2)) return;
+        d.on = true; SIDE.classList.add('drag');
+        try { SIDE.setPointerCapture(e.pointerId); } catch (er) {}
+      }
+      SIDE.style.transform = `translateX(${Math.max(0, dx)}px)`;
+      e.preventDefault();
+    });
+    const end = e => {
+      if (!d || e.pointerId !== d.id) return;
+      const was = d; d = null;
+      if (!was.on) return;
+      SIDE.classList.remove('drag');
+      const dx = e.clientX - was.x, v = dx / Math.max(1, performance.now() - was.t);
+      SIDE.style.transform = '';
+      if (dx > SIDE.offsetWidth * 0.3 || v > 0.5) { closeSide(); paintButtons(); ST.focus({ preventScroll: true }); }
+      // (the click a drag ends with does nothing)
+      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      SIDE.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => SIDE.removeEventListener('click', stop, { capture: true }), 400);
+    };
+    SIDE.addEventListener('pointerup', end);
+    SIDE.addEventListener('pointercancel', e => { if (d && d.on) { SIDE.classList.remove('drag'); SIDE.style.transform = ''; } d = null; });
+  }
   function bindGestures(){
     const P = new Map();
     let pinch = null, pan = null, tap = null, lastTap = null, swipe = null;
@@ -780,7 +834,7 @@
       }
       if (pan) {
         const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-        if (Math.abs(dx) + Math.abs(dy) > 6) { pan.moved = true; tap = null; }
+        if (Math.abs(dx) + Math.abs(dy) > (tap && tap.type !== 'mouse' ? 14 : 6)) { pan.moved = true; tap = null; }   // (a finger wobbles a little while tapping)
         if (z.s > 1 && pan.moved) { z.x = pan.zx + dx; z.y = pan.zy + dy; applyZ(false); }
       }
     });
@@ -803,14 +857,14 @@
     function touchTap(x, y, now){
       const dir = sideOf(x);
       if (burst && dir === burst.dir && now - burst.at < SKIP_RUN) { skipTap(dir, now); return; }    // the run goes on
-      if (lastTap && now - lastTap.t < 320 && (dir ? sideOf(lastTap.x) === dir : Math.hypot(x - lastTap.x, y - lastTap.y) < 60)) {
+      if (lastTap && now - lastTap.t < 360 && (dir ? sideOf(lastTap.x) === dir : Math.hypot(x - lastTap.x, y - lastTap.y) < 60)) {
         clearTimeout(lastTap.timer); lastTap = null;
         if (dir && canSkip()) skipTap(dir, now);
         else if (z.s > 1) resetZoom();
         return;
       }
       const t0 = { x, y, t: now };
-      t0.timer = setTimeout(() => { lastTap = null; if (R.classList.contains('idle')) poke(); else if (!mPaused()) { clearTimeout(idleT); R.classList.add('idle'); } else poke(); }, 300);
+      t0.timer = setTimeout(() => { lastTap = null; if (R.classList.contains('idle')) poke(); else if (!mPaused()) { clearTimeout(idleT); R.classList.add('idle'); } else poke(); }, 340);
       lastTap = t0;
     }
     const up = e => {
@@ -878,6 +932,7 @@
     if (mPaused()) { if (atEnd()) mSeek(rng.start); else if (mode === 'file' && vid().ended) mSeek(0); mPlay(); } else mPause();
     paint(); poke();
   }
+  function closeSide(){ sideOpen = false; if (R) { R.classList.remove('sideon'); SIDE.style.transform = ''; SIDE.style.transition = ''; } }
   function toggleSide(){
     if (R.classList.contains('full')) { sideOpen = !sideOpen; R.classList.toggle('sideon', sideOpen); }
     else { sideWanted = R.classList.contains('noside'); save(K.side, sideWanted); layout(); }
@@ -914,6 +969,7 @@
     else if (a === 'fs') toggleFs();
     else if (a === 'close') close();
     else if (a === 'side') toggleSide();
+    else if (a === 'sidex') { closeSide(); paintButtons(); ST.focus({ preventScroll: true }); }
     else if (a === 'info') {
       tab = 'info'; drawSide();
       if (R.classList.contains('full')) { sideOpen = true; R.classList.add('sideon'); }
@@ -962,7 +1018,7 @@
       holdT = setTimeout(() => { if (spaceAt) startFast(); }, 280);
     }
     else if (k === 'k' || k === 'K') { togglePlay(); done(); }
-    else if (k === 'Escape') { if (!MENU.hidden) hideMenu(); else if (document.fullscreenElement || document.webkitFullscreenElement) return; else if (sideOpen) toggleSide(); else close(); done(); }
+    else if (k === 'Escape') { if (!MENU.hidden) hideMenu(); else if (document.fullscreenElement || document.webkitFullscreenElement) return; else if (sideOpen) toggleSide(); else if (pfs) setPfs(false); else close(); done(); }
     else if (k === 'ArrowLeft' && e.target !== SEEK) { seekIn(mTime() - (e.shiftKey ? 1 : 5)); flash('− ' + (e.shiftKey ? 1 : 5) + ' с'); done(); }
     else if (k === 'ArrowRight' && e.target !== SEEK) { seekIn(mTime() + (e.shiftKey ? 1 : 5)); flash('+ ' + (e.shiftKey ? 1 : 5) + ' с'); done(); }
     else if (k === ',') { frame(-1); done(); }
@@ -1038,7 +1094,7 @@
   }
   function layout(){
     if (!R || R.hidden) return;
-    const W = innerWidth, H = innerHeight, fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const W = innerWidth, H = innerHeight, fs = !!(document.fullscreenElement || document.webkitFullscreenElement) || pfs;
     const full = fs || (W < 900 && W > H * 1.15);
     const col = !full && W < 900;
     R.classList.toggle('full', full); R.classList.toggle('col', col);
@@ -1088,6 +1144,8 @@
     if (yt) { try { yt.destroy(); } catch (e) {} yt = null; }
     FRAME.innerHTML = '';
     if (document.fullscreenElement || document.webkitFullscreenElement) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+    if (pfs) { pfs = false; R.classList.remove('pfs'); }
+    closeSide();
     R.hidden = true;
     NEXTC.classList.remove('on'); clearMsg();
     document.documentElement.style.overflow = '';
