@@ -185,3 +185,16 @@ revoke all on function public.member_search(text) from public, anon;
 revoke all on function public.member_names(uuid[]) from public, anon;
 grant execute on function public.member_search(text) to authenticated;
 grant execute on function public.member_names(uuid[]) to authenticated;
+
+-- (migration match_notes_read_fix) visitors read the public events without any access to the shares: the share check is a
+-- function of its own
+create or replace function private.note_shared(p_match text, p_owner uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (select 1 from public.match_note_shares s where s.match_id = p_match and s.owner = p_owner and s.to_user = auth.uid());
+$$;
+grant usage on schema private to anon, authenticated;
+revoke all on function private.note_shared(text, uuid) from public;
+grant execute on function private.note_shared(text, uuid) to anon, authenticated;
+drop policy if exists "match user events: read" on public.match_user_events;
+create policy "match user events: read" on public.match_user_events for select using (
+  not private or created_by = (select auth.uid()) or private.note_shared(match_id, created_by));
