@@ -9,7 +9,9 @@ const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return html.slice(i, j); };
 const src = [
   "const DAY = 864e5; const DUP = new Map(); const esc = s => String(s); const EN = false, LOC = 'bg-BG';",
-  "const storyCard = (s, dayed, grouped) => `<card ${s.key}${grouped === true ? ' grouped' : ''}>`; const CHEVRON = '';",
+  "const storyCard = (s, dayed, grouped, hero) => `<card ${s.key}${grouped === true ? ' grouped' : ''}${hero === true ? ' hero' : ''}>`; const CHEVRON = '';",
+  // (the search box: something typed, so the feed has no lead story, until the lead's own test)
+  "const SEARCH = { value: 'x' }; const $ = () => SEARCH;",
   "let VIEW = 'bg'; const MATCHES_OF = new Map(); const matchNewsIndex = () => ({ byStory: MATCHES_OF }); let LINK_UNTIL = Infinity; const cardLinks = s => MATCHES_OF.get(s.key) || []; const teamName = n => n; const compOf = () => null;",
   "const LEAGUES = { efbet: 'efbet Лига', mrbit: 'Mr Bit Втора лига', sw3: 'Трета лига Югозапад' };",
   cut('const BG_DAYS =', 'const bgDate ='),
@@ -18,7 +20,7 @@ const src = [
   cut("/* ── the competitions' rounds, for the news ── */", 'let RIDX'),
   cut('// the round a headline names', 'function storyRounds'),
   cut('// a tile shows the round', 'function renderRoundPick'),
-  'export { roundNos, buildRounds, roundsOfStory, dayHead, withDays, dayNo, tileLabel, MATCHES_OF, MG_OPEN };',
+  'export { roundNos, buildRounds, roundsOfStory, dayHead, withDays, dayNo, tileLabel, MATCHES_OF, MG_OPEN, SEARCH };',
 ].join('\n');
 const dir = mkdtempSync(join(tmpdir(), 'rounds-'));
 writeFileSync(join(dir, 'page.mjs'), src);
@@ -103,6 +105,15 @@ P.MG_OPEN.add('efbet|m1');
 ok(P.withDays(run).includes('<card e grouped>'), 'opened: all of them');
 P.MATCHES_OF.set('b', []); P.MATCHES_OF.delete('c'); P.MATCHES_OF.delete('d'); P.MATCHES_OF.delete('e');
 ok(!P.withDays(run).includes('mgroup'), 'one story about a match: no group, the card shows its match itself');
+
+// the lead story: the newest day's hottest, then the most written about, on the pitch before the day's heading, not again under it
+P.SEARCH.value = '';
+const lead = [{ ...day('p', '2026-11-13T15:00:00'), sources: 2 }, { ...day('q', '2026-11-13T11:00:00'), hot: true, sources: 5 }, { ...day('r', '2026-11-12T10:00:00'), hot: true, sources: 9 }];
+const lo = P.withDays(lead);
+ok(lo.startsWith('<card q hero>') && lo.indexOf('dayhead') > lo.indexOf('<card q hero>') && !lo.includes('<card q>') && lo.includes('<card p>'),
+  "the lead: today's hot story with the most outlets (not yesterday's), first, not repeated");
+P.SEARCH.value = 'Левски';
+ok(!P.withDays(lead).includes('hero'), 'a search: no lead story');
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

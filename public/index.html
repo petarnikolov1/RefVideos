@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=7e8fe6d6"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=04825702"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1053,6 +1053,122 @@
   @keyframes lmline{0%{stroke-dashoffset:30}28%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-30}}
   @keyframes lmring{0%,14%{stroke-dashoffset:76}58%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-76}}
   @keyframes lmspot{0%,48%{transform:scale(0)}60%,86%{transform:scale(1)}100%{transform:scale(0)}}
+  /* ── the news, open and airy: the day's lead story on the pitch, big headlines with room around them, the leagues as
+     pills; on a computer the page widens and Най-обсъждани stands beside the feed */
+  #newsFilters .fbar input[type=search]{height:44px;border-radius:12px;font-size:15px}
+  #newsFilters .ftoggle,#newsFilters .ficon{height:44px;border-radius:12px}
+  #newsFilters .ficon{flex-basis:44px;width:44px}
+  #newsFilters .cats{gap:8px;border:0;border-radius:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:12px -16px 0;padding:0 16px 2px;scroll-padding:0 16px}
+  #newsFilters .cats::-webkit-scrollbar{display:none}
+  #newsFilters .cats>button{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:999px;background:var(--chip);border:0;font:650 14.5px/1 var(--f-body);white-space:nowrap}
+  #newsFilters .cats>button+button{border-left:0}
+  #newsFilters .cats>button:hover{background:color-mix(in srgb,var(--accent) 14%,var(--chip))}
+  #newsFilters .cats>button.on{background:var(--accent);color:var(--accent-ink)}
+  #newsFilters .cats.sub{margin-top:8px}
+  #newsFilters .cats.sub>button{min-height:34px;padding:0 13px;font-size:13.5px;background:none;box-shadow:inset 0 0 0 1px var(--line)}
+  #newsFilters .cats.sub>button.on{background:var(--text);color:var(--bg);box-shadow:none}
+  #feed{padding-bottom:8px}
+  #feed .card{scroll-margin-top:calc(var(--hdrh,56px) + 70px)}
+  /* a day: "Днес" large, the date beside it */
+  #feed .dayhead{margin:34px 0 2px;padding:14px 0 10px;border-bottom:1px solid var(--line);gap:4px 10px;align-items:baseline;background:color-mix(in srgb,var(--bg) 92%,transparent);
+    -webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);font:500 15px/1.2 var(--f-body);color:var(--muted)}
+  #feed .dayhead>span:first-child{font:800 30px/1 var(--f-num);color:var(--text);letter-spacing:.005em}
+  #feed .dayhead>span:only-child{font:800 26px/1 var(--f-num);color:var(--text)}
+  #feed .dayhead>span:nth-child(2){display:none}
+  #feed .dayhead::after{content:"";position:absolute;left:0;bottom:-1px;width:44px;height:3px;border-radius:2px;background:var(--accent)}
+  #feed .dayhead:first-child{margin-top:18px}
+  /* a story: the headline large, room above and below it */
+  #feed .card{padding:22px 0 14px}
+  #feed .card h2{font:700 22px/1.18 var(--f-head);margin:8px 0 6px;letter-spacing:-.008em;text-wrap:pretty}
+  #feed .card.read h2{color:var(--muted)}
+  #feed .story .kick{font-size:13.5px;gap:4px 7px}
+  #feed .story .kick .khot{display:inline-block;padding:3px 9px 2px;border-radius:999px;background:var(--text);color:var(--bg);font:800 12px/1.3 var(--f-body)}
+  #feed .story .mlink{font-size:14.5px;padding:4px 0}
+  #feed .smeta{font-size:14px;gap:2px 12px;margin-top:4px}
+  #feed .smeta .stog{min-height:36px;padding:0 10px 0 14px;border-radius:999px;background:var(--chip);color:var(--text);font-size:14px}
+  #feed .smeta .stog:hover{background:color-mix(in srgb,var(--accent) 14%,var(--chip))}
+  #feed .smeta .stog[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink)}
+  #feed .story .panel{margin-top:14px;padding:16px 0 10px}
+  /* a match's stories: the score as a scoreboard */
+  #feed .mgroup{padding:6px 0 8px}
+  #feed .mghead{padding:22px 0 8px;gap:6px 9px;align-items:center}
+  #feed .mghead .mgt{font:750 17px/1.15 var(--f-head)}
+  #feed .mghead .mgs{display:inline-flex;align-items:center;min-width:52px;justify-content:center;padding:5px 10px 4px;border-radius:9px;background:var(--pitch-a);color:#fff;font-size:22px;
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  #feed .mghead .mgs.live{background:var(--rc)}
+  #feed .mghead .mgw{flex-basis:100%;margin:2px 0 0;font-size:13.5px}
+  #feed .mgroup>.card{margin-left:6px;padding:14px 0 10px 18px;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--accent) 30%,var(--line))}
+  #feed .mgroup>.card h2{font-size:20px}
+  #feed .mgroup>.card+.card{padding-top:16px}
+  #feed .mgroup>.card+.card::before{margin:-16px 0 15px}
+  .mgmore{margin-left:24px}
+  /* the lead story: on the grass, chalk lines, the headline in white */
+  #feed .card.hero{position:relative;overflow:hidden;margin:18px 0 6px;padding:0;border:0;border-radius:20px;color:#fff;isolation:isolate;
+    background:radial-gradient(120% 90% at 12% -20%,var(--glow),transparent 60%),repeating-linear-gradient(90deg,var(--pitch-a) 0 58px,var(--pitch-b) 58px 116px)}
+  #feed .card.hero::before{content:"";position:absolute;inset:12px;border:2px solid rgba(255,255,255,.42);border-radius:6px;pointer-events:none;z-index:-1}
+  #feed .card.hero .hchalk{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  #feed .card.hero .hchalk path,#feed .card.hero .hchalk circle{fill:none;stroke:rgba(255,255,255,.3);stroke-width:2.2}
+  #feed .card.hero .hchalk .spot{fill:rgba(255,255,255,.45);stroke:none}
+  #feed .card.hero .hbody{padding:30px 28px 18px}
+  #feed .card.hero .kick{color:rgba(255,255,255,.92)}
+  #feed .card.hero .kick i{color:rgba(255,255,255,.6)}
+  #feed .card.hero .kick .khot{background:#fff;color:var(--pitch-a)}
+  #feed .card.hero h2{font:800 clamp(31px,8.4vw,54px)/1.02 var(--f-num);letter-spacing:.002em;margin:12px 0 0;max-width:20ch;text-shadow:0 1px 18px rgba(0,0,0,.18)}
+  #feed .card.hero h2 a:hover{text-decoration-thickness:2px;text-underline-offset:.12em}
+  #feed .card.hero.read h2{color:rgba(255,255,255,.78)}
+  #feed .card.hero .hdesc{margin:14px 0 0;max-width:60ch;font-size:15.5px;line-height:1.5;color:rgba(255,255,255,.9);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #feed .card.hero .hsrc{margin:12px 0 0;font-size:13.5px;color:rgba(255,255,255,.8)}
+  #feed .card.hero .mlinks{margin-top:14px}
+  #feed .card.hero .mlink{display:inline-block;max-width:100%;padding:7px 14px;border-radius:14px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:14.5px;line-height:1.4}
+  #feed .card.hero .mlink .muted,#feed .card.hero .mlink .mgo{color:rgba(255,255,255,.75)} #feed .card.hero .mlink .muted{margin-left:4px}
+  #feed .card.hero .mlink:hover{background:rgba(255,255,255,.22);text-decoration:none}
+  #feed .card.hero .smeta{margin-top:14px;color:rgba(255,255,255,.85)}
+  #feed .card.hero .smeta .ndot{background:#fff} #feed .card.hero .lng{color:#fff;border-color:rgba(255,255,255,.6);background:none}
+  #feed .card.hero .smeta .svid,#feed .card.hero .smeta .sread{color:#fff}
+  #feed .card.hero .smeta .stog{background:#fff;color:var(--pitch-a);font-weight:750}
+  #feed .card.hero .smeta .stog:hover{background:rgba(255,255,255,.88)}
+  #feed .card.hero .smeta .stog[aria-expanded="true"]{background:#fff;color:var(--pitch-a)}
+  #feed .card.hero .panel{margin:0 10px 10px;padding:6px 18px 14px;border:0;border-radius:14px;background:var(--card);color:var(--text)}
+  @media (prefers-color-scheme: dark){
+    #feed .card.hero .kick .khot,#feed .card.hero .smeta .stog,#feed .card.hero .smeta .stog[aria-expanded="true"]{color:#0b2a1e}
+    /* under floodlights: two lamps over the pitch */
+    #feed .card.hero{background:radial-gradient(80% 75% at 8% -12%,rgba(232,240,255,.24),transparent 62%),radial-gradient(60% 60% at 104% -14%,rgba(232,240,255,.14),transparent 60%),
+      repeating-linear-gradient(90deg,#11452f 0 58px,#144d35 58px 116px);box-shadow:0 0 0 1px rgba(232,240,255,.08),0 18px 50px -24px rgba(0,0,0,.6)}
+  }
+  /* the lead's chalk circle draws itself once a visit */
+  @media (prefers-reduced-motion:no-preference){
+    html.intro #feed .card.hero .hchalk circle:not(.spot){stroke-dasharray:491;stroke-dashoffset:491;animation:hdraw 1.4s cubic-bezier(.3,.7,.2,1) .25s forwards}
+    html.intro #feed .card.hero .hchalk path{stroke-dasharray:320;stroke-dashoffset:320;animation:hdraw 1s cubic-bezier(.3,.7,.2,1) forwards}
+  }
+  @keyframes hdraw{to{stroke-dashoffset:0}}
+  @media (max-width:560px){
+    #feed .card.hero{margin:14px -6px 4px;border-radius:18px}
+    #feed .card.hero .hbody{padding:26px 22px 14px}
+    #feed .card.hero::before{inset:9px}
+    #feed .card.hero .hchalk{transform:translateX(22%)}
+  }
+  /* Най-обсъждани: only where there is room for it */
+  #rail{display:none}
+  @media (min-width:1000px){
+    main.wrap.wide{max-width:1120px}
+    .newsgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 56px;align-items:start}
+    #newsFilters{max-width:calc(100% - 356px)}
+    #rail{display:block;position:sticky;top:calc(var(--hdrh,56px) + 22px);margin-top:18px;padding:22px 0 0;max-height:calc(100vh - var(--hdrh,56px) - 40px);overflow:auto;scrollbar-width:thin}
+    #rail:empty{display:none}
+    #rail h2{margin:0 0 6px;font:800 26px/1 var(--f-num);padding-bottom:12px;border-bottom:1px solid var(--line);position:relative}
+    #rail h2::after{content:"";position:absolute;left:0;bottom:-1px;width:44px;height:3px;border-radius:2px;background:var(--accent)}
+    .rtop{list-style:none;margin:0;padding:0;counter-reset:rk}
+    .rtop li{counter-increment:rk;border-bottom:1px solid var(--line)}
+    .rtop button{display:grid;grid-template-columns:34px 1fr;gap:10px;width:100%;padding:14px 0;border:0;border-radius:0;background:none;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+    .rtop .rn::before{content:counter(rk);font:800 34px/.9 var(--f-num);color:var(--accent);font-variant-numeric:tabular-nums}
+    .rtop .rt{display:flex;flex-direction:column;gap:5px;min-width:0}
+    .rtop .rt b{font:700 16.5px/1.22 var(--f-head);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .rtop button:hover .rt b{text-decoration:underline;text-underline-offset:.16em}
+    #feed .card h2{font-size:24px}
+    #feed .mgroup>.card h2{font-size:21px}
+    #feed .card.hero .hbody{padding:40px 40px 22px}
+    #feed .card.hero::before{inset:14px}
+  }
 </style>
 </head>
 <body>
@@ -1113,8 +1229,13 @@
       <div id="roundBar" class="roundnav newsround" hidden></div>
     </div>
     <div id="warn" class="warn" hidden></div>
-    <section id="feed"></section>
-    <button id="more" hidden>Покажи още</button>
+    <div class="newsgrid">
+      <div class="newsmain">
+        <section id="feed"></section>
+        <button id="more" hidden>Покажи още</button>
+      </div>
+      <aside id="rail" aria-label="Най-обсъждани"></aside>
+    </div>
 
     <details class="box" id="diag" hidden>
       <summary>Дневник (за администратори)</summary>
@@ -1433,7 +1554,10 @@ const fromRow = r => ({ aid: r.aid, title: r.title, link: r.link || '', desc: r.
 // Монтана", "Спортният арбитраж решава…"). The news search leaves these out too; this also hides those saved before.
 const RX_COURT = /(?<![\p{L}])(?:пред съди\p{L}*|разпит\p{L}*|съда|съдът|съдилищ\p{L}*|съдебн\p{L}*|прокур\p{L}*|делото|присъд\p{L}*|осъд\p{L}*|обвиняем\p{L}*|подсъдим\p{L}*|адвокат\p{L}*|магистрат\p{L}*|ВСС|ВКС|ВАС|ЕСПЧ|конституционн\p{L}* съд\p{L}*|арбитражн\p{L}* съд\p{L}*|спортни\p{L}* арбитраж|квотата на съдиите|избирателна активност|екипаж\p{L}*|кораб\p{L}*|court|courts|judges?|tribunal|lawsuit|trial)(?![\p{L}])/iu;
 const RX_FOOTBALL = /(?<![\p{L}])(?:мач\p{L}*|футбол\p{L}*|гол(?:а|ът|ове|овете)?|дузп\p{L}*|картон\p{L}*|ВАР|VAR|засад\p{L}*|лига(?:та)?|БФС|УЕФА|ФИФА|рефер\p{L}*|арбитър\p{L}*|арбитри\p{L}*|свир\p{L}*|наряд\p{L}*|стадион\p{L}*|треньор\p{L}*|футболист\p{L}*|играч\p{L}*|фенове\p{L}*|агитк\p{L}*|дерби\p{L}*|referee\p{L}*|football|soccer|penalty|red card)(?![\p{L}])/iu;
-const notRefereeing = a => RX_COURT.test(a.title) && !RX_FOOTBALL.test(a.title);
+// …nor is politics in football's words ("Асен Василев: Изборите са червен картон за правителството", "Тръмп … федерален съдия")
+const RX_POLITICS = /(?<![\p{L}])(?:избори(?:те)?|изборн\p{L}*|избирател\p{L}*|правителств\p{L}*|управлението|парламент\p{L}*|депутат\p{L}*|парти(?:я|ята|и|ите)|Белия дом|Тръмп\p{L}*|Радев\p{L}*)(?![\p{L}])/iu;
+const RX_SPORT = /(?<![\p{L}])(?:мач\p{L}*|футбол\p{L}*|гол(?:а|ът|ове|овете)?|дузп\p{L}*|рефер\p{L}*|ВАР|VAR|стадион\p{L}*|играч\p{L}*|треньор\p{L}*|първенств\p{L}*|шампионат\p{L}*|спорт\p{L}*|клуб\p{L}*|отбор\p{L}*)(?![\p{L}])/iu;
+const notRefereeing = a => (RX_COURT.test(a.title) && !RX_FOOTBALL.test(a.title)) || (RX_POLITICS.test(a.title) && !RX_SPORT.test(a.title));
 // a youth headline is about the clubs' youth teams: "ЦСКА U17 – Левски U17" is not ЦСКА – Левски
 // A Bulgarian article's clubs are read again here from its headline and description, by the rules above (the saved
 // list may be older than them: "Съдии от Монтана…" is not Монтана's story, "„Пирин“ (Рз)" is Пирин Разлог's)
@@ -2423,6 +2547,7 @@ function applyView(){
   if (!FB.backFrom && !FB.match) FB.listY = null;   // kept while on the match page, for the way back
   if (VIEW === 'admin' && !isAdmin() && AUTH !== 'loading') VIEW = 'account';
   $('#view-news').hidden = !(VIEW === 'bg' || VIEW === 'world');
+  document.querySelector('main').classList.toggle('wide', VIEW === 'bg' || VIEW === 'world');
   $('#view-videos').hidden = VIEW !== 'videos';
   $('#view-forum').hidden = VIEW !== 'forum';
   $('#view-account').hidden = VIEW !== 'account';
@@ -2595,10 +2720,32 @@ function sideRx(){
     'Олимпиакос', 'Панатинайкос', 'ПАОК', 'АЕК', 'Хайдук', 'Динамо (?:Загреб|Киев|Букурещ|Москва|Тбилиси)', 'Ц[ъ]?рвена звезда', 'Партизан', 'ФКСБ', 'Стяуа', 'ЧФР Клуж',
     'Шахтьор', 'Ред Бул', 'Залцбург', 'Рапид', 'Брюж', 'Андерлехт', 'Генк', 'Копенхаген', 'Малмьо', 'Молде', 'Буде[ /-]Глимт', 'Будьо[ /-]Глимт', 'Легия', 'Лех(?: Познан)?',
     'Ракув', 'Ференцварош', 'Маккаби', 'Апоел', 'Омония', 'Ягелония', 'Пафос', 'Шериф', 'Карабах', 'Базел', 'Янг Бойс', 'Славия Прага', 'Спарта Прага', 'Виктория Пилзен',
-    'Зенит', 'Спартак Москва', 'ЦСКА Москва', 'Ал[ -]Насър', 'Ал[ -]Хилал', 'Интер Маями'].map(n => n + '\\p{L}{0,3}');
+    'Зенит', 'Спартак Москва', 'ЦСКА Москва', 'Ал[ -]Насър', 'Ал[ -]Хилал', 'Интер Маями',
+    // England's lower leagues ("Болтън вкара четири на Бирмингам", "КПР и Шефилд Юнайтед"), the MLS ("Филаделфия"), Saudi
+    // Arabia, South America, Scotland, …: Bulgarian outlets write about them too
+    'Бирмингам', 'Болтън', 'КПР', 'Куинс Парк Рейнджърс', 'Шефилд', 'Лестър', 'Саутхемптън', 'Бърнли', 'Норич', 'Уотфорд', 'Мидълзбро', 'Сток Сити', 'Хъл Сити',
+    'Ковънтри', 'Престън', 'Портсмът', 'Плимът', 'Блекбърн', 'Дарби Каунти', 'Милуол', 'Суонзи', 'Кардиф', 'Бристъл', 'Уест Бром(?:ич)?', 'Рексъм', 'Чарлтън', 'Лутън',
+    'Блекпул', 'Уигън', 'Хъдърсфийлд', 'Барнзли', 'Ротерам', 'Питърбъро', 'Рединг', 'Флийту?уд', 'Стокпорт', 'Сандърланд',
+    'Филаделфия', 'Галакси', 'ЛАФК', 'Сиатъл', 'Портланд', 'Атланта', 'Ню Йорк Сити', 'Ред Булс', 'Торонто', 'Ванкувър', 'Монреал', 'Колъмбъс', 'Синсинати', 'Орландо', 'Нашвил',
+    'Ал[ -]Итихад', 'Ал[ -]Ахли', 'Ал[ -]Шабаб', 'Ал[ -]Етифак', 'Ал[ -]Кадисия', 'Фламенго', 'Палмейрас', 'Коринтианс', 'Сао Пауло', 'Флуминензе', 'Ботафого', 'Гремио',
+    'Бока Хуниорс', 'Ривър Плейт', 'Индепендиенте', 'Абърдийн', 'Хибърниън', 'АЗ Алкмаар', 'Твенте', 'Утрехт', 'Башакшехир', 'Витория Гимараеш',
+    '\\p{Lu}\\p{Ll}+ Юнайтед', '\\p{Lu}\\p{Ll}+ Таун', 'Роувърс', 'Уондърърс', 'Албиън'].map(n => n + '\\p{L}{0,3}');
+  // the leagues and cups abroad by their Bulgarian names
+  const leagues = ['Висшата лига', 'Чемпиъншип', 'Ередивизи\\p{L}*', 'Примейра лига', 'Лига 1', 'Копа дел Рей', 'ФА Къп', 'Купата на (?:Англия|Испания|Италия|Германия|Франция|Лигата)',
+    'МЛС', 'MLS', '(?:Копа )?Либертадорес', 'Саудитск\\p{L}+ (?:Про )?лига'];
+  // people of the football abroad, read only when nothing in the headline is Bulgarian ("Почетино приветства…", "Рой Кийн:
+  // Енцо Фернандес беше в засада", "Бруно Фернандеш изригна"), and the like ("Тръмп", "в Сицилия", "Топ 5 на Европа")
+  const people = ['Гуардиола', 'Артета', 'Аморим', 'Почетино', 'Ираола', 'Моуриньо', 'Анчелоти', 'Клоп', 'Тен Хаг', 'Постекоглу', 'Мареска', 'Шаби Алонсо', 'Флик',
+    'Симеоне', 'Луис Енрике', 'Антонио Конте', 'Алегри', 'Гасперини', 'Симоне Инзаги', 'Тухел', 'Нагелсман', 'Дешан', 'Саутгейт', 'Глазнер', 'Лопетеги', 'Хюрцелер', 'Фабрегас',
+    'Спалети', 'Арне Слот', 'Салах', 'Холанд', 'Мбапе', 'Винисиус', 'Белингам', 'Ямал', 'Левандовски', 'Роналдо', 'Меси', 'Кейн', 'Букайо Сака', 'Фоден', 'Бруно Фернандеш',
+    'Енцо Фернандес', 'Мак Алистър', 'Мадуеке', 'Палмър', 'Рашфорд', 'Неймар', 'Модрич', 'Ван Дайк', 'Деклан Райс', 'Одегор', 'Грийлиш', 'Лаутаро', 'Осимен', 'Педри',
+    'Рафиня', 'Родри', 'Калвин Филипс', 'Калафиори', 'Ибрахимович', 'Гюлер', 'Рой Кийн', 'Гари Невил', 'Карагър', 'Шиърър', 'Линекер',
+    'Майкъл Оливър', 'Антъни Тейлър', 'Пол Тиърни', 'Саймън Хупър', 'Крис Кавана', 'Хауърд Уеб', 'Колина', 'Орсато', 'Матеу Лаос', 'Марчиняк', 'Тюрпен', 'Летексие',
+    'Мариани', 'Цвайер', 'Айтекин', 'Винчич', 'Инфантино', 'Тръмп', 'Сицилия', 'Топ 5', '[Сс]ветовен рекорд'];
   const latin = Object.values(BG_LATIN);
   SIDE_RX = {
-    foreign: CS([...clubs, ...more]),
+    foreign: CS([...clubs, ...more, ...leagues]),
+    people: CS(people),
     nations: CS(nations),
     bgLatin: new RegExp('(?<![\\p{L}])(?:' + latin.join('|') + ')(?![\\p{L}])', 'u'),
     abroad: /(?<![\p{L}])(?:[Шш]ампионск(?:а|ата)\s+лига|[Лл]ига(?:та)?\s+Европа|[Лл]ига(?:та)?\s+на\s+конференциите|[Кк]онферентн\p{L}*\s+лига|[Лл]ига(?:та)?\s+на\s+нациите|[Сс]ветовн(?:о|ото)(?:\s+(?:клубно\s+)?първенство)?(?![\p{L}])|[Мм]ондиал\p{L}*|Евро\s?20\d\d|[Ее]вропейско(?:то)?\s+първенство|Премиър\s+лийг\p{L}*|Ла\s+Лига|Серия\s+А(?![\p{L}])|Бундеслиг\p{L}*|Копа\s+Америка|в\s+чужбина|в\s+Европа|международн\p{L}*\s+(?:назначени|наряд)\p{L}*|(?:испанск|италианск|английск|германск|френск|португалск|турск|гръцк|румънск)\p{L}*\s+(?:(?:първ|втор|трет)\p{L}*\s+)?(?:дивизи|лига|първенств)\p{L}*)/u,
@@ -2619,16 +2766,23 @@ function sideRx(){
 // (the headline first; only when it says nothing either way, the article's description: "Революция във футбола: треньорите
 // вече могат да изискват VAR преразглеждане" is the U17 World Cup in Qatar)
 function textFeed(text, a){
-  const X = sideRx(), t = teamText(text).replace(X.rival, (m, x, b) => x + blank(b));
+  const X = sideRx();
+  let rival = false;
+  const t = teamText(text).replace(X.rival, (m, x, b) => { rival = true; return x + blank(b); });
   const natTag = a && (a.comps || []).includes('nat');
   if (CLUBS.some(c => c.re.test(t)) || X.bgLatin.test(t) || X.nat.test(text) || X.natPair.test(text)
     || (natTag && X.bgName.test(text) && !X.notNat.test(text))) return 'bg';
   if ((a && (a.scope === 'world' || (a.comps || []).length)) || X.foreign.test(t) || X.abroad.test(text)) return 'world';
   if (X.home.test(text) || X.natAny.test(text)) return 'bg';
   if (X.nations.test(t) || X.weak.test(text)) return 'world';
+  // "Съперникът на ЦСКА излъчен след огромен скандал": a Bulgarian club only as someone's rival is football abroad
+  if (rival) return 'world';
   return '';
 }
-const artFeed = a => a._feed || (a._feed = textFeed(String(a.title || ''), a) || textFeed(String(a.desc || a.descr || '')) || 'bg');
+// a headline (and description) that says nothing either way: the people and places of the football abroad (the news
+// search's own division is no help here: it put "Почетино приветства…" in efbet Лига and "Ираола се ядоса" in the Cup)
+const worldHint = a => sideRx().people.test(teamText(String(a.title || '') + ' \n ' + (a.desc || a.descr || ''))) ? 'world' : '';
+const artFeed = a => a._feed || (a._feed = textFeed(String(a.title || ''), a) || textFeed(String(a.desc || a.descr || '')) || worldHint(a) || 'bg');
 function storySide(s){
   if (s.side) return s.side;
   let bg = 0, world = 0;
@@ -2671,9 +2825,19 @@ function storyKicker(s, worldTags){
   if (s.hot) parts.unshift('<b class="khot">Горещо</b>');
   return parts.length ? `<div class="kick">${parts.join('<i aria-hidden="true">·</i>')}</div>` : '';
 }
-function storyCard(s, dayed, grouped){
+// the outlets of a story, the best-known first: "Sportal.bg, Gong.bg, Blitz.bg и още 4"
+function storySources(s, k = 3){
+  const seen = new Map();
+  for (const a of s.arts) if (a.src && !seen.has(a.src)) seen.set(a.src, mediaTier(a.src));
+  const all = [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+  return all.length < 2 ? '' : esc(all.slice(0, k).join(', ')) + (all.length > k ? ` и още ${all.length - k}` : '');
+}
+// a description worth a line under the lead headline (not the headline again, not a stub)
+const leadDesc = r => { const d = String(r.desc || '').trim(); return d.length > 50 && !norm(d).startsWith(norm(r.title).slice(0, 40)) ? d : ''; };
+function storyCard(s, dayed, grouped, hero){
   dayed = dayed === true;          // only withDays says the card sits under its day's heading (map() passes an index here)
   grouped = grouped === true;      // …and under its match's heading, so the card doesn't repeat the match
+  hero = hero === true;            // the day's lead story, on the pitch at the top of the feed
   const read = storyRead(s), r = s.rep, open = EXPANDED.has(s.key), n = s.arts.length;
   const worldTags = VIEW === 'world' || (VIEW === 'results' && isWorld(FB.league));
   const M = storyMedia(s), vid = storyHasVideo(s, M);
@@ -2685,7 +2849,7 @@ function storyCard(s, dayed, grouped){
   if (open) {
     const media = mediaHtml(s);
     panel = `<div class="panel">
-      ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ''}
+      ${r.desc && !(hero && leadDesc(r)) ? `<p class="desc">${esc(r.desc)}</p>` : ''}
       ${n > 1 ? `<h3>${n} статии от ${s.sources} ${s.sources > 1 ? 'източника' : 'източник'}</h3>
       <ul class="arts">${s.arts.map(a => `<li><div class="m">${esc(fmtDate(a.date))} · ${langTag(a)}${esc(a.src)}${isNewArt(a) ? ' · <b>ново</b>' : ''}</div>
         <a href="${esc(safeUrl(a.link))}" data-aid="${esc(a.aid)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>${DUP.has(a.aid) ? '<span class="dup">Дубликат</span>' : ''}${isRead(a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}</li>`).join('')}</ul>` : ''}
@@ -2701,9 +2865,17 @@ function storyCard(s, dayed, grouped){
       </div>
     </div>`;
   }
+  const head = `<h2><a href="${esc(safeUrl(r.link))}" data-aid="${esc(r.aid)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></h2>`;
+  if (hero) {
+    const d = leadDesc(r), src = storySources(s);
+    return `<article class="card story hero${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
+    <svg class="hchalk" viewBox="0 0 400 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M310 0v320"/><circle cx="310" cy="160" r="78"/><circle cx="310" cy="160" r="3.5" class="spot"/></svg>
+    <div class="hbody">${storyKicker(s, worldTags)}${head}${d ? `<p class="hdesc">${esc(d)}</p>` : ''}${src ? `<p class="hsrc">${src}</p>` : ''}${matchLinks(s, 0, 1)}${meta}</div>${panel}
+  </article>`;
+  }
   return `<article class="card story${read ? ' read' : ''}${open ? ' open' : ''}" data-key="${esc(s.key)}">
     ${storyKicker(s, worldTags)}
-    <h2><a href="${esc(safeUrl(r.link))}" data-aid="${esc(r.aid)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></h2>
+    ${head}
     ${grouped ? '' : matchLinks(s, 0, 1)}${meta}${panel}
   </article>`;
 }
@@ -2746,15 +2918,36 @@ function matchHead(m, n){
   const played = m.status === 'finished' || m.status === 'live';
   return `<button class="mghead" data-gomatch="${esc(lg)}|${esc(m.id)}" title="Страницата на мача, с всичко писано за него">` +
     `<span class="mgt">${esc(teamName(m.home_name))}</span><b class="mgs${m.status === 'live' ? ' live' : ''}">${played ? `${esc(m.home_score ?? '')}:${esc(m.away_score ?? '')}` : '–'}</b><span class="mgt">${esc(teamName(m.away_name))}</span>` +
-    `<span class="mgw"><span>${esc(where)}</span> · <span>${plural(n, 'тема', 'теми')}</span></span><span class="mgo" aria-hidden="true">›</span></button>`;
+    `<span class="mgw"><span>${esc(where)}</span> · <span>${plural(n, 'тема', 'теми')}</span><span class="mgo" aria-hidden="true"> ›</span></span></button>`;
 }
 // A match with many stories shows its first two (the leading outlets first) and "+ още 3 теми за мача" for the rest.
 const MG_SHOWN = 2, MG_OPEN = new Set();
+function leadStory(page){
+  if (!page.length || (VIEW !== 'bg' && VIEW !== 'world') || $('#q').value.trim()) return null;
+  const day = dayNo(page[0].date), k = s => [s.hot ? 1 : 0, s.sources, s.arts.length, s.lead ? 1 : 0, s.date];
+  return page.filter(s => dayNo(s.date) === day).reduce((best, s) => { if (!best) return s;
+    const a = k(s), b = k(best); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i] ? s : best; return best; }, null);
+}
+// Най-обсъждани: beside the feed on a wide screen, the stories of the last four days most written about (their rank is the
+// number); a tap opens the story in the feed
+let FEED_LIST = [];
+function railHtml(list){
+  if (!list.length) return '';
+  const t0 = list.reduce((a, s) => Math.max(a, s.date), 0) - 4 * DAY;
+  const top = list.filter(s => s.date >= t0 && s.arts.length > 1).sort((a, b) => b.arts.length - a.arts.length || b.sources - a.sources || b.date - a.date).slice(0, 6);
+  if (top.length < 2) return '';
+  const when = t => { const d = dayNo(t), now = dayNo(Date.now()); return d === now ? 'Днес' : d === now - 1 ? 'Вчера' : fmtDay(t); };
+  return `<h2>Най-обсъждани</h2><ol class="rtop">${top.map(s => `<li><button data-reveal="${esc(s.key)}"><span class="rn" aria-hidden="true"></span>
+    <span class="rt"><b>${esc(s.rep.title)}</b><span class="muted"><span>${plural(s.arts.length, 'статия', 'статии')}</span> · <span>${esc(when(s.date))}</span></span></span></button></li>`).join('')}</ol>`;
+}
 function withDays(page){
   if (LINK_UNTIL !== Infinity) LINK_UNTIL = performance.now() + 40;   // (the share of this redraw starts with the cards)
   let n = 0;
   const first = s => (VIEW === 'results' ? null : cardLinks(s, n++ < 6)[0]);   // (the first screen always with its matches)
   let out = '';
+  // the lead: of the newest day's stories, the hottest, then the most written about (not for a search: its first hit)
+  const lead = leadStory(page);
+  if (lead) { out += storyCard(lead, false, false, true); page = page.filter(s => s !== lead); }
   for (let i = 0; i < page.length;) {
     const k = dayNo(page[i].date); let j = i;
     while (j < page.length && dayNo(page[j].date) === k) j++;
@@ -2939,6 +3132,8 @@ function render(){
     const any = Object.keys(S.articles).length;
     patchHtml(feed, `<div class="empty">${any ? 'Няма теми за тези филтри.' : NEWS.err ? 'Новините не се заредиха — натиснете ↻, за да опитате пак.' : 'Още няма теми.'}</div>`);
   } else patchHtml(feed, byDay ? withDays(list.slice(0, shown), list) : list.slice(0, shown).map(storyCard).join(''));
+  FEED_LIST = list;
+  patchHtml($('#rail'), railHtml(list));
   $('#more').hidden = list.length <= shown;
   updateLastRun();
   // look for videos in the stories on screen (first article of each), and all articles of opened stories
@@ -7444,6 +7639,17 @@ function initUI(){
   try { $('#onlyMajor').checked = localStorage.getItem('refvideos.onlyMajor') === '1'; } catch (e) { /* no storage */ }
   $('#onlyMajor').addEventListener('change', () => { try { localStorage.setItem('refvideos.onlyMajor', $('#onlyMajor').checked ? '1' : '0'); } catch (e) { /* no storage */ } });
   $('#more').addEventListener('click', () => { shown += PAGE_SIZE; render(); });
+  $('#rail').addEventListener('click', e => {
+    const b = e.target.closest('[data-reveal]'); if (!b) return;
+    const key = b.dataset.reveal, i = FEED_LIST.findIndex(s => s.key === key);
+    if (i < 0) return;
+    if (i >= shown) shown = Math.ceil((i + 1) / PAGE_SIZE) * PAGE_SIZE;
+    const s = FEED_LIST[i];
+    for (const st of FEED_LIST) if (dayNo(st.date) === dayNo(s.date)) { const m = cardLinks(st)[0]; if (m) MG_OPEN.add(m.league + '|' + m.id); }   // (not folded in its match)
+    EXPANDED.add(key); queueExtract(extractTargets(s), true); render();
+    const card = [...$('#feed').querySelectorAll('.card[data-key]')].find(c => c.dataset.key === key);
+    if (card) card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
 
   bindStoryEvents($('#feed'), render);
 
@@ -7566,7 +7772,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) { checkVersion(true)
 setTimeout(() => checkVersion(false), 1500);
 setInterval(() => checkVersion(document.hidden), 10 * 60e3);
 
-window.BGRW = { storySide, forum: Forum, checkVersion, loadNews, buildStories: buildStoriesNow, toEmbed, renderAll, compressVideo, matchNewsIndex, matches: MIDX, state: S, extractCache: X, session: () => ({ USER, PROFILE, AUTH, VIDEOS, USERS, COMMENTS }) };
+window.BGRW = { storySide, artFeed, forum: Forum, checkVersion, loadNews, buildStories: buildStoriesNow, toEmbed, renderAll, compressVideo, matchNewsIndex, matches: MIDX, state: S, extractCache: X, session: () => ({ USER, PROFILE, AUTH, VIDEOS, USERS, COMMENTS }) };
 })();
 </script>
 </body>
