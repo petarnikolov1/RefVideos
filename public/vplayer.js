@@ -235,6 +235,10 @@
   @media (max-width:560px){ .vp .hide-s{display:none} .vp-btn{width:40px;height:40px} .vp-time{margin:0 4px;font-size:12.5px} .vp-title{font-size:14.5px} }
   .vp .when-paused{display:none} .vp.paused .when-paused{display:inline-grid} .vp.paused .when-playing{display:none}
   @media (max-width:560px){ .vp.paused .hide-paused-s{display:none} }
+  /* a phone: frame by frame always at hand (a tap pauses), in place of the bar's previous / next (the big ones over the
+     picture stay) */
+  @media (max-width:560px){ .vp .vp-row .when-paused{display:inline-grid} .vp .vp-row [data-a="prev"],.vp .vp-row [data-a="next"]{display:none} }
+  .vp .vp-btn[hidden]{display:none !important}
   .vp-kbd{color:#98a1ad;font-size:12px;margin:14px 4px 0;line-height:1.7}
   .vp-kbd kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid #333a44;border-bottom-width:2px;border-radius:5px;background:#171a20;color:#e7e9ec;font:600 11.5px/18px system-ui;text-align:center}
   /* the gallery's previews */

@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=5214fad6"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=7e8fe6d6"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -847,8 +847,17 @@
 
   /* the matches: a row per match; the whole row opens the match's own page */
   .roundnav h2{font:800 25px/1.1 var(--f-head)}
-  a.mcard{transition:border-color .15s}
-  a.mcard:hover{border-color:color-mix(in srgb,var(--text) 40%,var(--line))}
+  .mcard{transition:border-color .15s}
+  .mcard:has(.mcmain:hover){border-color:color-mix(in srgb,var(--text) 40%,var(--line))}
+  .mcmain{display:block;color:inherit;text-decoration:none}
+  .mcbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .mcbar:not(:has(.mcb,.mref)){display:none}
+  .mcn:empty{display:none}
+  .mcb{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;background:var(--chip);border:0;color:var(--text);font:600 13.5px/1 var(--f-body);text-decoration:none;cursor:pointer}
+  .mcb:hover{background:var(--line)} .mcb .whistle{width:15px;height:15px;color:var(--accent)} .mcb .ico{color:var(--accent)}
+  .mcb .chev{color:var(--muted);font-size:11px;margin-left:-1px} .mcb[aria-expanded="true"]{background:var(--line)}
+  .mcbar .mref{margin:0;padding:0;border:0}
+  .mccrew{margin-top:8px} .mccrew .crewlist li{padding:8px 2px;font-size:14px} .mccrew .crewlist li:last-child{border-bottom:0}
   .mtop{font-size:13.5px}
   .mrow{margin:12px 0 6px}
   .mteam .tname{font:650 16.5px/1.2 var(--f-body)}
@@ -976,8 +985,14 @@
   .vmk-ask{margin:8px 0;padding:10px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:10px;font-size:13.5px}
   .vmk-ask p{margin:0 0 6px} .vmk-ask .evt{padding:0 4px}
   .vinfo .vmk-ask{background:rgba(226,194,90,.12);border-color:rgba(226,194,90,.55)}
-  .evhalves{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px} .evhalves .msrc{margin:0 4px 0 0}
-  .vmk .muted{font-size:12.5px;margin:6px 0 0} .vmk-err{color:var(--err);font-size:12.5px;margin:4px 0 0}
+  .mquick{margin-top:10px} .mfull+.mquick{margin-top:12px} .mwatch.bare{margin-top:14px}
+  .vbtn.art .ic{display:inline-flex} .vbtn.art .ico{width:15px;height:15px}
+  .vmk .muted,.vev .vmk-tip{font-size:12.5px;margin:6px 0 0} .vmk-err{color:var(--err);font-size:12.5px;margin:4px 0 0}
+  .evs .ev.k-half{align-items:center;background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:8px;border-bottom-color:transparent;margin:2px 0}
+  .evs .k-half .evx{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;text-align:right;gap:4px 8px;padding:0 4px}
+  .evs .k-half .evhm{justify-content:flex-start;text-align:left} .evs .evhl{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px}
+  .evs .evhl .whistle{width:15px;height:15px;color:var(--accent);flex:0 0 auto} .evs .k-half .small{white-space:nowrap}
+  .vinfo .evs .ev.k-half{background:rgba(255,255,255,.05)} .vinfo .evs .evhl .whistle{color:#9fd7b5}
   .vinfo .evs .ev{font-size:13px;grid-template-columns:1fr 54px 1fr} .vinfo .evs .ev.c{grid-template-columns:54px 1fr}
   .vinfo button.evt{color:inherit;background:rgba(255,255,255,.12);border:0;border-radius:6px;padding:2px 6px;cursor:pointer}
   @media (max-width:600px){ .mfull .vbtns{flex-direction:column;align-items:stretch} }
@@ -1127,7 +1142,7 @@
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=772416bf"></script>
+<script src="/vplayer.js?v=722a226c"></script>
 <script>
 (() => {
 'use strict';
@@ -2396,8 +2411,9 @@ function applyView(){
   SCROLL_TO = v === 'table' ? 'standings' : null;
   if (v.startsWith('post-')) Forum.want(v.slice(5));                  // #post-12 opens that forum post
   // #match/efbet/<id>: the match's own page (Results underneath, so back returns to its round)
-  const mp = v.match(/^match\/([^/]+)\/([^/]+)(\/full)?$/);
-  if (mp && mp[3] && !VPlayer.isOpen()) history.replaceState(null, '', '#match/' + mp[1] + '/' + mp[2]);   // the full match isn't reopened by itself
+  const mp = v.match(/^match\/([^/]+)\/([^/]+)(\/full|\/news)?$/);
+  if (mp && mp[3] === '/news') MP_ARTS = true;
+  if (mp && mp[3] && (mp[3] === '/news' || !VPlayer.isOpen())) history.replaceState(null, '', '#match/' + mp[1] + '/' + mp[2]);   // the full match isn't reopened by itself
   const was = FB.match;
   FB.match = mp ? { lg: decodeURIComponent(mp[1]), id: decodeURIComponent(mp[2]) } : null;
   if (FB.match) { FB.league = FB.match.lg; FB.last[sectOf(FB.league)] = FB.league; }
@@ -4935,7 +4951,7 @@ function fullHtml(m){
   const k = m.league + '|' + m.id, rk = m.league + '|' + m.round, got = EBFU_V.m[k];
   // (a recording already found shows even when the result here is late: the round was looked up for another match)
   if (!LEAGUES[m.league] || (m.status !== 'finished' && m.status !== 'live' && !(got && got.v.length))) return '';
-  const box = body => `<section class="msec mfull" data-mfull="${esc(k)}"><h2>Целият мач</h2>${body}</section>`;
+  const box = body => `<div class="mfull" data-mfull="${esc(k)}">${body}</div>`;
   const p = t => `<p class="mempty">${t}</p>`;
   if (m.status === 'live') return box(p('Записът на целия мач се появява тук, след като отборите го качат в ebfu.net.'));
   if (AUTH === 'loading') return box(LOADING('Зареждане…', true));
@@ -4943,9 +4959,10 @@ function fullHtml(m){
   if (!approved()) return box(p('Целият мач от видеоархива на ebfu.net се отключва, щом свържете профила си в ebfu.net — тогава сте одобрени веднага. <a href="#account" data-ebfu-go>Свържете ebfu.net</a>.'));
   if (got && got.v.length) {
     const two = got.v.length > 1;
-    return box(`<div class="vbtns">${got.v.map((v, i) => { const by = ebfuBy(m, v);
-      return `<button class="vbtn full" data-ebfu-play="${i}"><span class="ic">▶</span><span class="lbl">Целият мач</span>${by ? `<span class="len">${two ? 'запис на ' : 'качен от '}<span data-noi18n>${esc(teamName(by))}</span></span>` : ''}</button>`; }).join('')}</div>
-      <p class="msrc">${two ? 'И двата отбора са качили запис' : 'Записът е качен от отбора'} във видеоархива на ebfu.net.</p>`);
+    // (which team's recording only when there are two to choose from)
+    return box(`<div class="vbtns">${got.v.map((v, i) => { const by = two && ebfuBy(m, v);
+      return `<button class="vbtn full" data-ebfu-play="${i}"><span class="ic">▶</span><span class="lbl">Целият мач</span>${by ? `<span class="len">запис на <span data-noi18n>${esc(teamName(by))}</span></span>` : ''}</button>`; }).join('')}</div>
+      <p class="msrc">${two ? 'И двата отбора са качили запис във видеоархива на ebfu.net.' : 'От видеоархива на ebfu.net.'}</p>`);
   }
   if (!EBFU) return box(EBFU_EXPIRED
     ? `${p(EBFU_EXPIRED === 'relogin' ? 'Свържете ebfu.net отново (еднократно), за да може сайтът да чете видеоархива.' : 'Връзката с ebfu.net изтече. Свържете се отново, за да гледате целия мач тук.')}<div class="bar"><a class="btn" href="#account" data-ebfu-go>Свържи ebfu.net</a></div>`
@@ -5148,14 +5165,36 @@ const evKey = e => e.uid ? 'uid:' + e.uid : 'sig:' + e.sig;
 // the list: a heading for each half (its added time beside it), each event on its team's side; a minute that leads into
 // the recording is a button (data-evt: seconds into recording number data-evr)
 function evListHtml(m, where, row, rec){
-  const out = [], stop = (row && row.stop) || [], list = mergedEvents(m);
+  const out = [], stop = (row && row.stop) || [], list = mergedEvents(m), player = where === 'player';
+  // the starts and ends of the halves are rows of the list too, leading into the recording where it is marked (in the
+  // player each can be marked there, at this moment)
+  const k = rec && rec.mk ? halves(rec.mk, stop) : null;
+  let items = list;
+  if (player || k) {
+    const of = h => list.filter(e => e.h === h);
+    items = [{ half: 'k1', h: 1 }, ...of(1), { half: 'e1', h: 1 }, ...of(0), { half: 'k2', h: 2 }, ...of(2), { half: 'e2', h: 2 }, ...list.filter(e => ![0, 1, 2].includes(e.h))];
+  }
+  const ask = player && rec && MARK_ASK && MARK_ASK.mid === String(m.id) && MARK_ASK.rec === rec.key ? MARK_ASK : null;
+  const halfRow = key => {
+    const label = HALF_ROWS.find(x => x[0] === key)[1];
+    if (ask && ask.half === key) return `<li class="evf"><div class="vmk-ask" role="alertdialog" aria-label="${esc(label)}">
+      <p><b>${HALF_NAME[key]}</b> ${key[0] === 'k' ? 'вече е отбелязано' : 'вече е отбелязан'} на <button class="evt" data-mkgo="${halfGo(key, ask.was)}">${hms(ask.was)}</button>.</p>
+      <p>Да го сменим ли на <b>${hms(ask.t)}</b>? Новото важи за всички.</p>
+      <div class="evf-b"><button class="small primary" data-mkyes>Смени</button><button class="small" data-mkno>Остави както е</button></div></div></li>`;
+    const t = k ? k[key] : null, est = k && k.est[key];
+    const min = key === 'k1' ? "1'" : key === 'e1' ? (stop[0] ? `45+${esc(stop[0])}'` : "45'") : key === 'k2' ? "46'" : (stop[1] ? `90+${esc(stop[1])}'` : "90'");
+    const go = t != null ? `<button class="evt" data-evt="${halfGo(key, t)}" data-evr="${rec.i}"${est ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${min}${est ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
+    const at = player ? `<span class="evw">${t != null ? `в записа ${hms(t)}${est ? '≈' : ''}` : 'не е отбелязано'}</span>` : '';
+    return `<li class="ev k-half" aria-label="${esc(label)}"><div class="evx"><span class="evhl">${WHISTLE}${key[0] === 'k' ? 'Начало' : 'Край'}</span></div>${go}<div class="evx evhm">${at}${player ? `<button class="small" data-mk="${key}">Отбележи тук</button>` : ''}</div></li>`;
+  };
   let half;
-  for (const ev of list) {
+  for (const ev of items) {
     if (ev.h !== half) {
       half = ev.h;
       const add = half === 1 ? stop[0] : half === 2 ? stop[1] : null;
       out.push(`<li class="evh"><span>${EV_HALF[half] != null ? EV_HALF[half] : 'Без минута'}</span>${add != null ? `<span class="evw">+${esc(add)} мин.</span>` : ''}</li>`);
     }
+    if (ev.half) { out.push(halfRow(ev.half)); continue; }
     if (EV_FORM && EV_FORM.mid === String(m.id) && EV_FORM.where === where && EV_FORM.key === evKey(ev)) { out.push(`<li class="evf">${evFormHtml(m, ev)}</li>`); continue; }
     const go = evTarget(m, ev, rec, stop);
     const min = ev.min === 'пвр' ? 'почивка' : ev.min ? esc(ev.min) + "'" : ev.t != null ? hms(ev.t) : '—';
@@ -5423,25 +5462,23 @@ function eventsHtml(m){
   if (st.err) return box(`<p class="mempty">Събитията не се заредиха: ${esc(st.err)}</p>`);
   const row = st.row, list = mergedEvents(m), stats = STATS_LG.has(m.league);
   const formOpen = EV_FORM && EV_FORM.mid === id && EV_FORM.where === 'page';
-  // where the halves start and end in the recording, once anyone has marked a moment of it: straight into the player
-  const jr = approved() ? evRecording(m) : null, jk = jr && jr.mk ? halves(jr.mk, row && row.stop) : null;
-  const jumps = jk ? `<div class="evhalves"><span class="msrc">В записа:</span>${HALF_ROWS.map(([key]) =>
-    `<button class="small" data-evt="${halfGo(key, jk[key])}" data-evr="${jr.i}"${jk.est[key] ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${HALF_SHORT[key]}${jk.est[key] ? '<span aria-hidden="true">&nbsp;≈</span>' : ''}</button>`).join('')}</div>` : '';
-  if (!list.length && !formOpen) {
+  // (where the halves start and end in the recording, once anyone has marked a moment of it: rows of the list)
+  const rec = approved() ? evRecording(m) : null, withHalves = !!(rec && rec.mk);
+  const empty = stats ? (m.status === 'live' ? 'Събитията се появяват тук по време на мача.' : 'Още няма описани събития за този мач.')
+    : !pub ? 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Виждат се само от вас и от тези, с които ги споделите.'
+    : `Още няма отбелязани събития.${approved() ? ' Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.' : ''}`;
+  if (!list.length && !formOpen && !withHalves) {
     if (m.status === 'scheduled') return '';
-    const empty = stats ? (m.status === 'live' ? 'Събитията се появяват тук по време на мача.' : 'Още няма описани събития за този мач.')
-      : !pub ? 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Виждат се само от вас и от тези, с които ги споделите.'
-      : `Още няма отбелязани събития.${approved() ? ' Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.' : ''}`;
-    return box(`${repSaid}<p class="mempty">${empty}</p>${add && !repOpen ? `<div class="evmark">${add}</div>` : ''}${repBox}${jumps}${shareHtml(m, 'page')}`);
+    return box(`${repSaid}<p class="mempty">${empty}</p>${add && !repOpen ? `<div class="evmark">${add}</div>` : ''}${repBox}${shareHtml(m, 'page')}`);
   }
-  const rec = approved() ? evRecording(m) : null, got = EBFU_V.m[m.league + '|' + m.id];
   const head = `<div class="evteams"><span data-noi18n>${esc(teamName(m.home_name))}</span><span data-noi18n>${esc(teamName(m.away_name))}</span></div>`;
   let hint = '';
   if (rec && rec.mk) hint = `<p class="msrc">Минутите водят до момента в записа${rec.got.v.length > 1 ? ' на ' + `<span data-noi18n>${esc(teamName(ebfuBy(m, rec.got.v[rec.i]) || m.home_name))}</span>` : ''}.</p>`;
   else if (rec && list.some(e => !(e.rec && e.t != null))) hint = `<div class="evmark"><p class="msrc">Минутите ще водят до момента в записа, щом някой отбележи в плейъра къде започва мачът.</p><button class="small" data-ebfu-mark>Отбележи в записа</button></div>`;
   const src = stats && row ? `<p class="msrc">Източник: <a href="${esc(row.source || 'https://bulgarian-football.com')}" target="_blank" rel="noopener">bulgarian-football.com</a>${list.some(e => e.fixed || (e.uid && !e.priv)) ? ' · с поправки на сайта' : ''}</p>`
     : list.some(e => e.uid && !e.priv) ? '<p class="msrc">Отбелязани от членовете на сайта.</p>' : '';
-  return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${jumps}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${shareHtml(m, 'page')}`);
+  const none = !list.length && !formOpen ? `<p class="mempty">${empty}</p>` : '';
+  return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${none}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${shareHtml(m, 'page')}`);
 }
 function eventsPaint(){
   if (window.VPlayer && VPlayer.isOpen() && EBFU_PLAYING) VPlayer.refreshDetails();
@@ -5452,7 +5489,7 @@ function eventsPaint(){
   const html = eventsHtml(m);
   if (!el) {   // (the section wasn't there yet: it goes after the full match, or under the score)
     if (!html) return;
-    const after = document.querySelector('.mfull[data-mfull]') || document.querySelector('.mpage .mhero');
+    const after = document.querySelector('.mpage .mwatch') || document.querySelector('.mpage .mhero');
     if (after) after.insertAdjacentHTML('afterend', html);
     return;
   }
@@ -5580,30 +5617,17 @@ const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600
 // the four moments of a recording: where each half starts and ends; a jump goes a little before (to see the whistle)
 const HALF_ROWS = [['k1', 'Начало на 1-во полувреме'], ['e1', 'Край на 1-во полувреме'], ['k2', 'Начало на 2-ро полувреме'], ['e2', 'Край на 2-ро полувреме']];
 const HALF_NAME = { k1: 'Началото на 1-во полувреме', e1: 'Краят на 1-во полувреме', k2: 'Началото на 2-ро полувреме', e2: 'Краят на 2-ро полувреме' };
-const HALF_SHORT = { k1: 'Начало 1-во', e1: 'Край 1-во', k2: 'Начало 2-ро', e2: 'Край 2-ро' };
 const halfGo = (key, t) => Math.round(Math.max(0, t - (key[0] === 'k' ? 3 : 8)));
-// the player's details beside a recording: where its halves start and end (to mark, to jump to), a mark of this moment (who may), the events
+// the player's details beside a recording: a mark of this moment (who may), the events with where the halves start and end (to mark, to jump to)
 function ebfuDetailsHtml(m, v, i){
   const id = String(m.id), rec = recKey(m, v, i), mk = (MARKS[id] || {})[rec] || {}, st = EVENTS[id], row = st && st.row;
-  const k = halves(mk, row && row.stop), ask = MARK_ASK && MARK_ASK.mid === id && MARK_ASK.rec === rec ? MARK_ASK : null;
-  const half = ([key, label]) => {
-    if (ask && ask.half === key) return `<div class="vmk-ask" role="alertdialog" aria-label="${esc(label)}">
-      <p><b>${HALF_NAME[key]}</b> ${key[0] === 'k' ? 'вече е отбелязано' : 'вече е отбелязан'} на <button class="evt" data-mkgo="${halfGo(key, ask.was)}">${hms(ask.was)}</button>.</p>
-      <p>Да го сменим ли на <b>${hms(ask.t)}</b>? Новото важи за всички.</p>
-      <div class="evf-b"><button class="small primary" data-mkyes>Смени</button><button class="small" data-mkno>Остави както е</button></div></div>`;
-    const go = k ? `<button class="evt" data-mkgo="${halfGo(key, k[key])}" title="${k.est[key] ? 'Изчислено от другите отбелязани моменти' : 'Отбелязано'}">${hms(k[key])}${k.est[key] ? '≈' : ''}</button>` : '<span class="vmk-n">—</span>';
-    return `<div class="vmk-r" aria-label="${esc(label)}"><span class="vmk-l">${key[0] === 'k' ? 'Начало' : 'Край'}</span>${go}<button class="small" data-mk="${key}">Отбележи тук</button></div>`;
-  };
-  const marks = `<div class="vmk"><h4>Полувремената в този запис</h4>
-    <div class="vmk-h">1-во полувреме</div>${HALF_ROWS.slice(0, 2).map(half).join('')}
-    <div class="vmk-h">2-ро полувреме</div>${HALF_ROWS.slice(2).map(half).join('')}
-    <p class="muted">Пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).</p>
-    <p class="vmk-err" role="status"></p></div>`;
   const quick = canMark(m) ? `<div class="vmk"><h4>Отбележи този момент</h4><div class="evq">${(canAddEv(m) ? [['goal', 'Гол'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['sub', 'Смяна'], ['var', 'ВАР'], ['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['other', 'Друго']]
     : [['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['goal', 'Гол'], ['other', 'Друго']])
     .map(([k, l]) => `<button class="small" data-evq="${k}">${l}</button>`).join('')}</div></div>` : '';
-  const list = st && st !== 'loading' ? evListHtml(m, 'player', row, { i, mk, got: EBFU_V.m[m.league + '|' + m.id] }) : '';
-  return marks + quick + (list ? `<div class="vev"><h4>Събития</h4>${list}</div>` : '') + shareHtml(m, 'player');
+  const list = evListHtml(m, 'player', row, { i, mk, key: rec, got: EBFU_V.m[m.league + '|' + m.id] });
+  return quick + `<div class="vev"><h4>Събития</h4>${list}
+    <p class="muted vmk-tip">Началото и краят на полувремената: пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).</p>
+    <p class="vmk-err" role="status"></p></div>` + shareHtml(m, 'player');
 }
 // the player: the address becomes #match/<league>/<id>/full, so Back closes it
 function ebfuPlay(m, i, at){
@@ -5611,7 +5635,7 @@ function ebfuPlay(m, i, at){
   if (!got || !got.v.length) return;
   const sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–', two = got.v.length > 1;
   const items = got.v.map((v, j) => { const by = ebfuBy(m, v);
-    return { id: `ebfu:${m.league}:${m.id}:${j}`, title: `${teamName(m.home_name)} ${sc} ${teamName(m.away_name)}${by ? ` · ${two ? 'запис на' : 'качен от'} ${teamName(by)}` : ''}`,
+    return { id: `ebfu:${m.league}:${m.id}:${j}`, title: `${teamName(m.home_name)} ${sc} ${teamName(m.away_name)}${two && by ? ` · запис на ${teamName(by)}` : ''}`,
       kind: 'file', src: v.url, alt: '/ebfu/file?u=' + encodeURIComponent(v.url), cors: false, heavy: true, retry: true, host: 'ebfu.net', href: v.url }; });
   const h = matchHref(m) + '/full';
   if (location.hash !== h) { history.pushState({ vp: 1 }, '', h); EBFU_PUSHED = true; } else EBFU_PUSHED = false;
@@ -5619,10 +5643,10 @@ function ebfuPlay(m, i, at){
   loadEvents(m);
   VPlayer.open({ items, index: Math.min(i, items.length - 1), at: at > 0 ? at : 0, tab: NOTE_LG.has(m.league) && approved() ? 'info' : 'queue',
     details: (x, box) => {
-      const j = items.indexOf(x), v = got.v[j] || {}, by = ebfuBy(m, v);
+      const j = items.indexOf(x), v = got.v[j] || {}, by = got.v.length > 1 && ebfuBy(m, v);
       box.innerHTML = `<div class="vinfo"><div class="vmeta"><span>${esc(LEAGUES[m.league])}</span><span>·</span><span>${esc(m.round)} кръг</span><span>·</span><span>${esc(matchWhen(m))}</span></div>
         <h3 class="finfo-t" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</h3>
-        <p class="desc">Целият мач от видеоархива на ebfu.net${by ? `, качен от <span data-noi18n>${esc(teamName(by))}</span>` : ''}.</p>
+        <p class="desc">Целият мач от видеоархива на ebfu.net${by ? `, записът на <span data-noi18n>${esc(teamName(by))}</span>` : ''}.</p>
         ${NOTE_LG.has(m.league) && approved() ? ebfuDetailsHtml(m, v, j) : ''}</div>`;
       box.onclick = e => {
         const mk = e.target.closest('[data-mk]'); if (mk) { saveMark(m, recKey(m, v, j), mk.dataset.mk); return; }
@@ -6127,23 +6151,44 @@ function matchVideos(m){
 }
 const matchWhen = m => !m.kickoff ? 'дата неизвестна' : noTime(m) ? (p => `${p.day} ${p.d}, ${p.m}`)(sofiaParts(m.kickoff)) : bgDate(m.kickoff);
 const isPast = m => m.kickoff && Date.parse(m.kickoff) < Date.now() - 3 * 3600e3;
-// a match in the round's list: when, the teams, the score and the referees, nothing else (the squads, videos, articles
-// and punishments are on its page); the whole card opens the page. Under a Bulgarian round's heading the card doesn't
-// repeat the league and the round; a world round's cards name their group.
+// how much was written about a match: the refereeing stories' articles and its own coverage (null: not counted yet)
+function matchArtCount(m, page){
+  const ss = page ? matchStoriesSoon(m) : (matchNewsSoon() || {}).byMatch;
+  const list = page ? ss : ss && (ss.get(String(m.id)) || []);
+  if (!list) return null;
+  const cov = LEAGUES[m.league] ? matchCoverage(m) : [];
+  return list.reduce((a, x) => a + x.arts.length, 0) + cov.reduce((a, g) => a + 1 + g.also.length, 0);
+}
+// the articles button: on a card, to the match page's articles; on the match page, down to them (none written: no button)
+function artsBtn(m, page){
+  const n = matchArtCount(m, page), id = esc(String(m.id));
+  const lbl = n == null ? 'Статии' : `${n} ${n === 1 ? 'статия' : 'статии'}`;
+  const inner = n === 0 ? '' : page
+    ? `<button class="vbtn art" data-goart><span class="ic">${ICO.news}</span>${lbl}</button>`
+    : `<a class="mcb" href="${matchHref(m)}/news" data-mcart="${id}">${ICO.news}${lbl}</a>`;
+  return `<span class="mcn" data-mcn="${id}"${page ? ' data-page' : ''}>${inner}</span>`;
+}
+// a match in the round's list: when, the teams and the score open its page; under them the articles about it and the
+// referees (a tap opens the referee team in place). Under a Bulgarian round's heading the card doesn't repeat the league
+// and the round; a world round's cards name their group.
 function matchCard(m, top){
   if (typeof top !== 'string') top = '';     // also called straight from Array.map
-  const played = m.status === 'finished' || m.status === 'live';
+  const played = m.status === 'finished' || m.status === 'live', id = String(m.id);
   const score = played ? `<div class="mscore${m.status === 'live' ? ' live' : ''}">${m.home_score ?? ''}:${m.away_score ?? ''}</div>`
     : `<div class="mscore time">${m.status === 'postponed' || isPast(m) ? 'отложен' : m.kickoff && !noTime(m) ? esc(sofiaParts(m.kickoff).time) : '—'}</div>`;
-  return `<a class="mcard" href="${matchHref(m)}" data-mid="${esc(m.id)}">
+  const c = crewOf(m), open = FB.open.has('crew:' + id);
+  const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
+  const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
+  return `<div class="mcard" data-mid="${esc(id)}">
+    <a class="mcmain" href="${matchHref(m)}">
     <div class="mtop${top ? '' : ' bare'}">${top ? `<span>${esc(top)}</span>` : ''}<span>${esc(matchWhen(m))}${m.status === 'live' ? '<span class="livetag">на живо</span>' : ''}</span></div>
     <div class="mrow">
       <div class="mteam home"><span class="tname">${esc(teamName(m.home_name))}</span>${logoHtml(m.home_logo, m.home_name)}</div>
       ${score}
       <div class="mteam away">${logoHtml(m.away_logo, m.away_name)}<span class="tname">${esc(teamName(m.away_name))}</span></div>
-    </div>
-    ${officialsHtml(m)}
-  </a>`;
+    </div></a>
+    <div class="mcbar">${artsBtn(m, false)}${refs}</div>${crew}
+  </div>`;
 }
 // ── the match page (#match/<league>/<id>): a pitch strip with the score in the centre circle, then the referee team,
 // the players who sit it out, the squads, the videos and the articles
@@ -6177,15 +6222,17 @@ function matchPageHtml(m){
   const squads = hasSheet(s) ? sec(`Състави${s.complete ? '' : ' <span class="muted">непълни</span>'}`, `<div class="sheet">${sheetBody(m, s, true)}</div>`)
     : SHEET_LEAGUES.includes(lg) && m.status === 'scheduled' && t > now && t - now < 864e5
       ? sec('Състави', `<p class="mempty">Съставите излизат около час–два преди мача${t - now < 3 * 3600e3 ? ' — проверяваме на всеки 10 минути' : ''}.</p>`) : '';
-  const V = matchVideos(m);
-  const vids = V.btns || V.player ? sec('Видео', `${V.btns ? `<div class="vbtns">${V.btns}</div>` : ''}${V.player}`) : V.none ? sec('Видео', '<p class="mempty">Видеото още не е намерено.</p>') : '';
+  const V = matchVideos(m), full = fullHtml(m), arts = artsBtn(m, true);
+  const quick = V.btns || arts ? `<div class="vbtns mquick">${V.btns}${arts}</div>` : '';
+  const vidNote = V.none ? `<p class="msrc">${full ? 'Репортажите от мача още не са намерени.' : 'Видеото още не е намерено.'}</p>` : '';
+  const watch = full || V.btns || V.player || V.none ? `<section class="msec mwatch"><h2>Видео</h2>${full}${quick}${V.player}${vidNote}</section>` : quick ? `<div class="mwatch bare">${quick}</div>` : '';
   return `<div class="mpage" data-mid="${esc(m.id)}">
     <div class="mpbar"><a class="mback" href="#results" data-mback>${ICO.back}Мачове</a><button class="mshare small" data-mshare>${ICO.share}Сподели</button></div>
-    ${hero}${fullHtml(m)}${eventsHtml(m)}${crew}${bans}${squads}${vids}${sec('Статии', mnWrap(lg, m, true))}
+    ${hero}${watch}${eventsHtml(m)}${crew}${bans}${squads}<section class="msec marts"><h2>Статии</h2>${mnWrap(lg, m, true)}</section>
   </div>`;
 }
 const canMorph = () => !!document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-let MP_FROM_LIST = false, MP_SEEN = '';
+let MP_FROM_LIST = false, MP_SEEN = '', MP_ARTS = false;
 function renderMatchPage(box, force){
   const { lg, id } = FB.match;
   const back = `<div class="mpage"><div class="mpbar"><a class="mback" href="#results" data-mback>${ICO.back}Мачове</a></div>`;
@@ -6215,14 +6262,21 @@ function renderMatchPage(box, force){
   box.dataset.shown = 'match:' + id;
   box.innerHTML = matchPageHtml(m);
   afterMatchNews(box);
+  if (MP_ARTS) { MP_ARTS = false; requestAnimationFrame(() => toArts()); }
 }
 // from a row to its page: the score travels into the centre circle (where the browser can, and motion is welcome)
-function openMatchPage(lg, id, fromEl){
+// down to the match page's articles
+function toArts(smooth){
+  const el = document.querySelector('.mpage .marts');
+  if (el) el.scrollIntoView({ block: 'start', behavior: smooth && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'smooth' : 'auto' });
+  return !!el;
+}
+function openMatchPage(lg, id, fromEl, arts){
   MP_FROM_LIST = VIEW === 'results' && !FB.match;
   FB.listY = MP_FROM_LIST ? window.scrollY : null;
   const h = `match/${encodeURIComponent(lg)}/${encodeURIComponent(id)}`;
   const nav = () => new Promise(res => {
-    window.addEventListener('hashchange', () => { window.scrollTo(0, 0); res(); }, { once: true });
+    window.addEventListener('hashchange', () => { if (!(arts && toArts())) window.scrollTo(0, 0); res(); }, { once: true });
     location.hash = h;
   });
   const sc = fromEl && fromEl.querySelector('.mscore');
@@ -6529,10 +6583,13 @@ function initFootballUI(){
     if (m) evSave(m, f);
   });
   $('#resultsBox').addEventListener('click', e => {
-    const card = e.target.closest('a.mcard[data-mid]');
-    if (card && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-      e.preventDefault(); FB.open.clear(); openMatchPage(FB.league, card.dataset.mid, card); return;
+    const plain = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+    const card = e.target.closest('.mcard[data-mid] a.mcmain'), ca1 = e.target.closest('a[data-mcart]');
+    if ((card || ca1) && plain) {
+      const el = (card || ca1).closest('.mcard');
+      e.preventDefault(); FB.open.clear(); openMatchPage(FB.league, el.dataset.mid, el, !!ca1); return;
     }
+    if (e.target.closest('[data-goart]')) { toArts(true); return; }
     if (e.target.closest('[data-mback]')) { e.preventDefault(); closeMatchPage(); return; }
     if (e.target.closest('[data-mshare]')) { shareMatch(); return; }
     const mn = e.target.closest('button[data-mnews]');
@@ -7228,6 +7285,11 @@ function refreshMatchNews(){
   const d = FB.data[FB.league];
   if (!d || !d.matches) return;
   const byId = new Map(d.matches.map(m => [String(m.id), m]));
+  $('#resultsBox').querySelectorAll('.mcn[data-mcn]').forEach(w => {
+    const m = byId.get(w.dataset.mcn); if (!m) return;
+    const t = document.createElement('div'); t.innerHTML = artsBtn(m, w.hasAttribute('data-page'));
+    if (t.firstElementChild.innerHTML !== w.innerHTML) w.innerHTML = t.firstElementChild.innerHTML;
+  });
   $('#resultsBox').querySelectorAll('.mnwrap[data-mnw]').forEach(w => {
     const m = byId.get(w.dataset.mnw); if (!m) return;
     const html = matchNewsStrip(FB.league, m, w.hasAttribute('data-page'));
