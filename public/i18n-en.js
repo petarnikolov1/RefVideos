@@ -250,6 +250,9 @@ window.BGRW_EN = {
     'Вярно ли е? Ще се добави към събитията на мача.': 'Is it right? It will be added to the match’s events.', 'Вярно ли е? Ще се добави като ваша лична бележка.': 'Is it right? It will be added as your private note.',
     'Вярно ли е?': 'Is it right?', 'Вярно е — добави': 'Right — add it',
     // an article's video into Videos
+    '✎ Име и детайли': '✎ Name and details', 'Име и детайли на клипа': 'The clip’s name and details', 'Заглавие': 'Title', 'Мач': 'Match', 'Дата на мача': 'Match date',
+    'Минути': 'Minutes', 'Описание': 'Description', 'Какво се вижда, решението, правилото': 'What is seen, the decision, the law', 'Български клип': 'Bulgarian clip', 'Световен клип': 'World clip',
+    'Заглавието трябва да е поне 3 знака.': 'The title must be at least 3 characters.',
     '➕ Добави във Видео': '➕ Add to Videos', '✓ Във Видео — отвори': '✓ In Videos — open', 'Добавяме…': 'Adding…', 'Добавено във Видео.': 'Added to Videos.',
     'Добавя видеото в раздел „Видео“ със заглавието и мача на статията': 'Adds the video to Videos with the article’s title and match', 'Видео от статия': 'Video from an article',
     'Отвори това полувреме в записа на мача': 'Open this half in the match’s recording', 'Може вече да е в събитията на мача:': 'It may already be among the match’s events:',

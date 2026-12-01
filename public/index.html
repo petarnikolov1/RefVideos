@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=92992b4f"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=76a3158b"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -2086,7 +2086,7 @@ const vidAddable = e => !e.sandbox && !e.hls && !!e.url;
 function vidAddHtml(e){
   if (!approved() || !SB) return '';
   const have = vidIn(e);
-  if (have) return ` <button class="small link" data-vopen="${esc(have.id)}">✓ Във Видео — отвори</button>`;
+  if (have) return ` <button class="small link" data-vopen="${esc(have.id)}">✓ Във Видео — отвори</button>${canEditVideo(have) ? `<button class="small link" data-vopen="${esc(have.id)}" data-vedit-open>✎ Име и детайли</button>` : ''}`;
   return vidAddable(e) ? ` <button class="small" data-act="addvid" data-vkey="${esc(e.key)}" title="Добавя видеото в раздел „Видео“ със заглавието и мача на статията">➕ Добави във Видео</button>` : '';
 }
 async function addArticleVideo(s, key, btn){
@@ -3516,9 +3516,9 @@ function openVideo(id, ids, fromHash){
   VP_SYNC = [VID_VER, CATV_VER].join('|');
   if (!fromHash && location.hash !== '#video-' + id) { history.pushState({ vp: 1 }, '', '#video-' + id); VP_PUSHED = true; }
   else if (!fromHash) VP_PUSHED = false;
-  CUT_ON = 0; CUT_FORM = null;
-  VPlayer.open({ items, index, details: videoInfo,
-    onChange: x => { CUT_ON = 0; CUT_FORM = null; if (CUT_JOB && CUT_JOB.done && CUT_JOB.vid !== x.id) CUT_JOB = null; if (location.hash !== '#video-' + x.id) history.replaceState(history.state, '', '#video-' + x.id); },
+  CUT_ON = 0; CUT_FORM = null; if (VEDIT !== id) VEDIT = 0;
+  VPlayer.open({ items, index, details: videoInfo, ...(VEDIT === id ? { tab: 'info' } : {}),   // (to change its name: the details open)
+    onChange: x => { CUT_ON = 0; CUT_FORM = null; if (VEDIT !== x.id) VEDIT = 0; if (CUT_JOB && CUT_JOB.done && CUT_JOB.vid !== x.id) CUT_JOB = null; if (location.hash !== '#video-' + x.id) history.replaceState(history.state, '', '#video-' + x.id); },
     onRange: r => { if (!r) cutLeft(); },
     onClose: silent => {
       VP_Q = []; CUT_ON = 0; CUT_FORM = null;
@@ -3537,6 +3537,41 @@ function syncPlayer(){
   VPlayer.refreshDetails();
 }
 const VREGION_BG = { bg: 'Български клипове', world: 'Световни клипове' };
+// a clip's name and details, changed by whoever added it or an admin (in the player's details)
+let VEDIT = 0;
+const canEditVideo = v => !!(v && USER && approved() && (isAdmin() || v.uploaded_by === USER.id));
+function videoEditHtml(v){
+  const bg = vRegion(v) !== 'world';
+  return `<form class="form veform" data-vid="${esc(v.id)}">
+    <div class="cuthd"><b>Име и детайли на клипа</b></div>
+    <label>Заглавие<input type="text" name="title" maxlength="200" required value="${esc(v.title || '')}"></label>
+    <div class="two"><label>Мач<input type="text" name="match" maxlength="200" placeholder="Левски – Дунав" value="${esc(v.match || '')}"></label>
+      <label>Дата на мача<input type="date" name="match_date" value="${esc((v.match_date || '').slice(0, 10))}"></label></div>
+    <label>Минути<input type="text" name="minutes" maxlength="100" placeholder="23, 67, 90+2" value="${esc(v.minutes || '')}"></label>
+    <label>Описание<textarea name="description" maxlength="4000" rows="3" placeholder="Какво се вижда, решението, правилото">${esc(v.description || '')}</textarea></label>
+    <div class="two"><label>Раздел<select name="region"><option value="bg"${bg ? ' selected' : ''}>Български клип</option><option value="world"${bg ? '' : ' selected'}>Световен клип</option></select></label>
+      <label>Дивизия (български клипове)<select name="division"><option value="">—</option>${Object.entries(DIVS).filter(([k]) => k !== 'unk' && k !== 'eur').map(([k, l]) => `<option value="${k}"${v.division === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+    <div class="bar"><button class="small primary" type="submit">Запази</button><button class="small" type="button" data-vecancel>Отказ</button></div>
+    <div class="msg" role="status"></div></form>`;
+}
+async function saveVideoDetails(form){
+  const f = new FormData(form), id = Number(form.dataset.vid), msg = form.querySelector('.msg'), btn = form.querySelector('button[type=submit]');
+  const say = (t, cls) => { msg.textContent = I18N.tr(t); msg.className = 'msg ' + (cls || ''); };
+  const str = (n, max) => String(f.get(n) || '').trim().replace(/\s+/g, ' ').slice(0, max) || null;
+  const title = String(f.get('title') || '').trim().replace(/\s+/g, ' ');
+  if (title.length < 3) return say('Заглавието трябва да е поне 3 знака.', 'err');
+  const region = f.get('region') === 'world' ? 'world' : 'bg';
+  const patch = { title: title.slice(0, 200), match: str('match', 200), match_date: f.get('match_date') || null, minutes: str('minutes', 100),
+    description: String(f.get('description') || '').trim().slice(0, 4000) || null, region, division: region === 'bg' ? (f.get('division') || null) : null };
+  btn.disabled = true; say('Записване…');
+  const { error } = await SB.from('videos').update(patch).eq('id', id);
+  btn.disabled = false;
+  if (error) return say('Не можа да се запише: ' + error.message, 'err');
+  VEDIT = 0;
+  await loadVideos();
+  VPlayer.refreshDetails();
+  toast(I18N.tr('Записано.'));
+}
 const VREVIEW_BG = { approved: 'Одобрено от Съдийската комисия', unchecked: 'Не е проверено от Съдийската комисия' };
 // everything about a clip except the picture: in the player's "Детайли"
 function videoInfo(x, box){
@@ -3544,7 +3579,7 @@ function videoInfo(x, box){
   if (!v) { box.innerHTML = ''; return; }
   const cf = CUT_FORM && CUT_FORM.vid === v.id ? [CUT_FORM.id, CUT_FORM.parent, CUT_FORM.msg, CUT_FORM.trim ? 't' : ''].join(':') : '';
   const key = [v.id, VID_VER, CATV_VER, [...vCats(v)].join(','), (COMMENTS[v.id] || []).length, (NOTES[v.id] || []).length, NOTE_EDIT, isAdmin(), USER && USER.id,
-    CUT_VER, CUT_ON, cf, VPlayer.canCut(), CUT_JOB ? [CUT_JOB.id, CUT_JOB.done, CUT_JOB.cls].join(':') : ''].join('|');
+    CUT_VER, CUT_ON, cf, VPlayer.canCut(), CUT_JOB ? [CUT_JOB.id, CUT_JOB.done, CUT_JOB.cls].join(':') : '', VEDIT].join('|');
   if (box.dataset.key === key && box.firstChild) return;
   box.dataset.key = key;
   const open = !!box.querySelector('details.vadmin[open]');
@@ -3593,7 +3628,9 @@ function videoInfoHtml(v, adminOpen){
       <button class="small" data-vcopy="${esc(v.id)}">🔗 Копирай линк към клипа</button>
       ${v.article_url ? `<a class="btn small" href="${esc(safeUrl(v.article_url))}" target="_blank" rel="noopener noreferrer">Свързана статия</a>` : ''}
       ${src ? `<a class="btn small" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${driveId(src) ? 'Отвори в Google Drive' : 'Отвори източника'}</a>` : ''}
+      ${canEditVideo(v) && VEDIT !== v.id ? `<button class="small" data-vedit="${esc(v.id)}">✎ Име и детайли</button>` : ''}
       ${canDelete ? `<button class="small" data-del="${esc(v.id)}">Изтрий клипа</button>` : ''}</div>
+    ${canEditVideo(v) && VEDIT === v.id ? videoEditHtml(v) : ''}
     ${admin}
     ${cutsHtml(v)}
     <div class="comments">
@@ -3611,6 +3648,9 @@ function bindPlayerActions(){
   root.addEventListener('click', e => {
     const d = e.target.closest('[data-del]'); if (d) { deleteVideo(d.dataset.del); return; }
     const cd = e.target.closest('[data-cdel]'); if (cd) { deleteComment(cd.dataset.cdel); return; }
+    const ve = e.target.closest('[data-vedit]');
+    if (ve) { VEDIT = Number(ve.dataset.vedit); VPlayer.refreshDetails(); setTimeout(() => { const t = root.querySelector('.veform [name=title]'); if (t) { t.focus(); t.select(); } }, 0); return; }
+    if (e.target.closest('[data-vecancel]')) { VEDIT = 0; VPlayer.refreshDetails(); return; }
     if (cutClick(e)) return;
     const vt = e.target.closest('[data-vtab]'); if (vt) { setVtab(vt.dataset.vtab, vt.closest('.comments')); return; }
     const ne = e.target.closest('[data-nedit]');
@@ -3640,6 +3680,7 @@ function bindPlayerActions(){
     if (f.classList.contains('nform')) { e.preventDefault(); saveNote(f); }
     else if (f.classList.contains('cform')) { e.preventDefault(); postComment(f); }
     else if (f.classList.contains('vaform')) { e.preventDefault(); saveVideoAdmin(f); }
+    else if (f.classList.contains('veform')) { e.preventDefault(); saveVideoDetails(f); }
   });
 }
 /* --- admin: move / copy several videos at once --- */
@@ -8118,7 +8159,7 @@ function bindStoryEvents(container, redraw){
     const am = e.target.closest('[data-artmin]');
     if (am) { const card = am.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, am.dataset.artmin); return; }
     const vo = e.target.closest('[data-vopen]');
-    if (vo) { const n = Number(vo.dataset.vopen); openVideo(n, [n]); return; }
+    if (vo) { const n = Number(vo.dataset.vopen); if ('veditOpen' in vo.dataset) VEDIT = n; openVideo(n, [n]); return; }
     const ah = e.target.closest('[data-arthalf]');
     if (ah) { const card = ah.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, null, Number(ah.dataset.arthalf)); return; }
     const mg = e.target.closest('[data-mgmore]');
