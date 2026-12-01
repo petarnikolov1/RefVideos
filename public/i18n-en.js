@@ -69,6 +69,14 @@ window.BGRW_EN = {
     'Този браузър не може да запази звука на откъса. Да продължа ли без звук?': "This browser can't keep the cut's sound. Go on without sound?",
     'Спряно: звукът не можа да се запази.': 'Stopped: the sound could not be kept.',
     'Записваме…': 'Saving…', 'Готово: видеото вече е само откъсът.': 'Done: the video is now just the cut.',
+    // the video cut in place
+    '⇤ Изрежи видеото': '⇤ Cut the video', 'Остава само избраното; останалото се изтрива': 'Only what you choose stays; the rest is deleted',
+    'Изрязване на видеото': 'Cutting the video', 'Остава от': 'Keep from', 'до': 'to',
+    'Изберете откъде докъде да остане видеото. Останалото се изтрива завинаги за всички; откъсите в избраното остават.': 'Choose where the video should start and end. The rest is deleted for good, for everyone; the cuts within what you keep stay.',
+    'Изберете какво да остане: сега е избрано цялото видео.': 'Choose what should stay: the whole video is chosen now.',
+    'Да изрежа ли видеото? Остава само избраното; останалото се изтрива завинаги. Откъсите в избраното остават; тези извън него се изтриват.': 'Cut the video? Only what you chose stays; the rest is deleted for good. The cuts within it stay; those outside it are deleted.',
+    'Самото видео се изрязва в Chrome, Edge или Safari.': 'The video itself can be cut in Chrome, Edge or Safari.',
+    'Самото видео се изрязва, когато е качено тук или е от Google Drive; това може да се гледа на части с откъси.': 'The video itself can be cut when it was uploaded here or is from Google Drive; this one can be watched in parts with cuts.',
     'Готово: новият клип е в списъка.': 'Done: the new clip is in the list.', '▶ Отвори новия клип': '▶ Open the new clip', 'Скрий': 'Hide',
     'Този браузър не може да реже видео. Използвайте Chrome, Edge или Safari.': "This browser can't cut video. Use Chrome, Edge or Safari.",
     'Във файл се режат само качени видеа и видеа от Google Drive.': 'Only uploaded videos and Google Drive videos can be cut into a file.',
@@ -377,7 +385,7 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
   },
   rx: [
-    ['Режем откъса… (\\d+)%', 'Cutting the stretch… $1%'], ['Не стана: (.+)', 'Did not work: $1'],
+    ['Режем откъса… (\\d+)%', 'Cutting the stretch… $1%'], ['Режем видеото… (\\d+)%', 'Cutting the video… $1%'], ['Готово: видеото е изрязано \\((.+)\\)\\.', 'Done: the video is cut ($1).'], ['Не стана: (.+)', 'Did not work: $1'],
     ['Програмата за видео не се зареди: (.+)', 'The video program did not load: $1'],
     ['Браузърът не може да прочете това видео \\((.+)\\)\\.', "The browser can't read this video ($1)."],
     ['Откъсът е твърде дълъг, за да се побере в (\\d+) MB\\. Направете го по-кратък\\.', 'The cut is too long to fit in $1 MB. Make it shorter.'],

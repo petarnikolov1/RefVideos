@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=f2e41bbd"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=d4d34186"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -974,6 +974,7 @@
   .evrep-side,.evrep-dup{grid-column:3;font-size:12px;color:var(--muted)} .evrep-dup{font-style:italic}
   .evrep-unread{font-size:13px} .evrep-unread ul{margin:6px 0;padding-left:18px;color:var(--muted)}
   .evrep-said{margin:0 0 10px}
+  .cutnewbar{display:flex;flex-wrap:wrap;gap:8px}
   .evrep-paste{display:grid;gap:4px;font-size:12.5px;color:var(--muted)} .evrep-paste textarea{width:100%;font:inherit;font-size:14px;color:var(--text);min-height:5.5em;resize:vertical}
   /* a member's own notes (private), and those shared with them */
   .evtag{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);border:1px dashed currentColor;border-radius:999px;padding:0 7px;line-height:18px}
@@ -2303,7 +2304,7 @@ async function deleteNote(id){
 // works wherever the player controls the time (an uploaded file, Google Drive through the site, YouTube).
 let CUTS = {}, CUT_VER = 0;     // video id -> its cuts, by start
 let CUT_ON = 0;                 // the cut playing, 0 = the whole video
-let CUT_FORM = null;            // the cut being made or changed: { vid, id (0 = new), parent, a, b, title, note, msg }
+let CUT_FORM = null;            // the cut being made or changed: { vid, id (0 = new), parent, a, b, title, note, msg }, or the video being cut in place (trim)
 let PENDING_CUT = 0;            // #video-12-c5: the cut to play once its video is open
 const canCut = v => !!(v && USER && approved() && (isAdmin() || v.uploaded_by === USER.id));
 async function loadCuts(){
@@ -2360,6 +2361,14 @@ function startCut(vid, parent, edit){
   setTimeout(() => { const el = VPlayer.root.querySelector('.cutform'); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
 }
 function stopCut(){ CUT_FORM = null; cutMarks(); VPlayer.refreshDetails(); }
+// cutting the video itself, in place: from where to where it stays (the whole video to begin with), the rest is gone
+function startTrim(vid){
+  if (CUT_ON) wholeVideo();
+  const d = VPlayer.duration(vid);
+  CUT_FORM = { vid, id: 0, parent: 0, a: 0, b: d || NaN, title: '', note: '', msg: '', trim: true };
+  cutMarks(); VPlayer.refreshDetails();
+  setTimeout(() => { const el = VPlayer.root.querySelector('.cutform'); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
+}
 const cutMarks = () => VPlayer.marks(CUT_FORM ? { a: CUT_FORM.a, b: CUT_FORM.b } : null);
 // what is wrong with the cut being made, in words, or ''
 function cutProblem(f){
@@ -2371,6 +2380,7 @@ function cutProblem(f){
   const d = VPlayer.duration(f.vid);
   if (d && f.b > d + 1) return 'Краят е след края на видеото.';
   if (f.id && cutKids(f.vid, f.id).some(k => k.start_s < f.a - 0.001 || k.end_s > f.b + 0.001)) return 'Откъсите вътре в този трябва да остават в него.';
+  if (f.trim) return d && f.a < 0.2 && f.b > d - 0.2 ? 'Изберете какво да остане: сега е избрано цялото видео.' : '';
   if (!f.title.trim()) return 'Дайте име на откъса.';
   return '';
 }
@@ -2509,16 +2519,50 @@ async function cutFile(id, kind){
   }
   VPlayer.refreshDetails();
 }
+async function trimVideo(form){
+  const f = CUT_FORM, v = f && VIDEOS.find(x => x.id === f.vid), msg = form && form.querySelector('.msg');
+  if (!f || !v || !canCutFile(v) || (CUT_JOB && !CUT_JOB.done)) return;
+  cutInput(form);
+  const bad = cutProblem(f);
+  if (bad) { if (msg) { msg.textContent = I18N.tr(bad); msg.className = 'msg err'; } return; }
+  if (!confirmT('Да изрежа ли видеото?\n\nОстава само избраното; останалото се изтрива завинаги. Откъсите в избраното остават; тези извън него се изтриват.')) return;
+  const a = Math.round(f.a * 100) / 100, b = Math.round(f.b * 100) / 100;
+  CUT_FORM = null; cutMarks(); CUT_ON = 0; VPlayer.range(null);
+  CUT_JOB = { id: 0, vid: v.id, kind: 'trim', text: 'Режем видеото… 0%', cls: '', done: false };
+  VPlayer.refreshDetails();
+  let path = null, tmp = null;
+  try {
+    const blob = await cutToFile(v, a, b, p => jobSay(`Режем видеото… ${Math.round(p * 100)}%`));
+    path = `${USER.id}/${Date.now()}-trim-${v.id}.mp4`;
+    await putFile(path, blob, p => jobSay(`Качване… ${Math.round(p * 100)}%`));
+    jobSay('Записваме…');
+    const { data: c, error: e1 } = await SB.from('video_cuts').insert({ video_id: v.id, title: 'Изрязване', start_s: a, end_s: b }).select('id').single();
+    if (e1) throw e1;
+    tmp = c.id;
+    const { data: old, error } = await SB.rpc('video_apply_cut', { p_cut: tmp, p_path: path });
+    if (error) throw error;
+    tmp = null; path = null;                           // (the stretch's cut went with the change; the file is the video's)
+    if (old) { const { error: e2 } = await SB.storage.from('videos').remove([old]); if (e2) log('The old file was not removed: ' + e2.message); }
+    CUT_JOB = { ...CUT_JOB, done: true, cls: 'ok', text: `Готово: видеото е изрязано (${fmtLen(b - a)}).` };
+    await loadVideos();
+  } catch (e) {
+    if (tmp) { try { await SB.from('video_cuts').delete().eq('id', tmp); } catch (er) {} }
+    if (path) { try { await SB.storage.from('videos').remove([path]); } catch (er) {} }
+    CUT_JOB = { ...CUT_JOB, done: true, cls: 'err', text: 'Не стана: ' + I18N.tr(String(e.message || e)) };
+  }
+  VPlayer.refreshDetails();
+}
 const jobHtml = () => `<div class="cutjob ${esc(CUT_JOB.cls || '')}" role="status">${esc(CUT_JOB.text)}</div>` +
   (CUT_JOB.done ? `<div class="cutjobbar">${CUT_JOB.newId ? `<button class="small" data-cutopen="${esc(CUT_JOB.newId)}">▶ Отвори новия клип</button>` : ''}<button class="small link" data-cutjobx>Скрий</button></div>` : '');
 // the buttons of the cuts section (inside the player); true when the click was one of them
 function cutClick(e){
-  const k = e.target.closest('[data-cutplay],[data-cutall],[data-cutnew],[data-cutin],[data-cutedit],[data-cutdel],[data-cutcopy],[data-cutnow],[data-cuttry],[data-cutcancel],[data-cutsave],[data-cutreplace],[data-cutopen],[data-cutjobx]');
+  const k = e.target.closest('[data-cutplay],[data-cutall],[data-cutnew],[data-cuttrim],[data-cutin],[data-cutedit],[data-cutdel],[data-cutcopy],[data-cutnow],[data-cuttry],[data-cutcancel],[data-cutsave],[data-cutreplace],[data-cutopen],[data-cutjobx]');
   if (!k) return false;
   const ds = k.dataset, form = k.closest('.cutform');
   if (ds.cutplay) playCut(ds.cutplay);
   else if ('cutall' in ds) wholeVideo();
   else if (ds.cutnew) startCut(Number(ds.cutnew), 0);
+  else if (ds.cuttrim) startTrim(Number(ds.cuttrim));
   else if (ds.cutin) { const c = cutOf(ds.cutin); if (c) startCut(c.video_id, c.id); }
   else if (ds.cutedit) { const c = cutOf(ds.cutedit); if (c) startCut(c.video_id, 0, c.id); }
   else if (ds.cutdel) deleteCut(ds.cutdel);
@@ -2571,11 +2615,25 @@ function cutsHtml(v){
     ${CUT_JOB && CUT_JOB.vid === v.id && !cutOf(CUT_JOB.id) ? jobHtml() : ''}
     ${list.length ? `<ul class="cuts">${cutKids(v.id, 0).map(row).join('')}</ul>`
       : '<p class="vhint">Още няма откъси. Пуснете видеото, отбележете начало и край и дайте име, например „Дузпа 67′“. Всеки откъс може да има свои откъси вътре.</p>'}
-    ${can && play ? (f && !f.id && !f.parent ? cutFormHtml(v, f) : f ? '' : `<button class="small primary cutnew" data-cutnew="${esc(v.id)}">✂ Нов откъс</button>`) : ''}
+    ${can && play ? (f && !f.id && !f.parent ? cutFormHtml(v, f) : f ? '' : `<div class="bar cutnewbar"><button class="small primary cutnew" data-cutnew="${esc(v.id)}">✂ Нов откъс</button>${file
+      ? `<button class="small cutnew" data-cuttrim="${esc(v.id)}"${busy ? ' disabled' : ''} title="Остава само избраното; останалото се изтрива">⇤ Изрежи видеото</button>` : ''}</div>`) : ''}
+    ${can && !file ? `<p class="vhint">${cutSrc(v) ? 'Самото видео се изрязва в Chrome, Edge или Safari.' : 'Самото видео се изрязва, когато е качено тук или е от Google Drive; това може да се гледа на части с откъси.'}</p>` : ''}
   </section>`;
 }
 function cutFormHtml(v, f){
   const p = cutOf(f.parent), ok = isFinite(f.a) && isFinite(f.b) && f.b > f.a;
+  if (f.trim) return `<form class="cutform trim" id="cutf-${esc(v.id)}-trim" data-vid="${esc(v.id)}" novalidate>
+    <div class="cuthd"><b>Изрязване на видеото</b></div>
+    <p class="vhint">Изберете откъде докъде да остане видеото. Останалото се изтрива завинаги за всички; откъсите в избраното остават.</p>
+    <div class="cutt">
+      <label>Остава от<span class="cutf"><input name="cut_a" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0:00.0" value="${esc(fmtT(f.a))}"><button type="button" class="small" data-cutnow="a" title="Моментът, в който е видеото сега">⌖ Сега</button></span></label>
+      <label>до<span class="cutf"><input name="cut_b" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0:00.0" value="${esc(fmtT(f.b))}"><button type="button" class="small" data-cutnow="b" title="Моментът, в който е видеото сега">⌖ Сега</button></span></label>
+      <span class="cutlen" aria-live="polite">${ok ? esc(fmtLen(f.b - f.a)) : ''}</span>
+    </div>
+    <div class="bar"><button class="small primary" type="submit">⇤ Изрежи видеото</button><button class="small" type="button" data-cuttry>▶ Пробвай</button><button class="small" type="button" data-cutcancel>Отказ</button></div>
+    <div class="msg"></div>
+    <p class="vhint">Пуснете или спрете видеото на мястото и натиснете „⌖ Сега“. Времето може и да се напише: 1:05.4.</p>
+  </form>`;
   return `<form class="cutform" id="cutf-${esc(v.id)}-${esc(f.id)}-${esc(f.parent)}" data-vid="${esc(v.id)}" novalidate>
     <div class="cuthd"><b>${f.id ? 'Редактиране на откъса' : 'Нов откъс'}</b>${p ? `<span class="muted"> · вътре в </span><span class="cutpn" data-noi18n>${esc(p.title)}</span> <span class="muted" data-noi18n>${esc(fmtT(p.start_s))}–${esc(fmtT(p.end_s))}</span>` : ''}</div>
     <div class="cutt">
@@ -3440,7 +3498,7 @@ const VREVIEW_BG = { approved: 'Одобрено от Съдийската ко�
 function videoInfo(x, box){
   const v = VIDEOS.find(y => y.id === x.id);
   if (!v) { box.innerHTML = ''; return; }
-  const cf = CUT_FORM && CUT_FORM.vid === v.id ? [CUT_FORM.id, CUT_FORM.parent, CUT_FORM.msg].join(':') : '';
+  const cf = CUT_FORM && CUT_FORM.vid === v.id ? [CUT_FORM.id, CUT_FORM.parent, CUT_FORM.msg, CUT_FORM.trim ? 't' : ''].join(':') : '';
   const key = [v.id, VID_VER, CATV_VER, [...vCats(v)].join(','), (COMMENTS[v.id] || []).length, (NOTES[v.id] || []).length, NOTE_EDIT, isAdmin(), USER && USER.id,
     CUT_VER, CUT_ON, cf, VPlayer.canCut(), CUT_JOB ? [CUT_JOB.id, CUT_JOB.done, CUT_JOB.cls].join(':') : ''].join('|');
   if (box.dataset.key === key && box.firstChild) return;
@@ -3534,7 +3592,7 @@ function bindPlayerActions(){
   root.addEventListener('input', e => { const f = e.target.closest('.cutform'); if (f) cutInput(f); });
   root.addEventListener('submit', e => {
     const f = e.target;
-    if (f.classList.contains('cutform')) { e.preventDefault(); saveCut(f); return; }
+    if (f.classList.contains('cutform')) { e.preventDefault(); if (CUT_FORM && CUT_FORM.trim) trimVideo(f); else saveCut(f); return; }
     if (f.classList.contains('nform')) { e.preventDefault(); saveNote(f); }
     else if (f.classList.contains('cform')) { e.preventDefault(); postComment(f); }
     else if (f.classList.contains('vaform')) { e.preventDefault(); saveVideoAdmin(f); }
