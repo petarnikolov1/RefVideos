@@ -4,6 +4,10 @@
 //
 // POST { kind: 'approval', id }   a new profile: waits 6 seconds (a member signing in with ebfu.net is approved right after
 //                                 their account is made, and is not news), then sends if they still wait
+// POST { kind: 'marks', rec }     a member moved (or deleted) where a half starts or ends in a recording that many events
+//                                 follow (recording_mark_log rows with alert, marks-history-setup.sql): waits 30 seconds, so
+//                                 a few changes one after another are one email, then emails the admins what moved, who
+//                                 moved it, and where to put it back
 // POST { kind: 'test' }           sends a test message on every channel that is set up
 //
 // Channels (each used when its keys are set — in the vault, read through public.notify_secrets() which only the service
@@ -50,6 +54,43 @@ async function send(subject: string, text: string, to: string[]) {
   return sent;
 }
 
+// ── a member moved a half's mark that many events follow
+const HALF: Record<string, string> = { k1: 'началото на 1-во полувреме', e1: 'края на 1-во полувреме', k2: 'началото на 2-ро полувреме', e2: 'края на 2-ро полувреме' };
+const LEAGUE: Record<string, string> = { efbet: 'Първа лига', mrbit: 'Втора лига', sw3: 'Трета лига Югозапад', nw3: 'Трета лига Северозапад', ne3: 'Трета лига Североизток',
+  se3: 'Трета лига Югоизток', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
+const hms = (s: number) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+async function marksMoved(rec: string, to: string[], channels: Record<string, boolean>) {
+  await sleep(30000);   // (a few marks moved one after another: one email)
+  // the changes not told yet, taken at once: a second call for the same burst finds none
+  const { data: rows, error } = await db.from('recording_mark_log').update({ emailed_at: new Date().toISOString() })
+    .eq('rec', rec).eq('alert', true).is('emailed_at', null).select('*');
+  if (error) return { ok: false, error: error.message };
+  if (!rows || !rows.length) return { ok: true, skipped: 'already told' };
+  rows.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const mid = rows[0].match_id;
+  const [{ data: m }, { data: who }] = await Promise.all([
+    db.from('football_matches').select('id,league,round,home_name,away_name').eq('id', mid).maybeSingle(),
+    db.from('profiles').select('id,display_name,email').in('id', [...new Set(rows.map(r => r.set_by).filter(Boolean))])]);
+  const name = (id: string) => { const p = (who || []).find(x => x.id === id); return p ? (p.display_name || '').trim() || (p.email || '').split('@')[0] : 'член'; };
+  const team = (s: string) => String(s || '').replace(/\s*\(.*\)\s*$/, '');
+  const game = m ? `${team(m.home_name)} – ${team(m.away_name)}` : mid;
+  const where = m ? ` (${LEAGUE[m.league] || m.league}${m.round ? `, ${m.round} кръг` : ''})` : '';
+  const by = [...new Set(rows.map(r => name(r.set_by)))].join(', ');
+  const lines = rows.map(r => {
+    const d = r.new != null && r.old != null ? r.new - r.old : null;
+    const what = r.new == null ? `изтри ${HALF[r.half]} (беше ${hms(r.old)})`
+      : `премести ${HALF[r.half]} от ${hms(r.old)} на ${hms(r.new)} (${hms(Math.abs(d!))} ${d! > 0 ? 'по-късно' : 'по-рано'})`;
+    return `• ${name(r.set_by)} ${what} — следват го ${r.moved} събития`;
+  });
+  const link = m ? `${SITE}/#match/${m.league}/${encodeURIComponent(m.id)}` : `${SITE}/#matches`;
+  const subject = `eRefBG: ${by} премести отбелязване в записа на ${game}`;
+  const text = `В записа на ${game}${where}:\n${lines.join('\n')}\n\nМинутите на тези събития вече водят до новите моменти в записа.` +
+    `\nАко е грешка, върнете предишното от „История на отбелязването“ под събитията: ${link}`;
+  const sent = await send(subject, text, to);
+  return { ok: true, channels, to: to.length, rows: rows.length, sent };
+}
+
 Deno.serve(async (req) => {
   const k = req.headers.get('x-sync-key') ?? '';
   const { data: okKey } = await db.rpc('football_sync_key_ok', { k });
@@ -66,7 +107,8 @@ Deno.serve(async (req) => {
     return Response.json({ ok: true, channels, to: to.length, sent });
   }
 
-  if (body.kind !== 'approval' || !body.id) return Response.json({ ok: false, error: 'kind: approval with an id, or test' }, { status: 400 });
+  if (body.kind === 'marks' && body.rec) return Response.json(await marksMoved(String(body.rec), to, channels));
+  if (body.kind !== 'approval' || !body.id) return Response.json({ ok: false, error: 'kind: approval with an id, marks with a rec, or test' }, { status: 400 });
   await sleep(6000);   // (signing in with ebfu.net approves the new account right after it is made)
   const { data: p } = await db.from('profiles').select('id,email,display_name,approved,role,created_at').eq('id', body.id).maybeSingle();
   if (!p) return Response.json({ ok: true, skipped: 'no such profile' });

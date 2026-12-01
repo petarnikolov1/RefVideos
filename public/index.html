@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=23fea0f3"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=8dada48d"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -933,6 +933,11 @@
   .evedit.evdelb:hover,.evedit.evdelb:focus-visible{color:var(--err)}
   .evs .evdel-ask{display:grid;gap:8px;padding:10px 12px;margin:4px 0 6px;border:1px solid var(--err);border-radius:10px;background:var(--card)}
   .evs .evdel-ask p{margin:0;font-size:13.5px} .vinfo .evs .evdel-ask{background:transparent}
+  .mkhist{margin-top:12px;font-size:13.5px} .mkhist summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
+  .mkhist p{margin:6px 0} .mkhist ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
+  .mkhist li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:7px 10px;border-bottom:1px solid var(--line)} .mkhist li:last-child{border-bottom:0}
+  .mkhist li.now{background:color-mix(in srgb,var(--accent) 7%,transparent)} .mkhist li .small{margin-left:auto}
+  .vmk-warn{display:flex;flex-direction:column;gap:2px;margin:6px 0;font-weight:600} .vmk-warn span:first-child{color:var(--err)}
   .evx.gone{color:var(--muted)} .evx.gone s{text-decoration-thickness:1px}
   .evs .evf{padding:10px 0;border-bottom:1px solid var(--line)}
   .evform{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-weight:400}
@@ -5270,6 +5275,8 @@ const EV_PRIV_K = new Set(['dispute', 'warn']);   // kinds that are private unle
 let MEMBER_NAMES = {};    // members' names by id: whose notes were shared with me, whom I shared with
 let SHARE = null;  // the share panel: { mid, where, q, res: [{ id, display_name }], sel: Map(id → name), busy, msg }
 const EVENTS = {}, MARKS = {}, MARKS_ASKED = new Set();   // match id → { row, user, at } | 'loading' | { err }; match id → { rec → { k1, k2 } }
+const MARKLOG = {};   // match id → the history of its recordings' marks, newest first: [{ id, rec, half, old, new, set_by, at, moved }]
+let MARK_HIST = null; // { mid, where }: the history open
 let REASONS = null;   // the admins' wording of the reasons: the statistics' text → theirs
 const recKey = (m, v, i) => `${m.league}|${m.id}|${(v && v.by) || i}`;
 const canAddEv = m => isAdmin() || (approved() && USER_LG.has(m.league));   // a public event (the Third League's)
@@ -5306,9 +5313,12 @@ async function memberNames(ids){
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
-    const { data, error } = await SB.from('recording_marks').select('rec,k1,k2,e1,e2,set_by').eq('match_id', id);
+    const [{ data, error }, lg] = await Promise.all([SB.from('recording_marks').select('rec,k1,k2,e1,e2,set_by').eq('match_id', id),
+      SB.from('recording_mark_log').select('id,rec,half,old,new,set_by,at,moved').eq('match_id', id).order('at', { ascending: false }).limit(80)]);
     if (error) throw error;
     MARKS[id] = Object.fromEntries((data || []).map(r => [r.rec, r]));
+    MARKLOG[id] = (lg && !lg.error ? lg.data || [] : []).sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.id - a.id);
+    await memberNames(MARKLOG[id].map(r => r.set_by));
   } catch (e) { MARKS[id] = MARKS[id] || {}; }
 }
 // "45+6" → { h: 1, m: 45, x: 6 }; "почивка" → the break
@@ -5370,9 +5380,11 @@ function mergedEvents(m){
   }
   const mk = MARKS[String(m.id)] || {};
   for (const u of user) if (!u.base_sig) {
-    const e = { ...pickEv(u), uid: u.id, own: !!(USER && u.created_by === USER.id), rec: u.rec, t: u.t, priv: !!u.private, by: u.created_by };
-    const at = e.m == null && u.t != null && u.rec ? minuteAt(u.t, mk[u.rec], stop) : null;   // the minute, from where the halves start
-    if (at) Object.assign(e, parseMin(at), { guess: true });
+    const e = { ...pickEv(u), uid: u.id, own: !!(USER && u.created_by === USER.id), rec: u.rec, t: u.t, priv: !!u.private, by: u.created_by, auto: !!u.min_auto };
+    // the minute, from where the halves start: for a moment marked in the player (not a minute typed by hand), as the marks
+    // are now, so moving a mark moves its minute too; ≈ where the half's start is worked out, not marked
+    const at = (e.m == null || u.min_auto) && u.t != null && u.rec ? minuteAt(u.t, mk[u.rec], stop) : null;
+    if (at) { const k = halves(mk[u.rec], stop); Object.assign(e, parseMin(at), { guess: e.m == null || !!(k && (u.t >= k.k2 ? k.est.k2 : k.est.k1)) }); }
     out.push(e);
   }
   const key = e => [H_ORDER[e.h] ?? 5, e.m ?? 999, e.x || 0, e.t ?? 0];
@@ -5452,10 +5464,15 @@ function evListHtml(m, where, row, rec){
   const ask = player && rec && MARK_ASK && MARK_ASK.mid === String(m.id) && MARK_ASK.rec === rec.key ? MARK_ASK : null;
   const halfRow = key => {
     const label = HALF_ROWS.find(x => x[0] === key)[1];
-    if (ask && ask.half === key) return `<li class="evf"><div class="vmk-ask" role="alertdialog" aria-label="${esc(label)}">
-      <p><b>${HALF_NAME[key]}</b> ${key[0] === 'k' ? 'вече е отбелязано' : 'вече е отбелязан'} на <button class="evt" data-mkgo="${halfGo(key, ask.was)}">${hms(ask.was)}</button>.</p>
-      <p>Да го сменим ли на <b>${hms(ask.t)}</b>? Новото важи за всички.</p>
-      <div class="evf-b"><button class="small primary" data-mkyes>Смени</button><button class="small" data-mkno>Остави както е</button></div></div></li>`;
+    if (ask && ask.half === key) {
+      const d = ask.was != null ? ask.t - ask.was : 0;
+      return `<li class="evf"><div class="vmk-ask${ask.warn && ask.warn.length ? ' warn' : ''}" role="alertdialog" aria-label="${esc(label)}">
+      ${ask.was != null ? `<p><b>${HALF_NAME[key]}</b> ${key[0] === 'k' ? 'вече е отбелязано' : 'вече е отбелязан'} на <button class="evt" data-mkgo="${halfGo(key, ask.was)}">${hms(ask.was)}</button>.</p>
+      <p>Да го сменим ли на <b>${hms(ask.t)}</b> <span>(${d > 0 ? `${hms(Math.abs(d))} по-късно` : `${hms(Math.abs(d))} по-рано`})</span>? Новото важи за всички.</p>` : `<p><b>${HALF_NAME[key]}</b>: <b>${hms(ask.t)}</b>?</p>`}
+      ${ask.warn && ask.warn.length ? `<div class="vmk-warn"><span>Изглежда грешно:</span>${ask.warn.map(w => `<span>${esc(w)}</span>`).join('')}</div>` : ''}
+      ${ask.moved ? `<p>${ask.moved === 1 ? 'Това премества 1 събитие.' : `Това премества ${ask.moved} събития.`} Промяната остава в историята и може да се върне.</p>` : ''}
+      <div class="evf-b"><button class="small primary" data-mkyes>${ask.was != null ? 'Смени' : 'Отбележи въпреки това'}</button><button class="small" data-mkno>${ask.was != null ? 'Остави както е' : 'Откажи'}</button></div></div></li>`;
+    }
     const t = k ? k[key] : null, est = k && k.est[key];
     const min = key === 'k1' ? "1'" : key === 'e1' ? (stop[0] ? `45+${esc(stop[0])}'` : "45'") : key === 'k2' ? "46'" : (stop[1] ? `90+${esc(stop[1])}'` : "90'");
     const go = t != null ? `<button class="evt" data-evt="${halfGo(key, t)}" data-evr="${rec.i}"${est ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${min}${est ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
@@ -5815,7 +5832,8 @@ function eventsHtml(m){
   const src = stats && row ? `<p class="msrc">Източник: <a href="${esc(row.source || 'https://bulgarian-football.com')}" target="_blank" rel="noopener">bulgarian-football.com</a>${list.some(e => e.fixed || (e.uid && !e.priv)) ? ' · с поправки на сайта' : ''}</p>`
     : list.some(e => e.uid && !e.priv) ? '<p class="msrc">Отбелязани от членовете на сайта.</p>' : '';
   const none = !list.length && !formOpen ? `<p class="mempty">${empty}</p>` : '';
-  return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${none}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${privHtml(m, 'page')}${shareHtml(m, 'page')}`);
+  const hist = rec && rec.i >= 0 ? markHistHtml(m, 'page', recKey(m, rec.got.v[rec.i], rec.i)) : '';
+  return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${none}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${hist}${privHtml(m, 'page')}${shareHtml(m, 'page')}`);
 }
 function eventsPaint(){
   if (window.VPlayer && VPlayer.isOpen() && EBFU_PLAYING) VPlayer.refreshDetails();
@@ -5874,6 +5892,10 @@ function evClick(e, m, where, ctx){
     EV_FORM = { mid: id, key: 'new', where, rec: ctx.rec, t: t != null ? Math.round(t * 10) / 10 : null, k: q.dataset.evq, min: minuteAt(t, mk, st && st.row && st.row.stop) };
     eventsPaint(); return true;
   }
+  const sm = b('.mkhist > summary');
+  if (sm) { MARK_HIST = sm.parentElement.open ? null : { mid: id, where }; return true; }   // (the details open or close by themselves)
+  const mb = b('[data-mkback]');
+  if (mb) { mb.disabled = true; markBack(m, mb.dataset.mkback); return true; }
   const ed = b('[data-eved]');
   if (ed) { EV_FORM = { mid: id, key: ed.dataset.eved, where }; EV_DEL = null; eventsPaint(); return true; }
   const dq = b('[data-evdelq]');
@@ -5930,9 +5952,13 @@ async function evSave(m, form){
       else if (ev.fixed) { const { error } = await SB.from('match_user_events').update(row).eq('id', ev.fixed); if (error) throw error; }
       else { const { error } = await SB.from('match_user_events').insert({ ...row, match_id: id, base_sig: ev.sig, created_by: USER.id }); if (error) throw error; }
     } else if (ev && ev.uid) {
-      const { error } = await SB.from('match_user_events').update({ ...row, ...(ev.own ? { private: priv } : {}) }).eq('id', ev.uid); if (error) throw error;
+      // (a moment whose minute followed the marks keeps following them while its minute is left as it was)
+      const auto = !!(ev.rec && ev.t != null && ev.auto && String(f.get('min') || '').trim() === String(ev.min === 'пвр' ? 'почивка' : ev.min || '').trim());
+      const { error } = await SB.from('match_user_events').update({ ...row, ...(ev.own ? { private: priv } : {}), ...(ev.rec && ev.t != null ? { min_auto: auto } : {}) }).eq('id', ev.uid); if (error) throw error;
     } else {
-      const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t } : {}) };
+      // (marked in the player with the minute the marks gave: the minute follows the marks from now on)
+      const auto = !!(EV_FORM && EV_FORM.rec && EV_FORM.t != null && String(f.get('min') || '').trim() === String(EV_FORM.min || '').trim());
+      const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
       const { error } = await SB.from('match_user_events').insert(ins); if (error) throw error;
     }
     await evReload(m);
@@ -5967,14 +5993,83 @@ async function saveMark(m, rec, half, t, sure){
   if (t == null) t = VPlayer.time();
   if (t == null || !SB || !USER) return;
   t = Math.round(t * 10) / 10;
-  const id = String(m.id), was = ((MARKS[id] || {})[rec] || {})[half];
-  if (!sure && was != null && Math.abs(was - t) >= 1) { MARK_ASK = { mid: id, rec, half, t, was }; eventsPaint(); return; }
+  const id = String(m.id), cur = (MARKS[id] || {})[rec] || {}, was = cur[half];
+  // asked first: a mark already there that moves, or moments that don't make sense together (what it moves said too)
+  const warn = markWarn({ ...cur, [half]: t });
+  if (!sure && ((was != null && Math.abs(was - t) >= 1) || warn.length)) { MARK_ASK = { mid: id, rec, half, t, was, warn, moved: markMoved(m, rec, half, t) }; eventsPaint(); return; }
   MARK_ASK = null;
   const row = { rec, match_id: id, [half]: t, set_by: USER.id, updated_at: new Date().toISOString() };
-  (MARKS[id] = MARKS[id] || {})[rec] = { ...(MARKS[id][rec] || {}), rec, [half]: row[half], set_by: USER.id };
+  (MARKS[id] = MARKS[id] || {})[rec] = { ...cur, rec, [half]: row[half], set_by: USER.id };
   eventsPaint();
   const { error } = await SB.from('recording_marks').upsert(row, { onConflict: 'rec' });
-  if (error) { log('recording mark: ' + error.message); alertNote('Отбелязването не се запази: ' + error.message); }
+  if (error) { MARKS[id][rec] = cur; eventsPaint(); log('recording mark: ' + error.message); alertNote('Отбелязването не се запази: ' + error.message); return; }
+  await markLogReload(m);
+}
+// the moments of a recording that don't fit together: out of order, a half far from 45 minutes, a break too short or long
+function markWarn(mk){
+  const w = [], has = k => mk[k] != null, min = (a, b) => (mk[b] - mk[a]) / 60;
+  const order = HALF_KEYS.filter(has);
+  for (let i = 1; i < order.length; i++) if (mk[order[i]] <= mk[order[i - 1]]) return ['Моментите не са по ред (начало, край, начало, край).'];
+  if (has('k1') && has('e1') && (min('k1', 'e1') < 40 || min('k1', 'e1') > 62)) w.push(`1-во полувреме ще трае ${Math.round(min('k1', 'e1'))} мин.`);
+  if (has('k2') && has('e2') && (min('k2', 'e2') < 40 || min('k2', 'e2') > 65)) w.push(`2-ро полувреме ще трае ${Math.round(min('k2', 'e2'))} мин.`);
+  if (has('e1') && has('k2') && (min('e1', 'k2') < 3 || min('e1', 'k2') > 35)) w.push(`Почивката ще трае ${Math.round(min('e1', 'k2'))} мин.`);
+  if (!has('e1') && has('k1') && has('k2') && (min('k1', 'k2') < 50 || min('k1', 'k2') > 95)) w.push(`Между двете начала ще има ${Math.round(min('k1', 'k2'))} мин.`);
+  return w;
+}
+// how many events a mark moves: those whose moment in the recording comes from the marks (the statistics', the typed minutes)
+// and the members' moments whose minute follows them
+function markMoved(m, rec, half, t){
+  const id = String(m.id), st = EVENTS[id], stop = (st && st.row && st.row.stop) || [], mk = (MARKS[id] || {})[rec] || {}, after = { ...mk, [half]: t };
+  const lead = evRecording(m), leadKey = lead && lead.i >= 0 ? recKey(m, lead.got.v[lead.i], lead.i) : rec;
+  let n = 0;
+  for (const e of mergedEvents(m)) {
+    if (e.gone) continue;
+    if (e.rec && e.t != null) { if (e.rec === rec && e.auto && minuteAt(e.t, mk, stop) !== minuteAt(e.t, after, stop)) n++; continue; }
+    if (leadKey !== rec) continue;
+    const a = recTime(e, mk, stop), b = recTime(e, after, stop);
+    if (b && (!a || Math.abs(a.t - b.t) >= 1)) n++;
+  }
+  return n;
+}
+async function markLogReload(m){
+  const id = String(m.id);
+  const { data, error } = await SB.from('recording_mark_log').select('id,rec,half,old,new,set_by,at,moved').eq('match_id', id).order('at', { ascending: false }).limit(80);
+  if (error) return;
+  MARKLOG[id] = (data || []).sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.id - a.id);
+  await memberNames(MARKLOG[id].map(r => r.set_by));
+  eventsPaint();
+}
+// the history of a recording's marks: who marked or moved what, when, how many events it moved; the admin puts any earlier
+// moment back, the member who made a change takes it back for 15 minutes
+const sameT = (a, b) => (a == null && b == null) || (a != null && b != null && Math.abs(a - b) < 0.05);
+function markWhen(at){
+  const t = Date.parse(at), d = (Date.now() - t) / 60000;
+  if (!(d >= 0)) return '';
+  if (d < 1) return 'току-що';
+  if (d < 60) return `преди ${Math.floor(d)} мин.`;
+  return new Date(t).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+function markHistHtml(m, where, rk){
+  const id = String(m.id), rows = (MARKLOG[id] || []).filter(r => r.rec === rk);
+  if (!rows.length || !approved()) return '';
+  const cur = (MARKS[id] || {})[rk] || {}, open = MARK_HIST && MARK_HIST.mid === id && MARK_HIST.where === where;
+  const lbl = Object.fromEntries(HALF_ROWS);
+  const items = rows.map(r => {
+    const latest = rows.find(x => x.half === r.half) === r, now = sameT(cur[r.half], r.new);
+    const what = r.old == null ? `отбелязано на ${hms(r.new)}` : r.new == null ? `изтрито, беше ${hms(r.old)}` : `${hms(r.old)} → ${hms(r.new)}`;
+    const mine = USER && r.set_by === USER.id && Date.now() - Date.parse(r.at) < 15 * 60000;
+    const back = r.old != null && !sameT(cur[r.half], r.old) && (isAdmin() || (mine && latest && now))
+      ? `<button class="small" data-mkback="${esc(r.id)}">${isAdmin() ? 'Върни' : 'Отмени'} ${hms(r.old)}</button>` : '';
+    return `<li${latest && now ? ' class="now"' : ''}><span><b>${esc(lbl[r.half])}</b>: <span>${what}</span></span><span class="evw">${nm(r.set_by)} · <span>${markWhen(r.at)}</span>${r.moved ? ` · <span>${plural(r.moved, 'събитие', 'събития')}</span>` : ''}</span>${back}</li>`;
+  }).join('');
+  return `<details class="mkhist" data-mkhist${open ? ' open' : ''}><summary>История на отбелязването (${rows.length})</summary>
+    <p class="muted">Кой къде е отбелязал началото и края на полувремената в този запис. ${isAdmin() ? 'Можете да върнете всяко предишно отбелязване.' : 'Своя промяна можете да отмените до 15 минути; по-старите връща администратор.'}</p><ul>${items}</ul></details>`;
+}
+// putting a mark back as it was before one of its changes (an admin: any; a member: their own last one, for 15 minutes)
+async function markBack(m, logId){
+  const id = String(m.id), r = (MARKLOG[id] || []).find(x => String(x.id) === String(logId));
+  if (!r || r.old == null) return;
+  await saveMark(m, r.rec, r.half, r.old, true);
 }
 // taking away where a half starts or ends in a recording (for everyone): the minutes are worked out from the other marks
 async function clearMark(m, rec, half){
@@ -5984,7 +6079,8 @@ async function clearMark(m, rec, half){
   const was = row[half];
   row[half] = null; eventsPaint();
   const { error } = await SB.from('recording_marks').update({ [half]: null, set_by: USER.id, updated_at: new Date().toISOString() }).eq('rec', rec);
-  if (error) { row[half] = was; eventsPaint(); log('recording mark: ' + error.message); alertNote('Не се изтри: ' + error.message); }
+  if (error) { row[half] = was; eventsPaint(); log('recording mark: ' + error.message); alertNote('Не се изтри: ' + error.message); return; }
+  await markLogReload(m);
 }
 const alertNote = t => { const n = document.querySelector('.vp-info .vmk-err'); if (n) n.textContent = t; };
 const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); };
@@ -6001,7 +6097,7 @@ function ebfuDetailsHtml(m, v, i){
   const list = evListHtml(m, 'player', row, { i, mk, key: rec, got: EBFU_V.m[m.league + '|' + m.id] });
   return quick + `<div class="vev"><h4>Събития</h4>${list}
     <p class="muted vmk-tip">Началото и краят на полувремената: пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).</p>
-    <p class="vmk-err" role="status"></p></div>` + privHtml(m, 'player') + shareHtml(m, 'player');
+    <p class="vmk-err" role="status"></p>${markHistHtml(m, 'player', rec)}</div>` + privHtml(m, 'player') + shareHtml(m, 'player');
 }
 // the player: the address becomes #match/<league>/<id>/full, so Back closes it
 function ebfuPlay(m, i, at){
