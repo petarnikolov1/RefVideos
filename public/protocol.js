@@ -169,10 +169,10 @@
     ['yr', /втор\S*\s+жълт|(?<!\d)2\s*(?:-?р[иа])?\s*жълт|два\s+жълти|жълт\S*\s*\+\s*червен|second\s+yellow|2nd\s+yellow/],
     ['r', /червен|изгон|отстран|(?<![a-z])red(?![a-z])|sent\s+off/],
     ['y', /жълт|картон|yellow|booked|caution/],
-    ['miss', /(?:пропус|изпус|спаси|спасена|не\s+реализира)\S*\s+(?:\S+\s+)?дузп|дузп\S*\s+(?:в\s+)?(?:гредата|напречната|аут)|missed\s+(?:a\s+|the\s+)?penalty|penalty\s+(?:missed|saved)/],
+    ['miss', /(?:пропус|изпус|спаси|спасена|отрази|не\s+реализира)\S*\s+(?:\S+\s+)?дузп|дузп\S*\s+(?:в\s+)?(?:гредата|напречната|аут)|missed\s+(?:a\s+|the\s+)?penalty|penalty\s+(?:missed|saved)/],
     ['og', /автогол|собствен\S*\s+врата|own\s+goal/],
-    ['pen', /(?:гол|отбеляза|реализира|вкара)\S*\s+(?:\S+\s+){0,2}(?:от\s+)?дузп|от\s+дузп|дузп\S*\s*[-–—:,]?\s*гол|penalty\s+goal|(?:scored|goal)\s+(?:from\s+)?(?:the\s+)?penalty|\(pen\.?\)/],
-    ['goal', new RegExp(`(?<!${LT})(?:гол|гола|голът|отбеляза\\S*|вкара\\S*|голмайстор|goal|scored|scores)(?!${LT})`)],
+    ['pen', /(?:гол|отбеляза|реализира|вкара|бележи)\S*\s+(?:\S+\s+){0,2}(?:от\s+)?(?:дузп|бялата\s+точка|единадесетметров|наказателен\s+удар)|от\s+дузп|от\s+бялата\s+точка|дузп\S*\s*[-–—:,]?\s*гол|penalty\s+goal|(?:scored|goal)\s+(?:from\s+)?(?:the\s+)?penalty|\(pen\.?\)/],
+    ['goal', new RegExp(`(?<!${LT})(?:гол|гола|голът|попадение\\S*|отбеляза\\S*|вкара\\S*|бележи|голмайстор|изравни\\S*|удвои\\S*|утрои\\S*|намали\\S*|goal|scored|scores|equali[sz]ed)(?!${LT})|откри\\s+резултата`)],
     ['sub', new RegExp(`(?<!${LT})(?:смяна|смени|влиза\\S*|излиза\\S*|замени\\S*|заменен\\S*|sub|substitution|replaced|replaces)(?!${LT})|[↑↓⇄↔]`)],
     ['var', new RegExp(`(?<!${LT})(?:вар|var)(?!${LT})`)],
     ['dispute', /(?<![а-яё])спор(?!т)|dispute/],
@@ -187,14 +187,17 @@
     'автогол смяна смени влиза излиза вар var спор спорна спорен спорно устно предупреждение предупреден минута мин домакин домакини домакините ' +
     'гост гости гостите отбор отборът втори втора второ първи първа първо полувреме отменен отменена отменено отмени след от за на в с и при към ' +
     'съдия съдията реферер нарушение фаул засада игра ръка резултат начало край почивка ' +
-    'yellow red card goal penalty own sub substitution on off for home away var dispute warning second minute referee foul offside the').split(' '));
+    'yellow red card goal penalty own sub substitution on off for home away var dispute warning second minute referee foul offside the ' +
+    'през още само така той тя те това тогава малко минути минута секунди секунда футболистите футболистът отборът отбора головете гола арбитърът арбитър ' +
+    'главният главния рефер треньорът треньор наставникът стадион стадиона купа купата лига лигата българия капитанът вратарят вратаря защитникът халфът ' +
+    'нападателят резервата резервите новото новият бившият крилото юношата играчът играча гостите домакините двубоя двубоят срещата мача мачът ' +
+    'полувремето почивката центриране удар удара наказателното поле зашеметяващ красив ефектен ' +
+    'във по до преди според заради поради въпреки освен когато където който която които но а или ако защото след като').split(' '));
   const NAME_RE = /[A-ZА-ЯЁ](?:[a-zа-яё]+|[A-ZА-ЯЁ]{2,})(?:-[A-ZА-ЯЁ][a-zа-яё]+)?(?:\s+[A-ZА-ЯЁ](?:[a-zа-яё]+|[A-ZА-ЯЁ]{2,})(?:-[A-ZА-ЯЁ][a-zа-яё]+)?){0,2}/g;
   const norm = s => s.toLowerCase().replace(/ё/g, 'е');
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function freeLines(pages, sheet, teams){
-    const pool = [];
-    for (const s of ['h', 'a']) for (const p of (sheet && sheet[s]) || []) { const w = words(p.name); if (w.length) pool.push({ ...p, side: s, w }); }
-    const teamW = { h: new Set((teams && teams.h) || []), a: new Set((teams && teams.a) || []) };
+    const C = lineCtx(sheet, teams);
     const events = [], unread = [], seen = new Set();
     for (const lines of pages) for (const line0 of lines) {
       const line = clean(line0);
@@ -204,10 +207,34 @@
       const min = mm ? Number(mm[1]) : null, plus = mm && mm[2] ? Number(mm[2]) : 0;
       if (min == null || min < 0 || min > 130 || plus > 20) { if (unread.length < 40 && line.length >= 3) unread.push(line); continue; }
       const mEnd = mm.index + mm[0].length;
-      const text = (line.slice(0, mm.index) + ' ' + line.slice(mEnd)).replace(/\s+/g, ' ').trim(), low = norm(text);
-      let kind = (KINDS.find(([, re]) => re.test(low)) || ['other'])[0];
+      const text = (line.slice(0, mm.index) + ' ' + line.slice(mEnd)).replace(/\s+/g, ' ').trim();
+      const e = { ...lineEvent(text, C), min: plus ? `${min}+${plus}` : String(min) };
+      const key = [e.k, e.min, e.p || '', e.why || ''].join('|').toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key); events.push(e);
+      if (events.length >= 200) break;
+    }
+    events.sort((a, b) => order(a) - order(b));
+    return { events, unread };
+  }
+  // who to look for in a text: the match sheet's players, the teams' words, names to leave out (the referees')
+  function lineCtx(sheet, teams, skip){
+    const pool = [];
+    for (const s of ['h', 'a']) for (const p of (sheet && sheet[s]) || []) { const w = words(p.name); if (w.length) pool.push({ ...p, side: s, w }); }
+    return { pool, teamW: { h: new Set((teams && teams.h) || []), a: new Set((teams && teams.a) || []) },
+      skip: new Set([].concat(skip || []).flatMap(n => words(n).slice(-1))) };   // (the surname is enough: "Кабаков")
+  }
+  // what one line or sentence (its minute taken out) says: kind, team, player(s), score, description
+  function lineEvent(text, C){
+    const { pool, teamW, skip } = C, low = norm(text);
+    let kind = (KINDS.find(([, re]) => re.test(low)) || ['other'])[0];
+    // where the sentence says what happened ("вкара", "картон"): the player named nearest to it is the one
+    const kre = (KINDS.find(([k]) => k === kind) || [])[1], kx = kre ? low.search(kre) : -1;
+    const dist = c => kx < 0 ? c.at : Math.min(Math.abs(c.at - kx), Math.abs(c.end - kx));
+    {
       // the players: the match sheet's (by surname, the first name too if written), else the capitalised words
       let cands = [];
+      const skipped = name => skip.has(words(name).slice(-1)[0] || '');
       for (const p of pool) {
         const last = p.w[p.w.length - 1];
         if (last.length < 3) continue;
@@ -215,7 +242,7 @@
         for (const x of low.matchAll(re)) {
           const first = p.w.length > 1 ? p.w[0] : '', before = low.slice(Math.max(0, x.index - first.length - 2), x.index);
           const withFirst = !!first && new RegExp(`(?<!${LT})${reEsc(first)}\\s*$`).test(before);
-          cands.push({ name: p.name, n: p.n || null, side: p.side, at: withFirst ? x.index - before.length + before.lastIndexOf(first) : x.index, end: x.index + last.length, score: withFirst ? 2 : 1 });
+          if (!skipped(p.name)) cands.push({ name: p.name, n: p.n || null, side: p.side, at: withFirst ? x.index - before.length + before.lastIndexOf(first) : x.index, end: x.index + last.length, score: withFirst ? 2 : 1 });
         }
       }
       if (cands.length) {   // (one player for each place in the line: the better match, then the line's team's)
@@ -234,7 +261,7 @@
           const kept = ws.slice(a, b);
           if (!kept.length || kept.join('').length < 3) continue;
           const at = x.index + ws.slice(0, a).join(' ').length + (a ? 1 : 0), name = nameCase(kept.join(' '));
-          cands.push({ name, n: null, side: '', at, end: at + kept.join(' ').length, score: kept.length >= 2 ? 1 : 0 });
+          if (!skipped(name)) cands.push({ name, n: null, side: '', at, end: at + kept.join(' ').length, score: kept.length >= 2 ? 1 : 0, cap: true });
         }
         // a lone capitalised word that starts the line is the sentence's capital, unless it is all there is
         if (cands.length > 1 && cands[0].at === 0 && cands[0].score === 0) cands.shift();
@@ -245,7 +272,7 @@
       }
       // two players with "за" / "вместо" / "↔" between them: a substitution ("66' Димов за Ганев")
       if (kind === 'other' && cands.length >= 2 && /^\s*(?:за|вместо|на\s+мястото\s+на|for|[↔⇄→]|->)\s*$/i.test(text.slice(cands[0].end, cands[1].at))) kind = 'sub';
-      const e = { k: kind, min: plus ? `${min}+${plus}` : String(min), side: '' };
+      const e = { k: kind, side: '' };
       let side = sideWords(low, teamW);
       if (kind === 'sub') {
         // in and out: "влиза" / "↑" before a name, "излиза" / "↓"; "A за B", "A вместо B": A comes on; else the first comes on
@@ -262,7 +289,10 @@
         if (out) e.p2 = shortName(out.name);
         side = side || (inn && inn.side) || (out && out.side) || '';
       } else if (cands.length) {
-        const c = cands.slice().sort((a, b) => b.score - a.score || a.at - b.at)[0];
+        // the match sheet's: the surer match, then the nearest; capitalised words: the nearest (a full name first when
+        // two are about as near)
+        const c = cands.slice().sort((a, b) => a.cap && b.cap ? (Math.abs(dist(a) - dist(b)) > 25 ? dist(a) - dist(b) : b.score - a.score || dist(a) - dist(b))
+          : b.score - a.score || dist(a) - dist(b))[0];
         e.p = shortName(c.name); if (c.n) e.n = c.n;
         side = c.side || side;
       }
@@ -287,13 +317,17 @@
           .replace(/^(?:за|на|от|с|в|във|след|е|още|при|около|точно|само|in|at|for|by)\s+/i, '').replace(/\s+(?:за|на|от|с|в|във|след|е|още|при|около|in|at|for|by)$/i, '');
         if (/[a-zа-яё]{3}/i.test(rest) && !/^(?:във|още|при|около|след|точно|само|the|and)$/i.test(rest)) e.why = rest.slice(0, 200);
       }
-      const key = [e.k, e.min, e.p || '', e.why || ''].join('|').toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key); events.push(e);
-      if (events.length >= 200) break;
+      return e;
     }
-    events.sort((a, b) => order(a) - order(b));
-    return { events, unread };
+  }
+  // an article's sentence → its event, minute or none ("В 78-ата минута той вкара…", "Преди почивката Петков получи червен
+  // картон…"): opts.skip — names that aren't the event's player (the match's referees)
+  const MIN_ALL = [new RegExp(MIN_MARK.source, 'gi'), new RegExp(MIN_WORD.source, 'gi')];
+  function readEvent(text, sheet, teams, opts){
+    let t = clean(text);
+    for (const re of MIN_ALL) t = t.replace(re, ' ');
+    t = t.replace(/\s+/g, ' ').trim();
+    return t ? lineEvent(t, lineCtx(sheet, teams, opts && opts.skip)) : null;
   }
   // the team a line names: "домакин" / "гост", or a word of one team's name (not of both)
   function sideWords(low, teamW){
@@ -453,7 +487,7 @@
     return pages;
   }
 
-  const api = { parse, read, lines, decodeText, pdfRows, clean, num, fullName, shortName, LIBS };
+  const api = { parse, read, lines, readEvent, decodeText, pdfRows, clean, num, fullName, shortName, LIBS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.Protocol = api;
 })(typeof window !== 'undefined' ? window : null);

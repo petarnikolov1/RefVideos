@@ -150,5 +150,18 @@ const u16 = new Uint8Array([0xFF, 0xFE, ...[...'Жълт картон'].flatMap(
 ok(P.decodeText(cp1251) === 'Жълт картон' && P.decodeText(new TextEncoder().encode('\ufeffЖълт картон')) === 'Жълт картон' && P.decodeText(u16) === 'Жълт картон',
   'a text file in Windows-1251, UTF-8 with its mark, UTF-16: ' + [P.decodeText(cp1251), P.decodeText(u16)].join(' / '));
 
+// ── an article's sentence → its event (readEvent): the kind, the player named nearest to what happened, never a referee
+const RE = (t, o) => P.readEvent(t, null, { h: ['левски'], a: ['локомотив'] }, o);
+const ae1 = RE('Треньорът Хулио Веласкес остана доволен, а Лео Пимента вкара в 47-ата минута за 3:1');
+ok(ae1.k === 'goal' && ae1.p === 'Лео Пимента' && ae1.s === '3-1', 'the name nearest to "вкара", not the coach\'s: ' + JSON.stringify(ae1));
+const ae2 = RE('Главният съдия Георги Кабаков показа жълт картон на Иван Колев в 23-тата минута', { skip: ['Георги Кабаков'] });
+ok(ae2.k === 'y' && ae2.p === 'Иван Колев', 'the referee left out: ' + JSON.stringify(ae2));
+const ae3 = RE('Преди почивката Марин Петков получи червен картон за удар с лакът');
+ok(ae3.k === 'r' && ae3.p === 'Марин Петков', 'no minute: still the event: ' + JSON.stringify(ae3));
+const ae4 = RE('Във 90+3-ата мин. ВАР отмени гол на Локомотив заради засада');
+ok(ae4.k === 'void' && !ae4.p && ae4.side === 'a', '"Във" is not a name; the team named: ' + JSON.stringify(ae4));
+const ae5 = RE('Переа реализира от бялата точка');
+ok(ae5.k === 'pen' && ae5.p === 'Переа', '"от бялата точка": a penalty goal: ' + JSON.stringify(ae5));
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

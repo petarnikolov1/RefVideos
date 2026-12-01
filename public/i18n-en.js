@@ -249,6 +249,11 @@ window.BGRW_EN = {
     'Вече е в събитията на мача:': 'Already among the match’s events:', 'Събитието от статията:': 'The event from the article:',
     'Вярно ли е? Ще се добави към събитията на мача.': 'Is it right? It will be added to the match’s events.', 'Вярно ли е? Ще се добави като ваша лична бележка.': 'Is it right? It will be added as your private note.',
     'Вярно ли е?': 'Is it right?', 'Вярно е — добави': 'Right — add it',
+    'Отвори това полувреме в записа на мача': 'Open this half in the match’s recording', 'Може вече да е в събитията на мача:': 'It may already be among the match’s events:',
+    'Друго е — отбележи го': 'It’s another one — mark it', 'Тук е': 'It’s here', 'Напиши минутата': 'Write the minute', 'Към началото': 'To the start', 'Към края': 'To the end',
+    'Статията не казва минутата. Пуснете записа до момента и натиснете „Тук е“ — или напишете минутата.': 'The article doesn’t give the minute. Play the recording to the moment and press “It’s here” — or write the minute.',
+    '▶ Към 1-во полувреме в записа': '▶ To the first half in the recording', '▶ Към 2-ро полувреме в записа': '▶ To the second half in the recording',
+    'За да отидем на 1-во полувреме, отбележете първо': 'To get to the first half, first mark', 'За да отидем на 2-ро полувреме, отбележете първо': 'To get to the second half, first mark',
     'Промени': 'Change', 'Изтрий отбелязаното': 'Delete the mark',
     // the history of a recording's marks
     'Кой къде е отбелязал началото и края на полувремената в този запис. Можете да върнете всяко предишно отбелязване.': 'Who marked where the halves start and end in this recording, and when. You can put back any earlier mark.',

@@ -2,7 +2,7 @@
 //
 //   /feed?url=...                 Google News / Bing News RSS relay (only those hosts).
 //   /extract?url=...&title=&src=  Opens a news article and returns, as JSON only, the videos embedded in it,
-//                                 the match minutes the text mentions, its preview photo (image) and what was tried (diag).
+//                                 the match minutes the text mentions (with their sentences), the events it places in a half without a minute (halves), its preview photo (image) and what was tried (diag).
 //   /logo?u=...                   a team crest from mr-bit.bg or bgclubs.eu, served from this site's own address and
 //                                 cached for 30 days (blockers, rate limits).
 //   /config.json                  Supabase URL + key from the Pages environment variables
@@ -18,7 +18,7 @@
 
 const FEED_HOSTS = ['news.google.com', 'www.bing.com', 'bing.com'];
 const FEED_CACHE_SECONDS = 900;
-const EXTRACT_VERSION = 8;   // bump to ignore results cached by older versions (6: the article's photo; 7: Bing on the outlet's site by its name; 8: no reading times as minutes)
+const EXTRACT_VERSION = 9;   // bump to ignore results cached by older versions (6: the article's photo; 7: Bing on the outlet's site by its name; 8: no reading times as minutes; 9: each minute's sentences, the halves)
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const BROWSER_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'bg-BG,bg;q=0.9,en;q=0.6' };
 // Google shows a cookie-consent page to EU servers unless consent cookies are present
@@ -403,7 +403,7 @@ export function extractFromHtml(html, pageUrl) {
   }
 
   const text = htmlToText(region.slice(0, 150000)).slice(0, 100000);
-  return { title: title.slice(0, 300), videos: cands.slice(0, 10), minutes: findMinutes(text), image: articleImage(html, pageUrl, meta, region) };
+  return { title: title.slice(0, 300), videos: cands.slice(0, 10), minutes: findMinutes(text), halves: findHalves(text), image: articleImage(html, pageUrl, meta, region) };
 }
 
 // The article's photo: the one it gives for sharing (og:image, twitter:image), else its structured data's, else the first
@@ -500,13 +500,29 @@ function decodeEntities(s) {
     .replace(/&amp;/g, '&');
 }
 
-// "в 67-ата минута", "67-а минута", "90+3-ата мин.", "минута 54", "67'" → minute + a short snippet + what happened
-const MIN_RE = /(?<![\p{L}\p{N}])(\d{1,3})(?:\s*\+\s*(\d{1,2}))?(?:\s*-?\s*(?:вата|рата|мата|ата|ия|та|ва|ра|ма|ми|ри|ви|ти|а))?\s+(?:минута(?![\p{L}])|мин\.?(?![\p{L}]))|(?<![\p{L}])минута\s+(\d{1,3})(?:\s*\+\s*(\d{1,2}))?(?![\p{N}])|(?<![\p{L}\p{N}])(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s?['’′](?![\p{L}\p{N}])/giu;
+// "в 67-ата минута", "67-а минута", "23-тата минута", "90+3-ата мин.", "минута 54", "67'", "67th minute" → minute + a short
+// snippet + what happened, and for reading the event: the sentence, the one before it, and the minute's own part of it
+const MIN_RE = /(?<![\p{L}\p{N}])(\d{1,3})(?:\s*\+\s*(\d{1,2}))?(?:\s*-?\s*(?:вата|рата|мата|тата|ата|ият|ия|та|ва|ра|ма|ми|ри|ви|ти|и|а|st|nd|rd|th))?\s+(?:минута(?![\p{L}])|мин\.?(?![\p{L}])|minutes?(?![\p{L}])|min\.?(?![\p{L}]))|(?<![\p{L}])минута\s+(\d{1,3})(?:\s*\+\s*(\d{1,2}))?(?![\p{N}])|(?<![\p{L}\p{N}])(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s?['’′](?![\p{L}\p{N}])/giu;
 const MIN_TAGS = [
-  ['penalty', /дузп|наказател\p{L}* удар/iu], ['red', /червен\p{L}* картон|изгон|втори жълт/iu], ['yellow', /жълт\p{L}* картон/iu],
-  ['offside', /засад|офсайд/iu], ['var', /(?<![\p{L}])(?:вар|var)(?![\p{L}])|видеоповтор/iu], ['goal', /(?<![\p{L}])(?:гол|гола|голът|изравни|откри резултата)(?![\p{L}])/iu],
-  ['foul', /фаул|нарушение|събори|спъна/iu],
+  ['penalty', /дузп|наказател\p{L}* удар|бялата точка|единадесетметров|penalty|spot-kick/iu], ['red', /червен\p{L}* картон|изгон|отстранен|втори жълт|red card|sent off/iu],
+  ['yellow', /жълт\p{L}* картон|yellow card|booked/iu], ['offside', /засад|офсайд|offside/iu],
+  ['var', /(?<![\p{L}])(?:вар|var)(?![\p{L}])|видеоповтор|видео\s?рефер|монитора/iu],
+  ['goal', /(?<![\p{L}])(?:гол|гола|голът|голове|попадение\p{L}*|изравни\p{L}*|откри резултата|вкара\p{L}*|отбеляза\p{L}*|бележи|реализира\p{L}*|удвои\p{L}*|утрои\p{L}*|намали\p{L}*|goal|scored|scores|equali[sz]ed)(?![\p{L}])/iu],
+  ['og', /автогол|собствен\p{L}* врата|own goal/iu], ['miss', /(?:пропус|изпус|спаси|спасена|отрази)\p{L}*\s+(?:\p{L}+\s+)?дузп|дузп\p{L}*\s+(?:в\s+)?(?:гредата|напречната|аут)|missed (?:a |the )?penalty|penalty (?:was )?saved/iu],
+  ['void', /отмен\p{L}*\s+(?:\p{L}+\s+)?(?:гол|попадение|дузп)|(?:гол|попадение)\p{L}*\s+(?:\p{L}+\s+)?(?:е\s+|беше\s+|бе\s+)?отмен|disallowed|ruled out/iu],
+  ['foul', /фаул|нарушение|събори|спъна|foul/iu],
 ];
+// where the sentence before the one starting at sS ends (its full stop and the spaces after it left out)
+function prevEnd(text, sS) { let q = sS; while (q > 0 && /[\s.!?]/.test(text[q - 1])) q--; return q; }
+// a stretch of the text, at most `max` characters, around [a, b) when it is longer, cut at words
+function around(text, s, e, a, b, max) {
+  let x = s, y = e;
+  if (y - x > max) { const room = max - (b - a); x = Math.max(s, a - Math.ceil(room * 0.6)); y = Math.min(e, x + max); x = Math.max(s, y - max); }
+  let out = text.slice(x, y);
+  if (x > s) out = out.replace(/^\S*\s/, '');
+  if (y < e) out = out.replace(/\s\S*$/, '');
+  return out.replace(/\s+/g, ' ').trim();
+}
 export function findMinutes(text) {
   const hits = [];
   for (const m of text.matchAll(MIN_RE)) {
@@ -533,9 +549,45 @@ export function findMinutes(text) {
     const before = text.slice(sS, h.start).split(/\s+/).filter(Boolean).slice(-6).join(' ');
     const after = text.slice(h.end, sE).split(/\s+/).filter(Boolean).slice(0, 7).join(' ');
     const ctx = (before + ' ' + h.raw + ' ' + after).replace(/\s+/g, ' ').trim().slice(0, 140);
-    out.set(key, { m: h.min, plus: h.plus, ctx, tags: MIN_TAGS.filter(([, re]) => re.test(seg)).map(([k]) => k) });
+    // for reading who and what: the whole sentence, the minute's own part of it, the sentence before ("… Пимента. В
+    // 78-ата минута той …")
+    const pE = prevEnd(text, sS), pS = pE > 0 ? sentenceStart(pE - 1) : pE;
+    const sent = around(text, sS, sE, h.start, h.end, 260), segT = around(text, segS, segE, h.start, h.end, 200);
+    const prevT = pS < pE ? around(text, pS, pE, pE, pE, 180) : '';
+    out.set(key, { m: h.min, plus: h.plus, ctx, tags: MIN_TAGS.filter(([, re]) => re.test(seg)).map(([k]) => k),
+      sent, ...(segT && segT !== sent ? { seg: segT } : {}), ...(prevT ? { prev: prevT } : {}) });
   });
   return [...out.values()].sort((a, b) => a.m - b.m || a.plus - b.plus);
+}
+// "в началото на второто полувреме", "преди почивката", "в края на мача", "in the first half": an event the article places
+// in a half without its minute — only where the sentence says what happened (a goal, a card, a penalty, VAR…) and gives
+// no minute. early / late: where in the half
+const HALF_RE = [
+  [1, /(?<![\p{L}])(?:първо(?:то)?|1-?во(?:то)?)\s+полувреме|първа(?:та)?\s+част|преди\s+почивката|до\s+почивката|first\s+half|before\s+(?:the\s+)?(?:break|half-?time)/iu],
+  [2, /(?<![\p{L}])(?:второ(?:то)?|2-?ро(?:то)?)\s+полувреме|втора(?:та)?\s+част|след\s+почивката|в\s+края\s+на\s+(?:мача|срещата|двубоя)|second\s+half|after\s+(?:the\s+)?(?:break|half-?time)|late\s+on/iu],
+];
+export function findHalves(text) {
+  const out = [], seen = new Set();
+  const sentenceStart = i => { let p = i; while (p > 0 && !/[.!?\n]/.test(text[p - 1])) p--; return p; };
+  const sentenceEnd = i => { const n = text.slice(i).search(/[.!?\n]/); return n < 0 ? text.length : i + n; };
+  for (const [half, re] of HALF_RE) {
+    for (const m of text.matchAll(new RegExp(re.source, 'giu'))) {
+      if (out.length >= 8) break;
+      const sS = sentenceStart(m.index), sE = sentenceEnd(m.index + m[0].length), sentAll = text.slice(sS, sE);
+      if (seen.has(sS)) continue;
+      MIN_RE.lastIndex = 0;
+      if (new RegExp(MIN_RE.source, 'iu').test(sentAll)) continue;   // (a minute is there: the minute says more)
+      const tags = MIN_TAGS.filter(([k, r]) => k !== 'foul' && r.test(sentAll)).map(([k]) => k);
+      if (!tags.length) continue;                                     // ("първото полувреме беше равностойно": not an event)
+      seen.add(sS);
+      const near = text.slice(Math.max(sS, m.index - 30), m.index + m[0].length).toLowerCase();
+      const where = /началото|начало|beginning|start|early/.test(near) ? 'early' : /края|край|преди почивката|добавено|late|end|before/.test(near) ? 'late' : '';
+      const pE = prevEnd(text, sS), pS = pE > 0 ? sentenceStart(pE - 1) : pE, prev = pS < pE ? around(text, pS, pE, pE, pE, 180) : '';
+      out.push({ half, where, tags, ctx: around(text, sS, sE, m.index, m.index + m[0].length, 140), sent: around(text, sS, sE, m.index, m.index + m[0].length, 260),
+        ...(prev ? { prev } : {}) });
+    }
+  }
+  return out;
 }
 
 /* ---------------- ebfu.net (each member's own account) ----------------

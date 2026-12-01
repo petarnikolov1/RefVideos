@@ -1,6 +1,6 @@
 // Tests for the worker's article video finder (public/_worker.js, extractFromHtml). Run: node tests/extract.test.mjs
 // The pages are cut-down copies of real ones (November 2026), kept to the parts that matter.
-import { extractFromHtml } from '../public/_worker.js';
+import { extractFromHtml, findMinutes, findHalves } from '../public/_worker.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -75,6 +75,19 @@ const text = 'Треньорът коментира съдийството сл�
 {
   const r = extractFromHtml(page('Арда повали ЦСКА 1948 в снежен Кърджали', '', `<p>Чете се за: 06: 02 мин.</p><p>${text}</p><p>В 67-ата минута съдията отсъди дузпа.</p><p>4 мин. четене</p>`), 'https://bntnews.bg/news/a-1424830news.html');
   ok(r.minutes.map(m => m.m).join() === '67', 'only the match\'s minutes, not the reading time: ' + r.minutes.map(m => m.m).join());
+}
+
+// each minute's sentences (for reading who did what), and the events an article places in a half without a minute
+{
+  const t = `Левски победи Локомотив София с 4:1. Лео Пимента беше най-активен в атака. В 78-ата минута той засече центриране и вкара зашеметяващ гол за 3:1.
+Главният съдия Георги Кабаков отсъди дузпа в 23-тата минута, след като Иван Колев събори Хуан Переа. Переа реализира от бялата точка.
+В началото на второто полувреме гостите изравниха след грешка на вратаря. Първото полувреме беше равностойно. Преди почивката Марин Петков получи червен картон за удар с лакът.`;
+  const mm = findMinutes(t), m78 = mm.find(x => x.m === 78), m23 = mm.find(x => x.m === 23);
+  ok(m23 && m23.tags.includes('penalty'), '"23-тата минута" is read: ' + mm.map(x => x.m).join());
+  ok(m78 && /^В 78-ата минута той/.test(m78.sent) && m78.prev === 'Лео Пимента беше най-активен в атака', 'a minute\'s sentence and the one before it: ' + JSON.stringify(m78 && { sent: m78.sent, prev: m78.prev }));
+  const hv = findHalves(t);
+  ok(hv.length === 2 && hv.find(h => h.half === 2 && h.where === 'early' && h.tags.includes('goal')) && hv.find(h => h.half === 1 && h.where === 'late' && h.tags.includes('red')),
+    'the halves: "в началото на второто полувреме … изравниха", "преди почивката … червен картон" (not "първото полувреме беше равностойно"): ' + JSON.stringify(hv.map(h => [h.half, h.where, h.tags])));
 }
 
 console.log(fails ? `${fails} FAILED` : 'all passed');

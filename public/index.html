@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=d4d34186"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=e45a12d5"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1382,7 +1382,7 @@ const confirmT = m => window.confirm(I18N.tr(m)), alertT = m => window.alert(I18
 const SUPABASE_URL      = 'https://zinuspouctowujhocevy.supabase.co';          // RefVideos project
 const SUPABASE_ANON_KEY = 'sb_publishable_sElFdQnVmyqIZMRqBV5dAg_VrstG7T8';     // publishable key — meant to be public; data is protected by RLS
 const SUPABASE_JS       = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-const PROTOCOL_V        = 'e8a779b4';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
+const PROTOCOL_V        = '5338824d';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
 const MAX_UPLOAD_MB     = 50;   // Supabase free plan upload limit; bigger recordings are compressed in the browser first
 const MEDIABUNNY        = 'https://cdn.jsdelivr.net/npm/mediabunny@1.61.6/dist/bundles/mediabunny.min.mjs';   // in-browser video compressor
 
@@ -1911,7 +1911,10 @@ let xActive = 0;
 // same address (a Google News link that news-links later replaced with the article's own address is looked at again)
 const XV = 7;
 const xNow = c => c && (c.v === XV || (c.v === 6 && c.ok));
-const xFresh = a => { const c = X[a.aid]; return xNow(c) && c.link === a.link && Date.now() - c.t < (c.ok ? 3 * 864e5 : 6 * 3600e3); };
+// (mv 2: each minute with its sentences, and the events placed in a half — asked for where the minutes are used)
+const XMV = 2;
+const xFresh = (a, needMin) => { const c = X[a.aid];
+  return xNow(c) && c.link === a.link && Date.now() - c.t < (c.ok ? 3 * 864e5 : 6 * 3600e3) && !(needMin && c.ok && (c.mv || 0) < XMV); };
 
 const xFail = (err, a) => ({ t: Date.now(), v: XV, link: a.link, ok: false, url: '', videos: [], minutes: [], img: '', err, diag: [] });
 async function extractArticle(a){
@@ -1925,15 +1928,18 @@ async function extractArticle(a){
   let j;
   try { j = await r.json(); } catch (e) { X[a.aid] = xFail('server error ' + r.status, a); saveX(); return; }   // one failure never switches the feature off
   EXTRACT = 'on';
-  X[a.aid] = { t: Date.now(), v: XV, link: a.link, ok: !!j.ok, url: j.url || '', videos: (j.videos || []).slice(0, 10), minutes: (j.minutes || []).slice(0, 20),
+  const cut = (x, n) => (x ? { [n[0]]: String(x).slice(0, n[1]) } : {});
+  const minutes = (j.minutes || []).slice(0, 20).map(m => ({ m: m.m, plus: m.plus || 0, ctx: m.ctx || '', tags: m.tags || [], ...cut(m.sent, ['sent', 260]), ...cut(m.seg, ['seg', 200]), ...cut(m.prev, ['prev', 180]) }));
+  const halves = (j.halves || []).slice(0, 8).map(h => ({ half: h.half === 2 ? 2 : 1, where: h.where || '', ctx: h.ctx || '', tags: h.tags || [], ...cut(h.sent, ['sent', 260]), ...cut(h.prev, ['prev', 180]) }));
+  X[a.aid] = { t: Date.now(), v: XV, mv: XMV, link: a.link, ok: !!j.ok, url: j.url || '', videos: (j.videos || []).slice(0, 10), minutes, halves,
     img: /^https?:\/\//.test(j.image || '') ? String(j.image).slice(0, 600) : '', err: j.error || '', diag: (j.diag || []).slice(0, 12) };
   if (!j.ok) log(`Couldn't open "${a.title.slice(0, 50)}" (${a.src}): ${j.error}${j.diag && j.diag.length ? ' — ' + j.diag.join(' → ') : ''}`);
   saveX();
 }
-function queueExtract(arts, front){
+function queueExtract(arts, front, needMin){
   if (EXTRACT === 'off') return;
   for (const a of arts) {
-    if (!a || xFresh(a) || XQSET.has(a.aid)) continue;
+    if (!a || xFresh(a, needMin) || XQSET.has(a.aid)) continue;
     XQSET.add(a.aid); front ? XQ.unshift(a) : XQ.push(a);
   }
   pumpX();
@@ -1941,7 +1947,7 @@ function queueExtract(arts, front){
 function pumpX(){
   while (xActive < 4 && XQ.length && EXTRACT !== 'off') {
     const a = XQ.shift(); xActive++;
-    extractArticle(a).finally(() => { xActive--; XQSET.delete(a.aid); scheduleRender(); pumpX(); });
+    extractArticle(a).finally(() => { xActive--; XQSET.delete(a.aid); scheduleRender(); if (ART_GO) eventsPaint(); pumpX(); });
   }
 }
 const extractTargets = s => s.arts.filter(a => !DUP.has(a.aid)).sort((x, y) => (y.vh - x.vh) || (y.score - x.score)).slice(0, 12);
@@ -2024,12 +2030,15 @@ const minLabel = m => `${m.m}${m.plus ? '+' + m.plus : ''}'`;
 const artFull = s => cardLinks(s).find(ebfuDone);
 const artMinHtml = (s, m, full) => full === undefined ? artMinHtml(s, m, artFull(s))
   : full ? `<button class="min artmin" data-artmin="${m.m}+${m.plus || 0}" title="Отвори тази минута в записа на мача">${minLabel(m)}</button>` : `<span class="min">${minLabel(m)}</span>`;
-const MIN_TAGS = { penalty:'penalty', red:'red card', yellow:'yellow card', offside:'offside', goal:'goal', var:'VAR', foul:'foul' };
+// an event an article places in a half, without its minute: the half opens, the minute is the member's to find
+const HALF_LBL = { 1: '1-во полувреме', 2: '2-ро полувреме' };
+const artHalfHtml = (h, i, full) => full ? `<button class="min artmin" data-arthalf="${i}" title="Отвори това полувреме в записа на мача">${HALF_LBL[h.half]}</button>` : `<span class="min">${HALF_LBL[h.half]}</span>`;
+const MIN_TAGS = { penalty:'penalty', red:'red card', yellow:'yellow card', offside:'offside', goal:'goal', var:'VAR', foul:'foul', og:'own goal', miss:'missed penalty', void:'ruled out' };
 
 // Everything the opened articles of a story gave us: players, video files, links, minutes, failures
 function storyMedia(s){
   const targets = extractTargets(s);
-  const vids = new Map(), files = new Map(), links = new Map(), mins = new Map(), failed = [];
+  const vids = new Map(), files = new Map(), links = new Map(), mins = new Map(), halves = new Map(), failed = [];
   let done = 0;
   for (const a of targets) {
     const r = X[a.aid]; if (!r || r.v !== XV) continue;   // results of an older finder may hold videos from the rest of the page
@@ -2044,14 +2053,15 @@ function storyMedia(s){
       if (l && !links.has(l.href)) links.set(l.href, { ...l, from: a.src });
     }
     for (const m of r.minutes || []) {
-      const k = m.m + '+' + (m.plus || 0);
-      if (!mins.has(k)) mins.set(k, { ...m, tags: [...(m.tags || [])], from: a.src });
-      else { const x = mins.get(k); (m.tags || []).forEach(t => x.tags.includes(t) || x.tags.push(t)); }
+      const k = m.m + '+' + (m.plus || 0), c = { ctx: m.ctx, sent: m.sent, seg: m.seg, prev: m.prev, tags: m.tags || [], from: a.src };
+      if (!mins.has(k)) mins.set(k, { ...m, tags: [...(m.tags || [])], from: a.src, ctxs: [c] });
+      else { const x = mins.get(k); (m.tags || []).forEach(t => x.tags.includes(t) || x.tags.push(t)); x.ctxs.push(c); }
     }
+    for (const h of r.halves || []) { const k = h.half + '|' + (h.sent || h.ctx); if (!halves.has(k) && halves.size < 8) halves.set(k, { ...h, from: a.src }); }
   }
   const players = [...vids.values()].sort((a, b) => (a.sandbox ? 1 : 0) - (b.sandbox ? 1 : 0) || (a.page ? 1 : 0) - (b.page ? 1 : 0));
   return { targets, players, files: [...files.values()], links: [...links.values()], failed,
-    mins: [...mins.values()].sort((a, b) => a.m - b.m || (a.plus || 0) - (b.plus || 0)),
+    mins: [...mins.values()].sort((a, b) => a.m - b.m || (a.plus || 0) - (b.plus || 0)), halves: [...halves.values()].sort((a, b) => a.half - b.half),
     pending: EXTRACT !== 'off' && done < targets.length };
 }
 
@@ -2077,9 +2087,10 @@ function mediaHtml(s){
   const MM = storyMatchMedia(s);
   if (MM.need.length) loadMatchVids(MM.need);
   out.push(matchMediaHtml(s, MM));
-  const full = M.mins.length ? artFull(s) : null;
-  if (M.mins.length) out.push('<h3>Споменати минути</h3>' + (full ? '<p class="muted">Натиснете минута, за да я видите в записа на мача.</p>' : '') + '<div class="mins">' + M.mins.map(m =>
-    `<div class="minrow">${artMinHtml(s, m, full)}${m.tags.length ? '<b>' + esc(m.tags.map(t => MIN_TAGS[t] || t).join(', ')) + '</b> · ' : ''}<span class="muted">…${esc(m.ctx || '')}… (${esc(m.from)})</span></div>`).join('') + '</div>');
+  const full = M.mins.length || M.halves.length ? artFull(s) : null;
+  if (M.mins.length || M.halves.length) out.push('<h3>Споменати минути</h3>' + (full ? '<p class="muted">Натиснете минута, за да я видите в записа на мача.</p>' : '') + '<div class="mins">' + M.mins.map(m =>
+    `<div class="minrow">${artMinHtml(s, m, full)}${m.tags.length ? '<b>' + esc(m.tags.map(t => MIN_TAGS[t] || t).join(', ')) + '</b> · ' : ''}<span class="muted">…${esc(m.ctx || '')}… (${esc(m.from)})</span></div>`).join('')
+    + M.halves.map((h, i) => `<div class="minrow">${artHalfHtml(h, i, full)}${h.tags.length ? '<b>' + esc(h.tags.map(t => MIN_TAGS[t] || t).join(', ')) + '</b> · ' : ''}<span class="muted">…${esc(h.ctx || '')}… (${esc(h.from)})</span></div>`).join('') + '</div>');
   if (s.bgOnly) out.push(ebfuHtml(s, M.mins));
   if (EXTRACT === 'off') out.push('<div class="muted">Търсенето на видео в статиите работи на публикувания сайт.</div>');
   else if (M.pending) out.push(`<div class="muted">Търсим видео в ${M.targets.length} ${M.targets.length > 1 ? 'статии' : 'статия'}…</div>`);
@@ -2088,7 +2099,7 @@ function mediaHtml(s){
     `<div>• ${esc(a.src)}: ${esc(r.err)}${r.diag && r.diag.length ? ' (' + esc(r.diag.join(' → ')) + ')' : ''}</div>`).join('')}</details>`);
   if (EXTRACT !== 'off' && !M.pending) out.push('<div class="actions"><button class="small" data-act="retry">↻ Търси видео отново</button></div>');
   const sig = [uploads.map(v => v.id + ':' + (COMMENTS[v.id] || []).length), players.map(p => p.key), M.files.map(f => f.key), M.links.map(l => l.href),
-    M.mins.map(m => m.m + '+' + m.plus), M.mins.length && !!artFull(s), M.failed.length, M.pending, EXTRACT, MM.items.map(x => x.v.id), MSEL[s.key] || '', MM.need.length].join('|');
+    M.mins.map(m => m.m + '+' + m.plus + ':' + m.ctxs.length), M.halves.length, (M.mins.length || M.halves.length) && !!artFull(s), M.failed.length, M.pending, EXTRACT, MM.items.map(x => x.v.id), MSEL[s.key] || '', MM.need.length].join('|');
   return { html: out.join(''), sig };
 }
 function storyHasVideo(s, M){
@@ -3006,7 +3017,7 @@ function storyCard(s, dayed, grouped, hero){
       ${n > 1 ? `<h3>${n} статии от ${s.sources} ${s.sources > 1 ? 'източника' : 'източник'}</h3>
       <ul class="arts">${s.arts.map(a => `<li><div class="m">${esc(fmtDate(a.date))} · ${langTag(a)}${esc(a.src)}${isNewArt(a) ? ' · <b>ново</b>' : ''}</div>
         <a href="${esc(safeUrl(a.link))}" data-aid="${esc(a.aid)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>${DUP.has(a.aid) ? '<span class="dup">Дубликат</span>' : ''}${isRead(a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}</li>`).join('')}</ul>` : ''}
-      ${M.mins.length ? `<p class="mins"><span class="muted">Минути в статиите:</span> ${(f => M.mins.map(x => artMinHtml(s, x, f)).join(' '))(artFull(s))}</p>` : ''}
+      ${M.mins.length || M.halves.length ? `<p class="mins"><span class="muted">Минути в статиите:</span> ${(f => M.mins.map(x => artMinHtml(s, x, f)).join(' ') + ' ' + M.halves.map((h, i) => artHalfHtml(h, i, f)).join(' '))(artFull(s))}</p>` : ''}
       ${matchLinks(s, 1, 4)}
       <h3>Видео</h3>
       <div class="media" data-key="${esc(s.key)}" data-sig="${esc(media.sig)}">${media.html}</div>
@@ -3288,7 +3299,7 @@ function render(){
   // a photo for every story on screen (its first articles, one at a time); the videos of the first ones; all articles of opened stories
   queueExtract(list.slice(0, shown).map(photoNeed).filter(Boolean));
   queueExtract(list.slice(0, 30).flatMap(s => extractTargets(s).slice(0, 2)));
-  list.filter(s => EXPANDED.has(s.key)).forEach(s => queueExtract(extractTargets(s), true));
+  list.filter(s => EXPANDED.has(s.key)).forEach(s => queueExtract(extractTargets(s), true, true));
   loadMatchVids([...new Set(list.slice(0, shown).flatMap(s => storyMatchMedia(s).need))].slice(0, 80));
 }
 
@@ -5291,13 +5302,20 @@ const ebfuBy = (m, v) => v.by === 'home' ? m.home_name : v.by === 'away' ? m.awa
 // start is marked first where it isn't (the minute is worked out from it); the event the article tells of is proposed —
 // its kind, player and team read from the article's words (protocol.js, as from pasted text), with the match sheet — for
 // the member to confirm (or correct), then the recording goes to that minute. One already among the events is just shown.
-let ART_GO = null;   // { lg, mid, min: { m, plus, ctx, tags, from }, auto (open the recording when it is there), rec, ev, prep, err }
-const artNeed = g => (g.min.m <= 45 ? 'k1' : 'k2');   // the half's start the minute is counted from
+let ART_GO = null;   // { lg, mid, min: { m, plus, ctx, tags, from, ctxs } | null, half: { half, where, ctx, sent, prev, tags, from } | null,
+                     //   auto (open the recording when it is there), rec, ev, prep, n (the articles read), notDup }
+const artNeed = g => (g.half ? (g.half.half === 1 ? 'k1' : 'k2') : g.min.m <= 45 ? 'k1' : 'k2');   // the half's start it is counted from
 const artMin = g => parseMin(minLabel(g.min).replace("'", ''));
-function artGoStart(s, key){
-  const full = cardLinks(s, true).find(ebfuDone), g = storyMedia(s).mins.find(x => x.m + '+' + (x.plus || 0) === key);
-  if (!full || !g) return;
-  ART_GO = { lg: full.league, mid: String(full.id), min: g, auto: true };
+const artLbl = g => (g.half ? HALF_LBL[g.half.half] : minLabel(g.min));
+const artSrc = g => g.half || g.min;
+function artGoStart(s, key, hi){
+  const full = cardLinks(s, true).find(ebfuDone), M = storyMedia(s);
+  const g = key != null ? M.mins.find(x => x.m + '+' + (x.plus || 0) === key) : null, h = hi != null ? M.halves[hi] : null;
+  if (!full || (!g && !h)) return;
+  ART_GO = { lg: full.league, mid: String(full.id), min: g || null, half: h || null, auto: true };
+  // the match's other articles are read (again, with their sentences), so the event is read from all of them
+  const idx = linksReady() ? matchNewsIndex() : null;
+  queueExtract([s, ...((idx && idx.byMatch.get(String(full.id))) || []).filter(x => x !== s)].slice(0, 10).flatMap(st => extractTargets(st).slice(0, 4)), true, true);
   const d = FB.data[full.league], m = d && (d.matches || []).find(x => String(x.id) === String(full.id));
   if (VIEW === 'results' && FB.match && String(FB.match.id) === String(full.id) && m) {   // (the story is on this match's page)
     ebfuPaint();
@@ -5311,64 +5329,124 @@ function artGoMaybe(m){
   if (!g || g.mid !== String(m.id) || !g.auto || !got || !got.v.length || !approved() || !NOTE_LG.has(m.league) || EBFU_PLAYING) return;
   g.auto = false;
   const r = evRecording(m), i = r && r.i >= 0 ? r.i : 0, st = EVENTS[String(m.id)];
-  const k = halves((MARKS[String(m.id)] || {})[recKey(m, got.v[i], i)], (st && st.row && st.row.stop) || []);
-  requestAnimationFrame(() => ebfuPlay(m, i, k ? Math.max(0, k[artNeed(g)] - 20) : 0));
+  const k = halves((MARKS[String(m.id)] || {})[recKey(m, got.v[i], i)], (st && st.row && st.row.stop) || []), need = artNeed(g);
+  // (a half "в края" / "преди почивката": five minutes before its end; else its start)
+  const at = !k ? 0 : g.half && g.half.where === 'late' ? (need === 'k1' ? k.e1 : k.e2) - 300 : k[need] - (g.half ? 10 : 20);
+  requestAnimationFrame(() => ebfuPlay(m, i, Math.max(0, at)));
 }
 // on the match page, above the recording's buttons
 function artPageHtml(m){
   const g = ART_GO;
   if (!g || g.mid !== String(m.id)) return '';
   const got = EBFU_V.m[m.league + '|' + m.id], can = got && got.v.length && approved();
-  return `<div class="mart"><div class="vart-h"><b>${minLabel(g.min)}</b> от статия · <span data-noi18n>${esc(g.min.from || '')}</span><button class="vart-x" data-artx aria-label="Затвори" title="Затвори">×</button></div>
-    <p class="vart-q" data-noi18n>„…${esc(g.min.ctx || '')}…“</p>
-    ${can ? `<div class="evf-b"><button class="small primary" data-artplay>▶ Към ${minLabel(g.min)} в записа</button></div>` : '<p class="muted">Минутата се отваря в записа на целия мач — вижте по-долу как да го пуснете.</p>'}</div>`;
+  return `<div class="mart"><div class="vart-h"><b>${artLbl(g)}</b> от статия · <span data-noi18n>${esc(artSrc(g).from || '')}</span><button class="vart-x" data-artx aria-label="Затвори" title="Затвори">×</button></div>
+    <p class="vart-q" data-noi18n>„…${esc(artSrc(g).ctx || '')}…“</p>
+    ${can ? `<div class="evf-b"><button class="small primary" data-artplay>▶ Към ${artLbl(g)} в записа</button></div>` : '<p class="muted">Минутата се отваря в записа на целия мач — вижте по-долу как да го пуснете.</p>'}</div>`;
 }
 // in the player: the half's start to mark, the event to confirm, or the minute to see
 function artBoxHtml(m, rec){
   const g = ART_GO, id = String(m.id);
   if (!g || g.mid !== id) return '';
   g.rec = rec;
-  const st = EVENTS[id], stop = (st && st.row && st.row.stop) || [], mk = (MARKS[id] || {})[rec] || {}, lbl = minLabel(g.min), need = artNeed(g);
-  const box = body => `<div class="vart" role="region" aria-label="Минута от статия"><div class="vart-h"><b>${lbl}</b> от статия · <span data-noi18n>${esc(g.min.from || '')}</span>
-    <button class="vart-x" data-artx aria-label="Затвори" title="Затвори">×</button></div><p class="vart-q" data-noi18n>„…${esc(g.min.ctx || '')}…“</p>${body}</div>`;
+  const st = EVENTS[id], stop = (st && st.row && st.row.stop) || [], mk = (MARKS[id] || {})[rec] || {}, lbl = artLbl(g), need = artNeed(g), src = artSrc(g);
+  const box = body => `<div class="vart" role="region" aria-label="Минута от статия"><div class="vart-h"><b>${lbl}</b> от статия · <span data-noi18n>${esc(src.from || '')}</span>
+    <button class="vart-x" data-artx aria-label="Затвори" title="Затвори">×</button></div><p class="vart-q" data-noi18n>„…${esc(src.sent || src.ctx || '')}…“</p>${body}</div>`;
   if (mk[need] == null) {
     const k = halves(mk, stop), est = k ? k[need] : null, asked = MARK_ASK && MARK_ASK.mid === id && MARK_ASK.half === need;
-    return box(`<p>${need === 'k1' ? `За да отидем на ${lbl}, отбележете първо <b>началото на 1-во полувреме</b>` : `За да отидем на ${lbl}, отбележете първо <b>началото на 2-ро полувреме</b>`}: пуснете записа до сигнала на съдията и натиснете бутона.</p>
+    return box(`<p>${g.half ? `За да отидем на ${lbl}, отбележете първо <b>${need === 'k1' ? 'началото на 1-во полувреме' : 'началото на 2-ро полувреме'}</b>` : need === 'k1' ? `За да отидем на ${lbl}, отбележете първо <b>началото на 1-во полувреме</b>` : `За да отидем на ${lbl}, отбележете първо <b>началото на 2-ро полувреме</b>`}: пуснете записа до сигнала на съдията и натиснете бутона.</p>
       <div class="evf-b"><button class="small primary" data-mk="${need}">${need === 'k1' ? 'Тук започва 1-во полувреме' : 'Тук започва 2-ро полувреме'}</button>${est != null ? `<button class="small" data-mkgo="${Math.max(0, Math.round(est - 30))}">Към ≈ ${hms(est)}</button>` : ''}</div>
       ${asked ? '<p class="vmk-warn"><span>Потвърдете отбелязването в списъка по-долу.</span></p>' : ''}
       ${need === 'k2' && mk.k1 == null ? '<p class="muted">Отбележете и началото на 1-во полувреме — така минутите на всички събития стават точни.</p>' : ''}`);
   }
   if (!st || st === 'loading' || st.err) return box('<p class="muted">Зареждаме събитията на мача…</p>');
-  if (!g.ev) { if (!g.prep) { g.prep = true; artPrepare(m).then(() => eventsPaint()); } return box('<p class="muted">Разчитаме събитието от статията…</p>'); }
-  const ev = g.ev, dup = artDup(m, ev), show = cls => `<button class="small${cls}" data-artshow>Покажи ${lbl}</button>`;
-  const team = ev.side ? ` <span class="evw">(<span data-noi18n>${esc(teamName(ev.side === 'h' ? m.home_name : m.away_name))}</span>)</span>` : '';
+  // (read again when more articles about it have been opened since)
+  if (!g.ev || (!g.prep && artContexts(m, g).length > (g.n || 0))) { if (!g.prep) { g.prep = true; artPrepare(m).then(() => { if (ART_GO === g) g.prep = false; eventsPaint(); }); }
+    if (!g.ev) return box('<p class="muted">Разчитаме събитието от статията…</p>'); }
+  const ev = g.ev, team = ev.side ? ` <span class="evw">(<span data-noi18n>${esc(teamName(ev.side === 'h' ? m.home_name : m.away_name))}</span>)</span>` : '';
+  if (g.half) {   // no minute in the article: the member finds the moment, or writes the minute
+    const like = !g.notDup && artDupHalf(m, ev, g.half.half), k = halves(mk, stop), endAt = k ? (need === 'k1' ? k.e1 : k.e2) : null;
+    if (like) return box(`<p>Може вече да е в събитията на мача:</p><div class="vart-ev">${evText(like)} <button class="evt" data-artlike>${esc(like.min)}'</button></div>
+      <div class="evf-b"><button class="small" data-artnotdup>Друго е — отбележи го</button></div>`);
+    return box(`<p>Събитието от статията:</p><div class="vart-ev">${evText(ev)}${team}</div>
+      <p>Статията не казва минутата. Пуснете записа до момента и натиснете „Тук е“ — или напишете минутата.</p>
+      <div class="evf-b"><button class="small primary" data-arthere>Тук е</button><button class="small" data-arttype>Напиши минутата</button>
+        ${k ? `<button class="small" data-mkgo="${Math.max(0, Math.round(k[need] - 10))}">Към началото</button>` : ''}${endAt != null && g.half.where === 'late' ? `<button class="small" data-mkgo="${Math.max(0, Math.round(endAt - 300))}">Към края</button>` : ''}</div>`);
+  }
+  const dup = artDup(m, ev), show = cls => `<button class="small${cls}" data-artshow>Покажи ${lbl}</button>`;
   if (dup) return box(`<p>Вече е в събитията на мача:</p><div class="vart-ev">${evText(dup)} <b class="vart-min">${esc(dup.min)}'</b></div><div class="evf-b">${show(' primary')}</div>`);
   const can = canMark(m), pub = canAddEv(m) && !EV_PRIV_K.has(ev.k);
   return box(`<p>Събитието от статията:</p><div class="vart-ev">${evText(ev)}${team} <b class="vart-min">${esc(ev.min)}'</b></div>
     <p>${can ? `Вярно ли е? ${pub ? 'Ще се добави към събитията на мача.' : 'Ще се добави като ваша лична бележка.'}` : 'Вярно ли е?'}</p>
     <div class="evf-b">${can ? `<button class="small primary" data-artyes>Вярно е — добави</button><button class="small" data-artfix>Поправи</button>` : ''}${show('')}</div><p class="evf-err" role="status"></p>`);
 }
-// the event the article tells of: read from its words, as a line of pasted text is (kind, player, team, score), at the
-// article's minute; a kind the words don't say comes from what the article's finder saw around the minute
+// the event the articles tell of. Every article about the match that gives this minute (or the half's own sentence) is read:
+// the kind from the minute's own words, the player from the sentence (the one named nearest to what happened; then the
+// sentence before — "… Пимента. В 78-ата минута той …"), never one of the match's referees; then what most of them say.
+// A kind the words don't say comes from what the article finder saw around it.
+function artContexts(m, g){
+  if (g.half) return [g.half];
+  const out = [...(g.min.ctxs || [{ ctx: g.min.ctx, tags: g.min.tags || [], from: g.min.from }])], seen = new Set(out.map(c => c.sent || c.ctx));
+  const idx = linksReady() ? matchNewsIndex() : null;
+  for (const st of (idx && idx.byMatch.get(String(m.id))) || []) for (const a of extractTargets(st)) {
+    const r = X[a.aid];
+    for (const x of (r && r.ok && r.minutes) || []) if (x.m === g.min.m && (x.plus || 0) === (g.min.plus || 0) && !seen.has(x.sent || x.ctx)) {
+      seen.add(x.sent || x.ctx); out.push({ ctx: x.ctx, sent: x.sent, seg: x.seg, prev: x.prev, tags: x.tags || [], from: a.src });
+    }
+  }
+  return out;
+}
+const KIND_OF_TAGS = t => t.includes('og') ? 'og' : t.includes('miss') ? 'miss' : t.includes('void') ? 'void' : t.includes('goal') && t.includes('penalty') ? 'pen' : t.includes('goal') ? 'goal'
+  : t.includes('red') ? 'r' : t.includes('yellow') ? 'y' : t.includes('var') ? 'var' : 'other';
 async function artPrepare(m){
-  const g = ART_GO, want = artMin(g);
+  const g = ART_GO, ctxs = artContexts(m, g);
   let e = null;
   try {
     if (!window.Protocol) await loadScript('/protocol.js?v=' + PROTOCOL_V);
-    const r = Protocol.parse(Protocol.lines(g.min.ctx || ''), repSheet(m), { h: repWords(teamName(m.home_name)), a: repWords(teamName(m.away_name)) });
-    e = (r.events || []).find(x => x.min === want.min) || (r.events || [])[0] || null;
+    const sheet = repSheet(m), teams = { h: repWords(teamName(m.home_name)), a: repWords(teamName(m.away_name)) };
+    const crew = crewOf(m), opts = { skip: crew ? crew.crew.map(c => c.n) : [] };
+    const read = t => (t ? Protocol.readEvent(t, sheet, teams, opts) : null);
+    const votes = { k: new Map(), p: new Map(), side: new Map(), s: new Map() }, vote = (w, v, n = 1) => { if (v) w.set(v, (w.get(v) || 0) + n); };
+    let first = null;
+    for (const c of ctxs) {
+      const own = read(c.seg || c.sent || c.ctx), whole = c.seg ? read(c.sent) : own;
+      if (!own) continue;
+      first = first || { own, c };
+      const k = own.k !== 'other' ? own.k : (whole && whole.k !== 'other' ? whole.k : KIND_OF_TAGS(c.tags || []));
+      vote(votes.k, k, k === 'other' ? 0.1 : 1);
+      // the player: in the minute's own words, the whole sentence, the sentence before (a name only)
+      const who = [own, whole, read(c.prev)].find(x => x && x.p) || null;
+      if (who) { vote(votes.p, who.p + '|' + (who.n || '') + '|' + (who.p2 || ''), who.n ? 2 : 1); vote(votes.side, who.side); }
+      vote(votes.side, own.side); vote(votes.s, own.s || (whole && whole.s));
+    }
+    const top = w => [...w.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (first) {
+      const k = (top(votes.k) || ['other'])[0], pv = top(votes.p), side = (top(votes.side) || [''])[0];
+      e = { k, side };
+      if (pv) { const [p, n, p2] = pv[0].split('|'); e.p = p; if (n) e.n = n; if (p2) e.p2 = p2; }
+      if (['goal', 'pen', 'og'].includes(k) && top(votes.s)) e.s = top(votes.s)[0];
+      // the description: a card's or a ruled-out goal's reason ("за удар с лакът", "заради засада"); anything else: the
+      // minute's own words, as the article has them
+      const words = (first.c.seg || first.c.sent || first.c.ctx || '').replace(/\s+/g, ' ').trim();
+      const why = words.match(/(?:за|заради|поради|след)\s+([^,.;]{3,80})/i);
+      if (['y', 'yr', 'r', 'void', 'var', 'miss'].includes(k) && why) e.why = why[1].trim();
+      else if (!['goal', 'pen', 'og', 'sub'].includes(k)) e.why = words.slice(0, 200);
+    }
   } catch (err) { log('article minute: ' + (err.message || err)); }
-  e = { ...(e || { k: 'other' }), min: want.min, h: want.h, m: want.m, x: want.x };
-  const t = g.min.tags || [];
-  if (e.k === 'other') e.k = t.includes('goal') && t.includes('penalty') ? 'pen' : t.includes('goal') ? 'goal' : t.includes('red') ? 'r' : t.includes('yellow') ? 'y' : t.includes('var') ? 'var' : 'other';
-  if (e.k === 'other' && !e.why) e.why = String(g.min.ctx || '').slice(0, 200);
-  if (g === ART_GO) g.ev = e;
+  const src = artSrc(g);
+  e = e || { k: KIND_OF_TAGS(src.tags || []), side: '', ...(KIND_OF_TAGS(src.tags || []) === 'other' ? { why: String(src.sent || src.ctx || '').slice(0, 200) } : {}) };
+  if (!g.half) { const want = artMin(g); Object.assign(e, { min: want.min, h: want.h, m: want.m, x: want.x }); }
+  else Object.assign(e, { min: '', h: g.half.half, m: null, x: 0 });
+  if (g === ART_GO) { g.ev = e; g.n = ctxs.length; }
 }
 // one of the match's events at that minute (a minute either side) and of the same sort: the article's event is there
 const evGroup = k => ['goal', 'pen', 'og'].includes(k) ? 'g' : ['y', 'yr', 'r'].includes(k) ? 'c' : ['var', 'void'].includes(k) ? 'v' : k;
 function artDup(m, ev){
   const at = e => e.m + (e.x || 0);
   return mergedEvents(m).find(e => !e.gone && e.m != null && e.h === ev.h && Math.abs(at(e) - at(ev)) <= 1 && evGroup(e.k) === evGroup(ev.k)) || null;
+}
+function artDupHalf(m, ev, h){
+  const last = p => shortName(p || '').toLowerCase().split(' ').pop();
+  return mergedEvents(m).find(e => !e.gone && e.h === h && evGroup(e.k) === evGroup(ev.k) && (!ev.p || (e.p && last(e.p) === last(ev.p)))) || null;
 }
 // to the minute in the recording open now (an event marked in this recording: its own moment)
 function artShow(m, ev){
@@ -6133,9 +6211,9 @@ async function evSave(m, form){
       const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
       const { error } = await SB.from('match_user_events').insert(ins); if (error) throw error;
     }
-    const art = !ev && EV_FORM && EV_FORM.art && ART_GO;
+    const art = !ev && EV_FORM && EV_FORM.art && ART_GO, here = art && EV_FORM.t != null;
     await evReload(m);
-    if (art) artShow(m, row);
+    if (art) artShow(m, here ? null : row);
   } catch (e) { form.querySelector('button[type=submit]').disabled = false; evSay(form, 'Не се запази: ' + (e.message || e)); }
 }
 async function evDelete(m, form){
@@ -6299,6 +6377,16 @@ function ebfuPlay(m, i, at){
         if (e.target.closest('.vart [data-artx]')) { ART_GO = null; eventsPaint(); ebfuPaint(); return; }
         if (e.target.closest('[data-artshow]') && ART_GO) { const ev = ART_GO.ev && (artDup(m, ART_GO.ev) || ART_GO.ev); artShow(m, ev); return; }
         const ay = e.target.closest('[data-artyes]'); if (ay && ART_GO) { artAdd(m, ay); return; }
+        if (e.target.closest('[data-artnotdup]') && ART_GO) { ART_GO.notDup = true; eventsPaint(); return; }
+        if (e.target.closest('[data-artlike]') && ART_GO && ART_GO.ev) { artShow(m, artDupHalf(m, ART_GO.ev, ART_GO.half.half)); return; }
+        const ah = e.target.closest('[data-arthere],[data-arttype]');
+        if (ah && ART_GO && ART_GO.ev) {   // the form, filled in with the article's event: at this moment of the recording, or a minute to write
+          const ev = ART_GO.ev, here = 'arthere' in ah.dataset, t = here ? VPlayer.time() : null, st = EVENTS[String(m.id)];
+          const at = t != null ? minuteAt(t, (MARKS[String(m.id)] || {})[ART_GO.rec], (st && st.row && st.row.stop) || []) : '';
+          EV_FORM = { mid: String(m.id), key: 'new', where: 'player', art: true, k: ev.k, min: at, side: ev.side || '', p: ev.p, p2: ev.p2, n: ev.n, why: ev.why, s: ev.s,
+            ...(t != null ? { rec: ART_GO.rec, t: Math.round(t * 10) / 10 } : {}) };
+          eventsPaint(); return;
+        }
         if (e.target.closest('[data-artfix]') && ART_GO && ART_GO.ev) {   // the form, filled in with the article's event
           const ev = ART_GO.ev;
           EV_FORM = { mid: String(m.id), key: 'new', where: 'player', art: true, k: ev.k, min: ev.min, side: ev.side || '', p: ev.p, p2: ev.p2, n: ev.n, why: ev.why, s: ev.s };
@@ -6905,7 +6993,7 @@ function renderMatchPage(box, force){
   if (idx) {
     MP_SEEN = lg + '|' + id;
     const ss = idx.byMatch.get(String(id)) || [];
-    queueExtract(ss.slice(0, 10).flatMap(st => extractTargets(st).slice(0, 2)));
+    queueExtract(ss.slice(0, 10).flatMap(st => extractTargets(st).slice(0, 2)), false, true);
   }
   const key = ['match', lg, id, d.ver, SHEETS.ver, [...FB.open].join(','), AUTH, USER ? USER.id : '-', approved(), EBFU ? EBFU.at : EBFU_EXPIRED].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;
@@ -7962,8 +8050,8 @@ function toggleMatchNews(id){
   refreshMatchNews();
   if (open) {
     const idx = matchNewsSoon(), ss = (idx && idx.byMatch.get(id)) || [];
-    queueExtract(ss.slice(0, 10).flatMap(s => extractTargets(s).slice(0, 2)));
-    ss.filter(s => EXPANDED.has(s.key)).forEach(s => queueExtract(extractTargets(s), true));
+    queueExtract(ss.slice(0, 10).flatMap(s => extractTargets(s).slice(0, 2)), false, true);
+    ss.filter(s => EXPANDED.has(s.key)).forEach(s => queueExtract(extractTargets(s), true, true));
   }
 }
 // the matches a story is about, for its card in the news feed
@@ -7996,11 +8084,13 @@ function bindStoryEvents(container, redraw){
     if (g) { const [lg, id] = g.dataset.gomatch.split('|'); openMatch(lg, id); return; }
     const am = e.target.closest('[data-artmin]');
     if (am) { const card = am.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, am.dataset.artmin); return; }
+    const ah = e.target.closest('[data-arthalf]');
+    if (ah) { const card = ah.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, null, Number(ah.dataset.arthalf)); return; }
     const mg = e.target.closest('[data-mgmore]');
     if (mg) { MG_OPEN.add(mg.dataset.mgmore); redraw(); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     const card = b.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (!s) return;
-    if (b.dataset.act === 'expand') { EXPANDED.has(s.key) ? EXPANDED.delete(s.key) : EXPANDED.add(s.key); if (EXPANDED.has(s.key)) queueExtract(extractTargets(s), true); redraw(); }
+    if (b.dataset.act === 'expand') { EXPANDED.has(s.key) ? EXPANDED.delete(s.key) : EXPANDED.add(s.key); if (EXPANDED.has(s.key)) queueExtract(extractTargets(s), true, true); redraw(); }
     if (b.dataset.act === 'read') setRead(s.arts.map(a => a.aid), !storyRead(s));
     if (b.dataset.act === 'mvid') { MSEL[s.key] = MSEL[s.key] === b.dataset.vid ? '' : b.dataset.vid; redraw(); }
     if (b.dataset.act === 'retry') { const t = extractTargets(s); t.forEach(a => delete X[a.aid]); saveX(); queueExtract(t, true); redraw(); }
@@ -8118,7 +8208,7 @@ function initUI(){
     if (i >= shown) shown = Math.ceil((i + 1) / PAGE_SIZE) * PAGE_SIZE;
     const s = FEED_LIST[i];
     for (const st of FEED_LIST) if (dayNo(st.date) === dayNo(s.date)) { const m = cardLinks(st)[0]; if (m) MG_OPEN.add(m.league + '|' + m.id); }   // (not folded in its match)
-    EXPANDED.add(key); queueExtract(extractTargets(s), true); render();
+    EXPANDED.add(key); queueExtract(extractTargets(s), true, true); render();
     const card = [...$('#feed').querySelectorAll('.card[data-key]')].find(c => c.dataset.key === key);
     if (card) card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
