@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=27b39c22"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=5c7904da"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -166,8 +166,6 @@
   .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
   /* members' videos: Referee Committee status, categories, admin tools */
   .badge.rcok{background:var(--ok)} .badge.rcno{background:var(--chip);color:var(--muted)}
-  .rcnote{border-left:4px solid var(--line);background:var(--chip);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}
-  .rcnote.ok{border-left-color:var(--ok)} .rcnote p{margin:4px 0 0;white-space:pre-wrap}
   .vcard.picked{outline:2px solid var(--accent);outline-offset:-1px}
   /* the gallery: a picture and the title; the rest is in the player (vplayer.js) */
   .vbar{display:flex;align-items:center;gap:10px;margin:14px 0 2px;flex-wrap:wrap}
@@ -188,9 +186,14 @@
   .vprev.on~.vplay{opacity:0}
   @media (hover:none){ .vplay{opacity:.9;width:38px;height:38px;margin:-19px 0 0 -19px} .vplay svg{width:20px;height:20px} }
   .vdur,.vext{position:absolute;right:6px;bottom:6px;z-index:2;background:rgba(0,0,0,.78);color:#fff;font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:5px;font-variant-numeric:tabular-nums}
-  .vok{position:absolute;left:6px;top:6px;z-index:2;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--badge-ink);font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
   .vtitle{margin:8px 2px 0;font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
   .vtile .pick{position:absolute;right:6px;top:6px;z-index:3;background:rgba(0,0,0,.55);border-radius:6px;padding:4px;display:none}
+  .vtile .vdel{position:absolute;left:6px;top:6px;z-index:3;min-width:30px;height:30px;padding:0 8px;border:0;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer;opacity:0;transition:opacity .15s}
+  .vtile:hover .vdel,.vtile .vdel:focus-visible,.vtile .vdel.sure{opacity:1}
+  @media (hover:none){ .vtile .vdel{opacity:.8} }
+  .vtile .vdel.sure{background:var(--err);font-weight:750;font-size:13px}
+  #videoList.selecting .vtile .vdel{display:none}
+  button.danger.sure{color:#fff;background:var(--err);border-color:var(--err)}
   #videoList.selecting .vtile .pick{display:inline-flex}
   #videoList.selecting .vnote{display:none}
   .vbar .vsel.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -3413,11 +3416,10 @@ function preserveForm(container, draw){
 }
 
 /* ======================= UI: VIDEOS ======================= */
-// Members' clips: Bulgarian / World → Laws-of-the-Game category (the Referee Committee's ✓ shows on each clip; there is no
-// filter for it any more).
+// Members' clips and the matches' moments: Bulgarian / World → Laws-of-the-Game category. (The Referee Committee's
+// approval, a ✓ on each clip, is gone from the site.)
 // Only approved members see them (the database enforces it). The admin keeps the categories and sorts the videos.
 const VREGION = { bg: 'Български клипове', world: 'Световни клипове' };
-const VREVIEW = { approved: 'Одобрени от Съдийската комисия', unchecked: 'Непроверени от Съдийската комисия' };
 const VSEL = Object.assign({ region: 'bg', status: '', cat: '', src: '' }, loadJSON('bgRefWatch.vsel') || {}, { status: '' });
 // three sections: every clip, the moments of the matches' recordings (links into ebfu.net's archive) and the clips the
 // members uploaded (a file, Google Drive, a link); and, for the admins, the matches' events to make moments of
@@ -3435,7 +3437,7 @@ const vMatch = (v, sel) => vRegion(v) === sel.region && (sel.src === 'mom' ? isM
 function renderVideos(){
   const box = $('#uploadBox'), member = approved();
   $('#vIntro').textContent = member
-    ? 'Клипове, споделени от членовете: български и световни, подредени по Правилата на играта. ✓ — одобрен от Съдийската комисия.'
+    ? 'Клипове, споделени от членовете: български и световни, подредени по Правилата на играта, и моменти от записите на мачовете.'
     : 'Клипове, споделени от членовете — само за одобрени членове.';
   // the upload form is only re-drawn when who is logged in, the story it's for or the category list changes — never while typing
   const upKey = [AUTH, USER && USER.id, member, PREFILL ? PREFILL.article_key : '', CATV_VER].join('|');
@@ -3471,7 +3473,7 @@ function renderVideos(){
     LIST_KEY = listKey;
     VPlayer.stopPreview();
     const vids = VIDEOS.filter(v => vMatch(v, VSEL) && (!vq.keys.length || (cl => vq.keys.every(k => cl.has(k)))(clubsOfText([v.match, v.title].join(' \n '))))
-      && (!text || norm([v.title, v.match, v.description, v.minutes, v.uploader_name, v.committee_note, ...(CUTS[v.id] || []).flatMap(c => [c.title, c.note]),
+      && (!text || norm([v.title, v.match, v.description, v.minutes, v.uploader_name, ...(CUTS[v.id] || []).flatMap(c => [c.title, c.note]),
       ...[...vCats(v)].map(catName)].join(' ')).includes(text)));
     LAST_Q = vids.map(v => v.id);
     const first = vids.find(v => vItem(v).kind !== 'link');
@@ -3551,18 +3553,18 @@ function vItem(v){
 // a tile: the picture (a muted preview plays in it) and the title — nothing else
 function videoTile(v, q, pick){
   if (isMoment(v)) return momTile(v, q, pick);
-  const x = vItem(v), d = VPlayer.duration(v.id), ok = v.review_status === 'approved';
+  const x = vItem(v), d = VPlayer.duration(v.id);
   return `<article class="vtile${VPICK.has(v.id) ? ' picked' : ''}" id="v-${esc(v.id)}">
     <button class="vthumb" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}"${x.kind === 'file' ? ` data-vprev="${esc(v.id)}"` : ''} aria-label="${esc(v.title)}">
       ${x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-vimg="${esc(v.id)}">`
         : `<span class="vph" data-vthumb="${esc(v.id)}">${x.kind === 'link' ? '↗' : ''}</span>`}
       <span class="vplay">${PLAY_ICON}</span>
       ${x.kind === 'link' ? `<span class="vext">↗ ${esc(x.host || 'линк')}</span>` : d ? `<span class="vdur">${esc(fmtDur(d))}</span>` : ''}
-      ${ok ? '<span class="vok" title="Одобрено от Съдийската комисия">✓</span>' : ''}
       ${(NOTES[v.id] || []).length ? '<span class="vnote" title="Имате бележки към този клип">📝</span>' : ''}
       ${(CUTS[v.id] || []).length ? `<span class="vcut" title="Откъси в този клип">✂ ${(CUTS[v.id] || []).length}</span>` : ''}
     </button>
     ${pick && isAdmin() ? `<label class="pick" title="Избери за преместване или копиране"><input type="checkbox" data-pick="${esc(v.id)}"${VPICK.has(v.id) ? ' checked' : ''}></label>` : ''}
+    ${pick && canDeleteVideo(v) ? `<button class="vdel" data-vdel="${esc(v.id)}" title="Изтрий клипа" aria-label="Изтрий клипа">🗑</button>` : ''}
     <h3 class="vtitle" title="${esc(v.title)}">${esc(v.title)}</h3>
   </article>`;
 }
@@ -3665,6 +3667,12 @@ function momFound(){
   EBFU_VER++;
   syncPlayer();
   if (VIEW === 'videos') renderVideos();
+  if (MOM_WAIT) {   // (the event whose review waited for its recording)
+    const x = EVPOOL.list.find(y => y.ref === MOM_WAIT), fake = x && { ebfu_rec: x.at.rec }, { lg, mid } = fake ? momRec(fake) : {};
+    if (!x) MOM_WAIT = '';
+    else if (momRecording(fake)) { MOM_WAIT = ''; evpReview(x.ref); }
+    else if (EBFU_V.x[lg + '|' + mid] || EBFU_V.r[lg + '|' + x.m.round] > Date.now() - 60e3) { MOM_WAIT = ''; toast('Записът на мача не е намерен във видеоархива на ebfu.net.'); }
+  }
 }
 // a moment as the player plays it: the stretch of the recording file, or a word on why it can't play yet
 function momItem(v, base){
@@ -3685,10 +3693,10 @@ function momTile(v, q, pick){
       <span class="vmom"><b>${esc(v.minutes ? v.minutes + "'" : '▶')}</b><span data-noi18n>${esc(v.match || '')}</span></span>
       <span class="vplay">${PLAY_ICON}</span>
       <span class="vext">ebfu.net · ${esc(fmtDur(len))}</span>
-      ${v.review_status === 'approved' ? '<span class="vok" title="Одобрено от Съдийската комисия">✓</span>' : ''}
       ${(NOTES[v.id] || []).length ? '<span class="vnote" title="Имате бележки към този клип">📝</span>' : ''}
     </button>
     ${pick && isAdmin() ? `<label class="pick" title="Избери за преместване или копиране"><input type="checkbox" data-pick="${esc(v.id)}"${VPICK.has(v.id) ? ' checked' : ''}></label>` : ''}
+    ${pick && canDeleteVideo(v) ? `<button class="vdel" data-vdel="${esc(v.id)}" title="Изтрий клипа" aria-label="Изтрий клипа">🗑</button>` : ''}
     <h3 class="vtitle" title="${esc(v.title)}">${esc(v.title)}</h3>
   </article>`;
 }
@@ -3704,9 +3712,11 @@ function momInfoHtml(v){
 let MOM_FORM = null;   // { vid (0: new), rec, m, a, b, title, note, msg }
 function momFormHtml(f){
   const ok = isFinite(f.a) && isFinite(f.b) && f.b > f.a;
-  const t = (n, k) => `<label>${n}<span class="cutf"><input name="cut_${k}" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0:00.0" value="${esc(fmtT(f[k]))}"><button type="button" class="small" data-momnow="${k}" title="Моментът, в който е записът сега">⌖ Сега</button></span></label>`;
+  const t = (n, k) => `<label>${n}<span class="cutf"><input name="cut_${k}" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0:00.0" value="${esc(fmtT(f[k]))}"><button type="button" class="small" data-momnow="${k}" title="Моментът, в който е записът сега">⌖ Сега</button>`
+    + `<button type="button" class="small" data-momstep="${k}:-5" title="5 секунди по-рано">−5 с</button><button type="button" class="small" data-momstep="${k}:5" title="5 секунди по-късно">+5 с</button></span></label>`;
   return `<form class="cutform momform" id="momf-${esc(f.vid || 'new')}" novalidate>
-    <div class="cuthd"><b>${f.vid ? 'Начало и край на момента' : 'Нов момент във Видео'}</b></div>
+    <div class="cuthd"><b>${f.vid ? 'Начало и край на момента' : f.review ? 'Преглед на момента' : 'Нов момент във Видео'}</b></div>
+    ${f.review ? '<p class="vhint">Моментът още не е във Видео. Изгледайте го, преместете началото и края, ако трябва, сменете името — и го добавете.</p>' : ''}
     <div class="cutt">${t('Начало', 'a')}${t('Край', 'b')}<span class="cutlen" aria-live="polite">${ok ? esc(fmtLen(f.b - f.a)) : ''}</span></div>
     ${f.vid ? '' : `<label>Име<input name="cut_title" maxlength="200" autocomplete="off" value="${esc(f.title)}" placeholder="Напр. Дузпа 67′ — контакт в наказателното поле"></label>
     <label>Описание (по желание)<textarea name="cut_note" maxlength="4000" rows="2" placeholder="Решението, правилото, какво да се гледа">${esc(f.note)}</textarea></label>`}
@@ -3771,14 +3781,16 @@ async function momSave(form){
     return;
   }
   const m = f.m, st = EVENTS[String(m.id)], stop = (st && st.row && st.row.stop) || [];
-  const min = minuteAt((f.a + f.b) / 2, (MARKS[String(m.id)] || {})[f.rec], stop);
+  const min = f.minutes || minuteAt((f.a + f.b) / 2, (MARKS[String(m.id)] || {})[f.rec], stop);
   const row = { title: f.title.trim().replace(/\s+/g, ' ').slice(0, 200), description: f.note.trim().slice(0, 4000) || null, match: `${teamName(m.home_name)} – ${teamName(m.away_name)}`,
     match_date: m.kickoff ? sofiaDay(m.kickoff) : null, minutes: min && min !== 'почивка' ? min : null, region: 'bg', division: LG_DIV[m.league] || null,
-    ebfu_rec: f.rec, clip_start: r1(f.a), clip_end: r1(f.b) };
+    ebfu_rec: f.rec, clip_start: r1(f.a), clip_end: r1(f.b), ...(f.ref ? { event_ref: f.ref } : {}) };
   const { data, error } = await SB.from('videos').insert(row).select('*').single();
   if (error) { btn.disabled = false; say('Не се добави: ' + error.message, 'err'); return; }
   VIDEOS.unshift(data); CLIP_M[m.id] = m; VID_VER++;
-  MOM_FORM = null; momMarks(); VPlayer.range(null); VPlayer.refreshDetails();
+  const reviewed = f.review;
+  MOM_FORM = null; momMarks(); VPlayer.range(null);
+  if (reviewed) { VPlayer.close(); renderVideos(); } else VPlayer.refreshDetails();
   toast('Добавено във Видео.');
 }
 // its buttons (the clips' player and the whole match's): true when the click was one of them
@@ -3788,8 +3800,18 @@ function momClick(e){
   const form = e.target.closest('.momform');
   if (!form) return false;
   const nw = e.target.closest('[data-momnow]'); if (nw) { momNow(form, nw.dataset.momnow); return true; }
+  const sp = e.target.closest('[data-momstep]');
+  if (sp) {   // 5 seconds earlier or later (cut shorter, made longer); the stretch plays again from where it changed
+    const [k, d] = sp.dataset.momstep.split(':'), el = form.querySelector(`[name="cut_${k}"]`), t = parseT(el.value);
+    if (!isFinite(t)) return true;
+    el.value = fmtT(Math.max(0, t + Number(d)));
+    momInput(form);
+    const f = MOM_FORM;
+    if (f && isFinite(f.a) && isFinite(f.b) && f.b > f.a) { VPlayer.range({ start: f.a, end: f.b, label: 'Пробва се' }); if (k === 'b') VPlayer.jump(Math.max(f.a, f.b - 4)); }
+    return true;
+  }
   if (e.target.closest('[data-momtry]')) { momTry(form); return true; }
-  if (e.target.closest('[data-momcancel]')) { momStop(); return true; }
+  if (e.target.closest('[data-momcancel]')) { if (MOM_FORM && MOM_FORM.review) { MOM_FORM = null; VPlayer.close(); } else momStop(); return true; }
   return false;
 }
 // the admins' list in Videos: every event marked in the matches (not the substitutions; the members' private notes stay
@@ -3857,7 +3879,7 @@ function evPoolHtml(){
         <div class="muted"><a href="${esc(matchHref(m))}" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</a> · <span>${esc(LEAGUES[m.league] || '')}</span> · <span>${esc(m.kickoff ? bgDay(Date.parse(m.kickoff)) : '')}</span>
           · <span>${x.at ? `${x.at.exact ? 'отбелязано в записа' : '≈ по минутата'} ${esc(fmtDur(x.at.t))}` : 'без момент в записа'}</span></div></div>
       <div class="evpa">${v ? `<button class="small" data-vplay="${esc(v.id)}" data-vq="${esc(v.id)}">✓ Във Видео</button>`
-        : x.at ? `<button class="small primary" data-evpadd="${esc(x.ref)}">➕ Добави</button>`
+        : x.at ? `<button class="small primary" data-evpadd="${esc(x.ref)}" title="Преглед: изгледайте го, преместете началото и края, сменете името и го добавете">➕ Добави</button>`
         : `<a class="btn small" href="${esc(matchHref(m))}" title="Отбележете началото на полувремето в записа: минутите водят до момента">Отбележи полувремето</a>`}</div></li>`;
   };
   return `<div class="evpool">
@@ -3868,21 +3890,41 @@ function evPoolHtml(){
     ${list.length ? `<ul class="evplist">${list.slice(0, EVP.n).map(row).join('')}</ul>${list.length > EVP.n ? `<button class="small" data-evpmore>Още ${list.length - EVP.n}</button>` : ''}`
       : '<div class="empty">Няма събития за добавяне.</div>'}</div>`;
 }
-async function evpAdd(ref, btn){
+// ➕ in the list: the moment is looked at before it goes to Videos — the recording opens at the proposed stretch (playing
+// it), with its start, end, name and description to change: cut shorter, made longer, renamed — and only „Добави във
+// Видео“ adds it. A recording this member's look at the archive hasn't found yet is looked for first.
+let MOM_WAIT = '';   // the event waiting for its recording, to be reviewed once it is found
+function evpReview(ref){
   const x = EVPOOL.list.find(y => y.ref === ref);
-  if (!x || !x.at || !SB) return;
-  btn.disabled = true;
+  if (!x || !x.at) return;
+  const fake = { ebfu_rec: x.at.rec }, rec = momRecording(fake), { lg, mid } = momRec(fake);
+  if (!rec) {
+    if (!momCan()) { toast('Моментите се преглеждат от записа в ebfu.net: свържете ebfu.net в „Профил“.'); return; }
+    if (EBFU_V.x[lg + '|' + mid]) { toast('Записът на мача не е във видеоархива на ebfu.net.'); return; }
+    MOM_WAIT = ref; CLIP_M[mid] = x.m;
+    MOM_ASKED.delete(lg + '|' + x.m.round);
+    toast('Търсим записа на мача в ebfu.net…');
+    momFind(fake);
+    return;
+  }
   const m = x.m, e = x.e, r1 = t => Math.round(t * 10) / 10;
-  const a = Math.max(0, x.at.t - (x.at.exact ? 20 : 15)), b = x.at.t + (x.at.exact ? 40 : 75);
   const kind = EV_TITLE[e.k] || (EV_KIND.find(k => k[0] === e.k) || [0, 'Момент'])[1];
-  const title = [kind, e.p, `${teamName(m.home_name)} – ${teamName(m.away_name)}${e.min ? ' ' + e.min + "'" : ''}`].filter(Boolean).join(' · ').slice(0, 200);
-  const row = { title, match: `${teamName(m.home_name)} – ${teamName(m.away_name)}`, match_date: m.kickoff ? sofiaDay(m.kickoff) : null, minutes: e.min || null,
-    description: (e.why ? reason(e.why) : '') || null, region: 'bg', division: LG_DIV[m.league] || null, ebfu_rec: x.at.rec, clip_start: r1(a), clip_end: r1(b), event_ref: ref };
-  const { data, error } = await SB.from('videos').insert(row).select('*').single();
-  if (error) { btn.disabled = false; toast('Не се добави: ' + error.message); return; }
-  VIDEOS.unshift(data); CLIP_M[m.id] = m; VID_VER++;
-  renderVideos();
-  toast('Добавено във Видео.');
+  MOM_FORM = { vid: 0, review: true, rec: x.at.rec, m, ref, minutes: e.min || null, msg: '',
+    a: r1(Math.max(0, x.at.t - (x.at.exact ? 20 : 15))), b: r1(x.at.t + (x.at.exact ? 40 : 75)),
+    title: [kind, e.p, `${teamName(m.home_name)} – ${teamName(m.away_name)}${e.min ? ' ' + e.min + "'" : ''}`].filter(Boolean).join(' · ').slice(0, 200),
+    note: (e.why ? reason(e.why) : '') || '' };
+  const sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–';
+  VPlayer.open({ items: [{ id: 'review:' + ref, title: MOM_FORM.title, kind: 'file', src: rec.url, alt: '/ebfu/file?u=' + encodeURIComponent(rec.url), cors: false, heavy: true, retry: true, host: 'ebfu.net' }],
+    index: 0, at: MOM_FORM.a, tab: 'info',
+    details: (it, box) => {
+      box.innerHTML = `<div class="vinfo"><div class="vmeta"><span>${esc(LEAGUES[m.league] || '')}</span><span>·</span><span>${esc(m.kickoff ? bgDay(Date.parse(m.kickoff)) : '')}</span></div>
+        <h3 class="finfo-t" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</h3>
+        <div class="evpe vrev">${e.min ? `<b>${esc(e.min)}'</b>` : ''}${evText(e)}</div>
+        ${MOM_FORM && MOM_FORM.review ? momFormHtml(MOM_FORM) : ''}</div>`;
+    },
+    onClose: () => { if (MOM_FORM && MOM_FORM.review) MOM_FORM = null; } });
+  VPlayer.range({ start: MOM_FORM.a, end: MOM_FORM.b, label: 'Пробва се' });
+  momMarks();
 }
 const VREGION_BG = { bg: 'Български клипове', world: 'Световни клипове' };
 // a clip's name and details, changed by whoever added it or an admin (in the player's details)
@@ -3920,7 +3962,6 @@ async function saveVideoDetails(form){
   VPlayer.refreshDetails();
   toast(I18N.tr('Записано.'));
 }
-const VREVIEW_BG = { approved: 'Одобрено от Съдийската комисия', unchecked: 'Не е проверено от Съдийската комисия' };
 // everything about a clip except the picture: in the player's "Детайли"
 function videoInfo(x, box){
   const v = VIDEOS.find(y => y.id === x.id);
@@ -3936,13 +3977,10 @@ function videoInfo(x, box){
 }
 function videoInfoHtml(v, adminOpen){
   const canDelete = USER && (v.uploaded_by === USER.id || isAdmin());
-  const cs = COMMENTS[v.id] || [], cats = [...vCats(v)].filter(catName), ok = v.review_status === 'approved';
+  const cs = COMMENTS[v.id] || [], cats = [...vCats(v)].filter(catName);
   const where = vRegion(v) === 'world' ? 'Свят' : 'България';
   const meta = [`${isMoment(v) ? 'Добавено' : 'Качено'} от ${esc(v.uploader_name || 'член')}`, esc(bgDay(Date.parse(v.created_at))), where, v.division && vRegion(v) === 'bg' ? esc(DIVS[v.division] || v.division) : ''].filter(Boolean);
   const match = [v.match, v.match_date && bgDay(Date.parse(v.match_date)), v.minutes && 'минута ' + v.minutes].filter(Boolean).map(esc).join(' · ');
-  const note = ok || v.committee_note
-    ? `<div class="rcnote${ok ? ' ok' : ''}"><b>${ok ? '✓ Одобрено от Съдийската комисия' : 'Съдийската комисия'}</b>${v.reviewed_at ? `<span class="muted"> · ${esc(bgDay(Date.parse(v.reviewed_at)))}${v.reviewed_by_name ? ' · ' + esc(v.reviewed_by_name) : ''}</span>` : ''}${v.committee_note ? `<p>${esc(v.committee_note)}</p>` : ''}</div>`
-    : '<div class="muted" style="margin-top:8px">Не е проверено от Съдийската комисия.</div>';
   const when = s => new Date(Date.parse(s)).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   // comments: every member sees them; no one edits them; the author or an admin deletes them
   const comments = cs.map(c => `<div class="cm"><div class="m"><b>${esc(c.author_name || 'член')}</b> · ${esc(when(c.created_at))}
@@ -3960,8 +3998,6 @@ function videoInfoHtml(v, adminOpen){
   const admin = isAdmin() ? `<details class="vadmin"${adminOpen ? ' open' : ''}><summary>⚙ Подреди клипа</summary>
       <form class="form vaform" data-vid="${esc(v.id)}">
         <label>Раздел<select name="region">${Object.entries(VREGION_BG).map(([k, l]) => `<option value="${k}"${vRegion(v) === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-        <label>Съдийска комисия<select name="review_status">${Object.entries(VREVIEW_BG).map(([k, l]) => `<option value="${k}"${(v.review_status || 'unchecked') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-        <label>Коментар на Съдийската комисия<textarea name="committee_note" maxlength="4000" placeholder="Решението, правилото и защо">${esc(v.committee_note || '')}</textarea></label>
         <div class="bar"><button class="small primary" type="submit">Запази</button><span class="msg"></span></div>
       </form>
       <div class="catpick"><div class="muted">Категории — отметнете, за да добавите клипа; махнете отметката, за да го извадите:</div>${catChecks('vc-' + v.id, vCats(v), v.id)}</div>
@@ -3972,14 +4008,13 @@ function videoInfoHtml(v, adminOpen){
     ${match ? `<p class="vmatch">${match}</p>` : ''}
     ${isMoment(v) ? momInfoHtml(v) : ''}
     ${cats.length ? `<div class="tags">${cats.map(c => `<button class="tag div" data-vcatgo="${c}" title="Всички клипове от тази категория">${esc(catName(c))}</button>`).join('')}</div>` : ''}
-    ${note}
     ${v.description ? `<p class="desc">${esc(v.description)}</p>` : ''}
     <div class="actions">
       <button class="small" data-vcopy="${esc(v.id)}">🔗 Копирай линк към клипа</button>
       ${v.article_url ? `<a class="btn small" href="${esc(safeUrl(v.article_url))}" target="_blank" rel="noopener noreferrer">Свързана статия</a>` : ''}
       ${src ? `<a class="btn small" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${driveId(src) ? 'Отвори в Google Drive' : 'Отвори източника'}</a>` : ''}
       ${canEditVideo(v) && VEDIT !== v.id ? `<button class="small" data-vedit="${esc(v.id)}">✎ Име и детайли</button>` : ''}
-      ${canDelete ? `<button class="small" data-del="${esc(v.id)}">Изтрий клипа</button>` : ''}</div>
+      ${canDelete ? `<button class="small danger" data-del="${esc(v.id)}">🗑 Изтрий клипа</button>` : ''}</div>
     ${canEditVideo(v) && VEDIT === v.id ? videoEditHtml(v) : ''}
     ${admin}
     ${cutsHtml(v)}
@@ -3996,7 +4031,7 @@ function videoInfoHtml(v, adminOpen){
 function bindPlayerActions(){
   const root = VPlayer.root;
   root.addEventListener('click', e => {
-    const d = e.target.closest('[data-del]'); if (d) { deleteVideo(d.dataset.del); return; }
+    const d = e.target.closest('[data-del]'); if (d) { if (sureTap(d, 'Изтрий? Докоснете пак')) deleteVideo(d.dataset.del); return; }
     const cd = e.target.closest('[data-cdel]'); if (cd) { deleteComment(cd.dataset.cdel); return; }
     const ve = e.target.closest('[data-vedit]');
     if (ve) { VEDIT = Number(ve.dataset.vedit); VPlayer.refreshDetails(); setTimeout(() => { const t = root.querySelector('.veform [name=title]'); if (t) { t.focus(); t.select(); } }, 0); return; }
@@ -4051,8 +4086,8 @@ function renderBulk(){
     <label>Копирай в<select data-bulk="copy"><option value="">категория…</option>${opts}</select></label>
     <label title="${from ? `Изважда ги от „${esc(from)}“` : 'Изважда ги от всичките им категории'}">Премести ${from ? `от „${esc(from)}“ ` : ''}в<select data-bulk="move"><option value="">категория…</option>${opts}</select></label>
     <label>Раздел<select data-bulk="region"><option value="">…</option>${Object.entries(VREGION).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
-    <label>Съдийска комисия<select data-bulk="review_status"><option value="">…</option>${Object.entries(VREVIEW).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
     <button class="small" data-bulk-all>Избери всички показани</button><button class="small" data-bulk-clear>Изчисти</button>
+    <button class="small danger" data-bulk-del>🗑 Изтрий избраните</button>
     <span class="msg" id="bulkMsg"></span>`;
 }
 async function bulkAction(kind, value){
@@ -4071,7 +4106,7 @@ async function bulkAction(kind, value){
     if (!error) ({ error } = await SB.from('video_category_items').upsert(ids.map(id => ({ video_id: id, category_id: cid })), { onConflict: 'video_id,category_id', ignoreDuplicates: true }));
   } else ({ error } = await SB.from('videos').update(kind === 'region' && value === 'world' ? { region: value, division: null } : { [kind]: value }).in('id', ids));
   if (error) { say('Не можа да се запише: ' + error.message, 'err'); return; }
-  const what = kind === 'copy' ? `копирани в „${catName(value)}“` : kind === 'move' ? `преместени в „${catName(value)}“` : kind === 'region' ? `преместени в „${VREGION[value]}“` : `отбелязани „${VREVIEW[value]}“`;
+  const what = kind === 'copy' ? `копирани в „${catName(value)}“` : kind === 'move' ? `преместени в „${catName(value)}“` : `преместени в „${VREGION[value]}“`;
   VPICK.clear();
   await loadVideos();
   toast(`${ids.length} video${ids.length > 1 ? 's' : ''} ${what}.`);
@@ -4141,7 +4176,7 @@ async function catAction(kind, form, btn){
 /* --- admin: one video --- */
 async function saveVideoAdmin(form){
   const f = new FormData(form), id = Number(form.dataset.vid), msg = form.querySelector('.msg');
-  const patch = { region: f.get('region'), review_status: f.get('review_status'), committee_note: String(f.get('committee_note') || '').trim() || null };
+  const patch = { region: f.get('region') };
   if (patch.region === 'world') patch.division = null;
   const { error } = await SB.from('videos').update(patch).eq('id', id);
   if (error) { msg.textContent = 'Не можа да се запише: ' + error.message; msg.className = 'msg err'; return; }
@@ -4362,15 +4397,29 @@ async function compressVideo(file, onProgress){
   if (blob.size > MAX_UPLOAD_MB * 1048576) throw new Error(`Дори компресиран клипът е ${(blob.size / 1048576).toFixed(0)} MB. Качете го в Google Drive и поставете линка.`);
   return blob;
 }
-async function deleteVideo(id){
-  const v = VIDEOS.find(x => String(x.id) === String(id));
-  if (!v || !confirmT('Да изтрия ли този клип?')) return;
-  const { error } = await SB.from('videos').delete().eq('id', v.id);
-  if (error) { alertT('Не можа да се изтрие: ' + error.message); return; }
-  if (v.storage_path) await SB.storage.from('videos').remove([v.storage_path]);
-  VPICK.delete(v.id);
+// Deleting a clip: 🗑 on its tile (whoever added it, and the admins), "Изтрий клипа" in its details, or the admins' ticked
+// clips at once. No dialog: the first tap turns the button into "Изтрий?", the second (within 4 seconds) deletes.
+function sureTap(btn, label){
+  if (btn.dataset.sure) return true;
+  btn.dataset.sure = '1'; btn.dataset.was = btn.innerHTML; btn.classList.add('sure'); btn.textContent = I18N.tr(label);
+  setTimeout(() => { if (btn.isConnected && btn.dataset.sure) { delete btn.dataset.sure; btn.innerHTML = btn.dataset.was; btn.classList.remove('sure'); } }, 4000);
+  return false;
+}
+const canDeleteVideo = v => !!(v && USER && (v.uploaded_by === USER.id || isAdmin()));
+async function deleteVideos(ids){
+  const list = VIDEOS.filter(v => ids.includes(v.id) && canDeleteVideo(v));
+  if (!list.length || !SB) return;
+  const { error } = await SB.from('videos').delete().in('id', list.map(v => v.id));
+  if (error) { toast('Не можа да се изтрие: ' + error.message); return; }
+  const files = list.map(v => v.storage_path).filter(Boolean);
+  if (files.length) await SB.storage.from('videos').remove(files);
+  list.forEach(v => VPICK.delete(v.id));
+  VIDEOS = VIDEOS.filter(v => !list.includes(v)); VID_VER++;
+  renderVideos(); syncPlayer();
+  toast(list.length > 1 ? `Изтрити клипове: ${list.length}.` : 'Клипът е изтрит.');
   loadVideos();
 }
+const deleteVideo = id => deleteVideos([Number(id)]);
 function initVideosUI(){
   const view = $('#view-videos');
   view.addEventListener('click', e => {
@@ -4382,10 +4431,12 @@ function initVideosUI(){
     const ek = e.target.closest('[data-evpk]'); if (ek) { EVP.kind = ek.dataset.evpk; EVP.n = 40; renderVideos(); return; }
     if (e.target.closest('[data-evpmore]')) { EVP.n += 60; renderVideos(); return; }
     if (e.target.closest('[data-evpre]')) { loadEventPool(true); return; }
-    const ea = e.target.closest('[data-evpadd]'); if (ea) { evpAdd(ea.dataset.evpadd, ea); return; }
+    const ea = e.target.closest('[data-evpadd]'); if (ea) { evpReview(ea.dataset.evpadd); return; }
     const c = e.target.closest('[data-vcat]');
     if (c) { VSEL.cat = VSEL.cat === c.dataset.vcat && c.classList.contains('tag') ? '' : c.dataset.vcat; saveVsel(); renderVideos(); if (c.classList.contains('tag')) $('#vFilters').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
-    const d = e.target.closest('[data-del]'); if (d) { deleteVideo(d.dataset.del); return; }
+    const d = e.target.closest('[data-del]'); if (d) { if (sureTap(d, 'Изтрий? Докоснете пак')) deleteVideo(d.dataset.del); return; }
+    const vd = e.target.closest('[data-vdel]'); if (vd) { if (sureTap(vd, 'Изтрий?')) deleteVideo(vd.dataset.vdel); return; }
+    const bd = e.target.closest('[data-bulk-del]'); if (bd) { if (sureTap(bd, `Изтрий ${VPICK.size}? Докоснете пак`)) deleteVideos([...VPICK]); return; }
     const cd = e.target.closest('[data-cdel]'); if (cd) { deleteComment(cd.dataset.cdel); return; }
     const sb = e.target.closest('[data-vselect]');
     if (sb) { VSELECTING = !(VSELECTING || VPICK.size); if (!VSELECTING) { VPICK.clear(); view.querySelectorAll('[data-pick]').forEach(i => { i.checked = false; i.closest('.vtile').classList.remove('picked'); }); renderBulk(); }
@@ -6812,7 +6863,7 @@ function ebfuPlay(m, i, at){
       box.onclick = e => {
         const nm = e.target.closest('[data-momnew]');
         if (nm) { const t = VPlayer.time(); momStart({ vid: 0, rec: recKey(m, v, j), m, a: t != null ? Math.max(0, t - 20) : NaN, b: t != null ? t + 40 : NaN }); return; }
-        if (momClick(e)) return;
+        if (e.target.closest('.momform')) return;   // (its buttons: the player's own listener, momClick)
         const mk = e.target.closest('[data-mk]'); if (mk) { saveMark(m, recKey(m, v, j), mk.dataset.mk); return; }
         if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true); return; }
         if (e.target.closest('[data-mkno]')) { MARK_ASK = null; eventsPaint(); return; }
@@ -6838,9 +6889,9 @@ function ebfuPlay(m, i, at){
         if (evClick(e, m, 'player', { rec: recKey(m, v, j) })) return;
         const ev = e.target.closest('[data-evt]'); if (ev && +ev.dataset.evr === j) VPlayer.jump(+ev.dataset.evt);
       };
-      box.onsubmit = e => { const mf = e.target.closest('.momform'); if (mf) { e.preventDefault(); momSave(mf); return; } const f = e.target.closest('.evform'); if (f) { e.preventDefault(); evSave(m, f); } };
+      box.onsubmit = e => { const f = e.target.closest('.evform'); if (f) { e.preventDefault(); evSave(m, f); } };   // (the moment form: the player's own listener)
       box.onchange = e => evChange(e, m);
-      box.oninput = e => { const mf = e.target.closest('.momform'); if (mf) { momInput(mf); return; } evInput(e, m); };
+      box.oninput = e => { if (!e.target.closest('.momform')) evInput(e, m); };
     },
     // a recording that couldn't be played even through the site: what ebfu.net answers goes to the developer
     onFail: (x, f) => {
