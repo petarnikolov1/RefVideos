@@ -58,3 +58,13 @@ begin
   end if;
   return new;
 end; $function$;
+
+-- A picture for each moment (migration `videos_moment_thumbs`): a frame of the stretch, made in an admin's browser from
+-- the recording and kept in the videos bucket ("<uid>/thumbs/mom-<id>-<start>-<n>.jpg"), so every member sees it.
+alter table public.videos add column if not exists thumb_path text;
+alter table public.videos drop constraint if exists videos_thumb_path_check;
+alter table public.videos add constraint videos_thumb_path_check
+  check (thumb_path is null or thumb_path ~ '^[0-9a-f-]{36}/thumbs/[A-Za-z0-9._-]{1,120}\.(jpg|webp)$');
+update storage.buckets
+  set allowed_mime_types = array['video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'image/webp']
+  where id = 'videos';

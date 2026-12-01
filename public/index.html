@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=5c7904da"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=363a2b6c"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -200,8 +200,10 @@
   .vtile.picked .vthumb{outline:3px solid var(--accent);outline-offset:2px}
   /* a moment of a match's recording: the minute on the grass (the recording is ebfu.net's: no picture of its own) */
   .vtile.mom .vthumb{background:var(--pitch-a) url("/img/pitch-bg-800.jpg") center/cover}
-  .vtile.mom .vthumb::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,58,36,.55),rgba(14,58,36,.85))}
-  .vmom{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;display:flex;flex-direction:column;gap:2px;text-align:left}
+  .vtile.mom .vthumb::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(14,58,36,.55),rgba(14,58,36,.85))}
+  .vtile.mom .vthumb.pic::before{background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.72))}
+  .vtile.mom .vthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .vmom{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:2px;text-align:left}
   .vmom b{font:800 30px/1 var(--f-num);font-variant-numeric:tabular-nums}
   .vmom span{font-size:12.5px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .vtile.mom .vext{bottom:auto;top:6px}
@@ -2319,7 +2321,7 @@ async function loadVideos(){
 }
 async function signVideos(){
   const now = Date.now();
-  const need = [...new Set(VIDEOS.filter(v => v.storage_path).map(v => v.storage_path))].filter(p => !SIGNED[p] || now - SIGNED[p].at > 5 * 3600e3);
+  const need = [...new Set(VIDEOS.flatMap(v => [v.storage_path, v.thumb_path]).filter(Boolean))].filter(p => !SIGNED[p] || now - SIGNED[p].at > 5 * 3600e3);
   if (!need.length) return;
   const { data, error } = await SB.storage.from('videos').createSignedUrls(need, 6 * 3600);
   if (error) { log('Could not open the uploaded files: ' + error.message); return; }
@@ -3468,7 +3470,7 @@ function renderVideos(){
     renderBulk();
     return;
   }
-  const listKey = [VID_VER, CUT_VER, $('#vq').value, USER && USER.id, isAdmin(), AUTH, VSEL.region, VSEL.status, VSEL.cat, VSEL.src, Object.keys(SIGNED).length].join('|');
+  const listKey = [VID_VER, CUT_VER, $('#vq').value, USER && USER.id, isAdmin(), AUTH, VSEL.region, VSEL.status, VSEL.cat, VSEL.src, Object.keys(SIGNED).length, EBFU_VER].join('|');
   if (listKey !== LIST_KEY || want) {
     LIST_KEY = listKey;
     VPlayer.stopPreview();
@@ -3487,6 +3489,7 @@ function renderVideos(){
     });
     $('#videoList').classList.toggle('selecting', isAdmin() && (VSELECTING || VPICK.size > 0));
     fillThumbs($('#videoList'));
+    momThumbsDue(vids);
     VPlayer.watch($('#videoList'), id => { const v = VIDEOS.find(x => String(x.id) === String(id)); return v && !isMoment(v) ? vItem(v) : null; });
   }
   if (want) { PENDING_VID = 0; if (!VPlayer.isOpen() || !VPlayer.current() || VPlayer.current().id !== want.id) openVideo(want.id, LAST_Q.includes(want.id) ? LAST_Q : [want.id], true); pendingCut(); }
@@ -3678,18 +3681,90 @@ function momFound(){
 function momItem(v, base){
   const rec = momRecording(v), { lg, mid } = momRec(v);
   if (rec) return { ...base, href: '', kind: 'file', src: rec.url, alt: '/ebfu/file?u=' + encodeURIComponent(rec.url), cors: false, heavy: true, retry: true, host: 'ebfu.net',
-    thumbKey: 'mom:' + v.ebfu_rec, poster: momPoster(v), range: { start: Number(v.clip_start), end: Number(v.clip_end), label: v.minutes ? v.minutes + "'" : 'Момент' } };
+    thumbKey: 'mom:' + v.ebfu_rec, poster: momPic(v) || momPoster(v), range: { start: Number(v.clip_start), end: Number(v.clip_end), label: v.minutes ? v.minutes + "'" : 'Момент' } };
   const msg = !momCan() ? 'Моментите от мачовете се пускат от записа в ebfu.net, с вашия профил там: свържете ebfu.net в „Профил“.'
     : EBFU_V.x[lg + '|' + mid] ? 'Записът на мача вече не е във видеоархива на ebfu.net.' : 'Търсим записа на мача в ebfu.net…';
-  return { ...base, href: '', kind: 'link', msg, poster: momPoster(v) };
+  return { ...base, href: '', kind: 'link', msg, poster: momPic(v) || momPoster(v) };
 }
 // (a picture of its own for the player while the recording loads, and for the queue: the minute on the grass)
 const momPoster = v => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#1d5a3a"/><path d="M240 0v180" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><circle cx="240" cy="90" r="44" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><text x="28" y="104" font-family="sans-serif" font-size="46" font-weight="800" fill="#fff">${String(v.minutes ? v.minutes + "'" : '').replace(/[<&]/g, '')}</text></svg>`);
-// its tile: no picture (the recording is ebfu.net's), the minute on the grass
+// Its picture: a frame of the stretch (a third of the way in, at most 20 seconds: where the event is), made in an admin's
+// browser — the recording through the site's worker (/ebfu/file: a picture of another site's video can't be read) — and
+// kept in the videos bucket, so every member sees it at once. Made when the moment is added or its start moves, and for a
+// moment without one when an admin's look at the archive has its recording.
+const momThumbT = v => Number(v.clip_start) + Math.min(20, (Number(v.clip_end) - Number(v.clip_start)) * 0.35);
+const momThumbOk = v => !!(v.thumb_path && v.thumb_path.includes('-' + Math.round(Number(v.clip_start)) + '-'));   // (made for this start)
+const momPic = v => (v.thumb_path && SIGNED[v.thumb_path] ? SIGNED[v.thumb_path].url : '');
+function grabFrame(src, t){
+  return new Promise(res => {
+    const v = document.createElement('video');
+    let done = false;
+    const end = b => { if (done) return; done = true; clearTimeout(tm); v.removeAttribute('src'); try { v.load(); } catch (e) {} res(b); };
+    const tm = setTimeout(() => end(null), 40000);
+    v.muted = true; v.preload = 'auto'; v.playsInline = true;
+    v.addEventListener('loadedmetadata', () => { v.currentTime = Math.max(0, Math.min(t, (isFinite(v.duration) ? v.duration : t + 1) - 0.5)); }, { once: true });
+    v.addEventListener('seeked', () => setTimeout(() => {   // (a moment for the frame to be drawn)
+      try {
+        const w = 480, h = Math.round(w * (v.videoHeight || 9) / (v.videoWidth || 16)), c = document.createElement('canvas');
+        c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h);
+        c.toBlob(b => end(b), 'image/jpeg', 0.8);
+      } catch (e) { end(null); }
+    }, 120), { once: true });
+    v.addEventListener('error', () => end(null), { once: true });
+    v.src = src;
+  });
+}
+const MOM_THUMB = { q: [], busy: false, tried: new Set() };
+function momThumb(v){
+  if (!v || !isAdmin() || momThumbOk(v) || MOM_THUMB.q.includes(v.id)) return;
+  MOM_THUMB.q.push(v.id);
+  momThumbNext();
+}
+async function momThumbNext(){
+  if (MOM_THUMB.busy || !MOM_THUMB.q.length) return;
+  MOM_THUMB.busy = true;
+  const id = MOM_THUMB.q.shift(), v = VIDEOS.find(x => x.id === id), rec = v && momRecording(v);
+  try {
+    const same = rec && new URL(rec.url, location.href).origin === location.origin;
+    if (v && rec && !momThumbOk(v) && SB && USER && (same || HOSTED)) {
+      const start = Math.round(Number(v.clip_start)), blob = await grabFrame(same ? rec.url : '/ebfu/file?u=' + encodeURIComponent(rec.url), momThumbT(v));
+      if (blob && blob.size > 2000) {
+        const path = `${USER.id}/thumbs/mom-${v.id}-${start}-${Date.now().toString(36)}.jpg`, old = v.thumb_path;
+        const up = await SB.storage.from('videos').upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) log('A moment\'s picture could not be kept: ' + up.error.message);
+        else if (Math.round(Number(v.clip_start)) !== start) SB.storage.from('videos').remove([path]);   // (its start moved meanwhile)
+        else {
+          const { error } = await SB.from('videos').update({ thumb_path: path }).eq('id', v.id);
+          if (error) SB.storage.from('videos').remove([path]);
+          else {
+            v.thumb_path = path;
+            if (old && old !== path) SB.storage.from('videos').remove([old]);
+            await signVideos(); VID_VER++;
+            if (VIEW === 'videos') renderVideos();
+            syncPlayer();
+          }
+        }
+      } else log('A moment\'s picture could not be made from its recording');
+    }
+  } catch (e) { log('A moment\'s picture: ' + (e.message || e)); }
+  MOM_THUMB.busy = false;
+  momThumbNext();
+}
+// an admin's gallery: the moments without a picture get one (their recordings looked for first, once)
+function momThumbsDue(list){
+  if (!isAdmin()) return;
+  for (const v of list) {
+    if (!isMoment(v) || momThumbOk(v) || MOM_THUMB.tried.has(v.id + ':' + v.clip_start)) continue;
+    if (momRecording(v)) { MOM_THUMB.tried.add(v.id + ':' + v.clip_start); momThumb(v); }
+    else momFind(v);
+  }
+}
+// its tile: its picture (a frame of the stretch), else the grass; the minute on it
 function momTile(v, q, pick){
   const len = Number(v.clip_end) - Number(v.clip_start);
   return `<article class="vtile mom${VPICK.has(v.id) ? ' picked' : ''}" id="v-${esc(v.id)}">
-    <button class="vthumb" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}" aria-label="${esc(v.title)}">
+    <button class="vthumb${momPic(v) ? ' pic' : ''}" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}" aria-label="${esc(v.title)}">
+      ${momPic(v) ? `<img src="${esc(momPic(v))}" alt="" loading="lazy" decoding="async">` : ''}
       <span class="vmom"><b>${esc(v.minutes ? v.minutes + "'" : '▶')}</b><span data-noi18n>${esc(v.match || '')}</span></span>
       <span class="vplay">${PLAY_ICON}</span>
       <span class="vext">ebfu.net · ${esc(fmtDur(len))}</span>
@@ -3776,6 +3851,7 @@ async function momSave(form){
     if (error) { btn.disabled = false; say('Не се запази: ' + error.message, 'err'); return; }
     const v = VIDEOS.find(x => x.id === f.vid); if (v) Object.assign(v, { clip_start: r1(f.a), clip_end: r1(f.b) });
     MOM_FORM = null; momMarks(); VID_VER++; syncPlayer(); renderVideos(); toast('Записано.');
+    momThumb(v);
     if (v && momRecording(v)) VPlayer.range({ start: v.clip_start, end: v.clip_end, label: v.minutes ? v.minutes + "'" : 'Момент' });
     VPlayer.refreshDetails();
     return;
@@ -3788,6 +3864,7 @@ async function momSave(form){
   const { data, error } = await SB.from('videos').insert(row).select('*').single();
   if (error) { btn.disabled = false; say('Не се добави: ' + error.message, 'err'); return; }
   VIDEOS.unshift(data); CLIP_M[m.id] = m; VID_VER++;
+  momThumb(data);
   const reviewed = f.review;
   MOM_FORM = null; momMarks(); VPlayer.range(null);
   if (reviewed) { VPlayer.close(); renderVideos(); } else VPlayer.refreshDetails();
@@ -4082,7 +4159,7 @@ function renderBulk(){
   const key = [VPICK.size, from, CATV_VER].join('|');
   if (bar.dataset.key === key) return;     // keep the choices being made
   bar.dataset.key = key;
-  bar.innerHTML = `<b>${VPICK.size} selected</b>
+  bar.innerHTML = `<b>Избрани: ${VPICK.size}</b>
     <label>Копирай в<select data-bulk="copy"><option value="">категория…</option>${opts}</select></label>
     <label title="${from ? `Изважда ги от „${esc(from)}“` : 'Изважда ги от всичките им категории'}">Премести ${from ? `от „${esc(from)}“ ` : ''}в<select data-bulk="move"><option value="">категория…</option>${opts}</select></label>
     <label>Раздел<select data-bulk="region"><option value="">…</option>${Object.entries(VREGION).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
@@ -4109,7 +4186,7 @@ async function bulkAction(kind, value){
   const what = kind === 'copy' ? `копирани в „${catName(value)}“` : kind === 'move' ? `преместени в „${catName(value)}“` : `преместени в „${VREGION[value]}“`;
   VPICK.clear();
   await loadVideos();
-  toast(`${ids.length} video${ids.length > 1 ? 's' : ''} ${what}.`);
+  toast(`Клипове: ${ids.length} — ${what}.`);
 }
 function toast(t){
   let el = $('#toast');
@@ -4129,7 +4206,7 @@ function renderCatAdmin(){
   box.dataset.key = key;
   const open = box.querySelector('details') && box.querySelector('details').open;
   preserveForm(box, () => {
-    box.innerHTML = `<details class="box catadmin"${open ? ' open' : ''}><summary>⚙ Manage categories (${CATS_V.length})</summary>
+    box.innerHTML = `<details class="box catadmin"${open ? ' open' : ''}><summary>⚙ Категории (${CATS_V.length})</summary>
       <p class="muted">Rename, reorder, add or delete categories. Deleting a category keeps its videos — they just leave that category.
         To move or copy videos, tick them (☐ at the top of each video) and use the bar that appears; or open “Sort this video”.</p>
       <div class="catrows">${CATS_V.map((c, i) => `<form class="catrow" data-cid="${c.id}">
@@ -4411,7 +4488,7 @@ async function deleteVideos(ids){
   if (!list.length || !SB) return;
   const { error } = await SB.from('videos').delete().in('id', list.map(v => v.id));
   if (error) { toast('Не можа да се изтрие: ' + error.message); return; }
-  const files = list.map(v => v.storage_path).filter(Boolean);
+  const files = list.flatMap(v => [v.storage_path, v.thumb_path]).filter(Boolean);
   if (files.length) await SB.storage.from('videos').remove(files);
   list.forEach(v => VPICK.delete(v.id));
   VIDEOS = VIDEOS.filter(v => !list.includes(v)); VID_VER++;
@@ -8850,7 +8927,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) { checkVersion(true)
 setTimeout(() => checkVersion(false), 1500);
 setInterval(() => checkVersion(document.hidden), 10 * 60e3);
 
-window.BGRW = { storySide, artFeed, textFeed, worldHint, forum: Forum, checkVersion, loadNews, buildStories: buildStoriesNow, toEmbed, renderAll, compressVideo, matchNewsIndex, matches: MIDX, state: S, extractCache: X, session: () => ({ USER, PROFILE, AUTH, VIDEOS, USERS, COMMENTS }) };
+window.BGRW = { storySide, artFeed, textFeed, worldHint, momThumbs: MOM_THUMB, forum: Forum, checkVersion, loadNews, buildStories: buildStoriesNow, toEmbed, renderAll, compressVideo, matchNewsIndex, matches: MIDX, state: S, extractCache: X, session: () => ({ USER, PROFILE, AUTH, VIDEOS, USERS, COMMENTS }) };
 })();
 </script>
 </body>
