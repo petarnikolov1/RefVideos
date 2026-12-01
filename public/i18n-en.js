@@ -73,7 +73,7 @@ window.BGRW_EN = {
     'Този браузър не може да реже видео. Използвайте Chrome, Edge или Safari.': "This browser can't cut video. Use Chrome, Edge or Safari.",
     'Във файл се режат само качени видеа и видеа от Google Drive.': 'Only uploaded videos and Google Drive videos can be cut into a file.',
     'Във файла няма видео.': 'The file has no video.',
-    'Видеоархив на ebfu.net': 'ebfu.net video archive', 'Ситуации:': 'Situations:', 'Ситуации в': 'Situations at', 'Отвори в ebfu.net': 'Open in ebfu.net',
+    'Видеоархив на ebfu.net': 'ebfu.net video archive', 'Ситуации:': 'Situations:', 'Ситуации в': 'Situations at',
     'Отваря се с вашия вход в ebfu.net. Скок направо до мача и минутата предстои.': 'Opens with your own ebfu.net login. Jumping straight to the match and minute comes next.',
     '▶ Целият мач': '▶ Full match', 'Целият мач се гледа на страницата на мача, с вашия профил в ebfu.net.': 'The full match plays on the match page, with your own ebfu.net account.',
     'Отваря се с вашия вход в ebfu.net.': 'Opens with your own ebfu.net login.',

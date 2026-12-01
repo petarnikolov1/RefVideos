@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=24908e50"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=f2e41bbd"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1382,7 +1382,6 @@ const SUPABASE_URL      = 'https://zinuspouctowujhocevy.supabase.co';          /
 const SUPABASE_ANON_KEY = 'sb_publishable_sElFdQnVmyqIZMRqBV5dAg_VrstG7T8';     // publishable key — meant to be public; data is protected by RLS
 const SUPABASE_JS       = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
 const PROTOCOL_V        = 'e8a779b4';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
-const EBFU_URL          = 'https://ebfu.net/';   // match-video site — automatic search will be added once the process is defined
 const MAX_UPLOAD_MB     = 50;   // Supabase free plan upload limit; bigger recordings are compressed in the browser first
 const MEDIABUNNY        = 'https://cdn.jsdelivr.net/npm/mediabunny@1.61.6/dist/bundles/mediabunny.min.mjs';   // in-browser video compressor
 
@@ -2062,8 +2061,8 @@ function ebfuHtml(s, mins){
     : (s.cats.filter(c => c !== 'other').length ? 'Ситуации: ' + esc(s.cats.filter(c => c !== 'other').map(c => CATS[c]).join(', ')) : '');
   return `<div class="ebfu"><div><b>Видеоархив на ebfu.net</b> · ${match ? esc(match) + ' · ' : ''}${esc(fmtDay(s.first))}${s.divs.some(d => d !== 'unk') ? ' · ' + esc(s.divs.filter(d => d !== 'unk').map(d => DIVS[d]).join(', ')) : ''}</div>
     ${sits ? `<div>${sits}</div>` : ''}
-    <div>${full ? `<button class="btn primary" data-gomatch="${esc(full.league)}|${esc(full.id)}">▶ Целият мач</button> ` : ''}<a class="btn" href="${esc(EBFU_URL)}" target="_blank" rel="noopener">Отвори в ebfu.net</a>
-    <span class="muted">${full ? 'Целият мач се гледа на страницата на мача, с вашия профил в ebfu.net.' : 'Отваря се с вашия вход в ebfu.net.'}</span></div></div>`;
+    ${full ? `<div><button class="btn primary" data-gomatch="${esc(full.league)}|${esc(full.id)}">▶ Целият мач</button>
+    <span class="muted">Целият мач се гледа на страницата на мача, с вашия профил в ebfu.net.</span></div>` : ''}</div>`;
 }
 
 function mediaHtml(s){
@@ -2955,7 +2954,6 @@ function storyCard(s, dayed, grouped, hero){
       <div class="media" data-key="${esc(s.key)}" data-sig="${esc(media.sig)}">${media.html}</div>
       <div class="actions">
         <button class="small" data-act="read">${read ? 'Непрочетено' : 'Прочетено'}</button>
-        ${s.bgOnly ? `<a class="btn small" href="${esc(EBFU_URL)}" target="_blank" rel="noopener" title="Видео от мача в архива на ebfu.net (с вашия вход)">🎥 ebfu.net</a>` : ''}
         ${approved() ? '<button class="small" data-act="upload">⬆ Качи видео към тази статия</button>'
           : SB ? `<span class="muted">${USER ? 'За качване на видео профилът ви трябва да е одобрен от администратор.' : '<a href="#account">Влезте</a>, за да качите видео към тази статия.'}</span>` : ''}
       </div>
