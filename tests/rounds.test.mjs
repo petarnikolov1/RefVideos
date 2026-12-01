@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return html.slice(i, j); };
 const src = [
-  "const DAY = 864e5; const DUP = new Map(); const esc = s => String(s); const EN = false, LOC = 'bg-BG';",
+  "const DAY = 864e5; const DUP = new Map(); const esc = s => String(s); const EN = false, LOC = 'bg-BG'; const EXPANDED = new Set();",
   "const storyCard = (s, dayed, grouped, hero) => `<card ${s.key}${grouped === true ? ' grouped' : ''}${hero === true ? ' hero' : ''}>`; const CHEVRON = '';",
   // (the search box: something typed, so the feed has no lead story, until the lead's own test)
   "const SEARCH = { value: 'x' }; const $ = () => SEARCH;",
@@ -20,7 +20,7 @@ const src = [
   cut("/* ── the competitions' rounds, for the news ── */", 'let RIDX'),
   cut('// the round a headline names', 'function storyRounds'),
   cut('// a tile shows the round', 'function renderRoundPick'),
-  'export { roundNos, buildRounds, roundsOfStory, dayHead, withDays, dayNo, tileLabel, MATCHES_OF, MG_OPEN, SEARCH };',
+  'export { roundNos, buildRounds, roundsOfStory, dayHead, withDays, dayNo, tileLabel, MATCHES_OF, MG_OPEN, SEARCH, EXPANDED };',
 ].join('\n');
 const dir = mkdtempSync(join(tmpdir(), 'rounds-'));
 writeFileSync(join(dir, 'page.mjs'), src);
@@ -86,23 +86,37 @@ ok(h0.includes('Днес') && h0.includes('13 ноември') && !/теми|с�
 ok(h1.includes('Вчера'), 'yesterday: "Вчера"');
 ok(h2.includes('Вторник, 10 ноември') && !h2.includes('Днес'), 'older days: "Вторник, 10 ноември"');
 ok(P.dayHead(Date.parse('2025-12-30T12:00:00'), now).includes('2025'), 'another year says the year');
-const day = (key, d) => ({ key, date: Date.parse(d), arts: [{}, {}] });
+const day = (key, d) => ({ key, date: Date.parse(d), first: Date.parse(d), arts: [{}, {}] });
+// a story's matches, as the links give them: the ones a headline names both teams of (pair), and the others
+const links = (ms, pair = ms) => Object.assign([...ms], { pair: new Set(pair.map(m => String(m.id))) });
 const feed = [day('x', '2026-11-13T12:00:00'), day('y', '2026-11-13T09:00:00'), day('z', '2026-11-12T20:00:00')];
 const out = P.withDays(feed.slice(0, 2));
 ok((out.match(/dayhead/g) || []).length === 1 && out.indexOf('dayhead') < out.indexOf('<card x>') && out.includes('<card y>'), 'a heading where a day starts');
 ok((P.withDays(feed).match(/dayhead/g) || []).length === 2, 'two days, two headings');
 
 // the stories about one match stand together under it, at the place of the first one; a long run shows two and "+ още"
-const m1 = { id: 'm1', league: 'efbet', round: 15, status: 'finished', home_name: 'Ботев Враца', away_name: 'ЦСКА 1948', home_score: 1, away_score: 1 };
+const m1 = { id: 'm1', league: 'efbet', round: 15, status: 'finished', home_name: 'Ботев Враца', away_name: 'ЦСКА 1948', home_score: 1, away_score: 1, _t: Date.parse('2026-11-13T11:00:00') };
 const run = [day('a', '2026-11-13T15:00:00'), day('b', '2026-11-13T14:00:00'), day('c', '2026-11-13T13:00:00'), day('d', '2026-11-13T12:30:00'), day('e', '2026-11-13T12:00:00')];
-['a', 'c', 'd', 'e'].forEach(k => P.MATCHES_OF.set(k, [m1]));
+['a', 'c', 'd', 'e'].forEach(k => P.MATCHES_OF.set(k, links([m1])));
 const g = P.withDays(run);
 ok((g.match(/class="mgroup"/g) || []).length === 1 && g.indexOf('<card a grouped>') < g.indexOf('<card b>') && g.indexOf('<card c grouped>') < g.indexOf('<card b>'),
   "a match's stories come together where its first story is; a story without the match stays on its own");
 ok(g.includes('1:1') && g.includes('15 кръг') && g.includes('4 теми'), 'the match heading: the score, the round, how many stories');
 ok(!g.includes('<card d grouped>') && g.includes('+ още 2 теми за мача'), 'four stories: two shown, "+ още 2 теми за мача"');
+P.EXPANDED.add('e');
+ok(P.withDays(run).includes('<card e grouped>'), 'a story further down that is open (from "Най-обсъждани"): not folded');
+P.EXPANDED.delete('e');
 P.MG_OPEN.add('efbet|m1');
 ok(P.withDays(run).includes('<card e grouped>'), 'opened: all of them');
+// a report after midnight joins the rest, under the newest day; one that names only one of the teams (a transfer the day
+// after) or is written days later stays on its own
+const late = [day('n', '2026-11-14T00:20:00'), ...run, day('t', '2026-11-13T10:00:00'), day('w', '2026-11-06T10:00:00')];
+P.MATCHES_OF.set('n', links([m1])); P.MATCHES_OF.set('t', links([m1], [])); P.MATCHES_OF.set('w', links([m1]));
+const lg = P.withDays(late);
+ok((lg.match(/class="mgroup"/g) || []).length === 1 && lg.indexOf('<card n grouped>') < lg.indexOf('<card a grouped>') && (lg.match(/dayhead/g) || []).length === 3 && lg.indexOf('<card b>') > lg.indexOf('<card e grouped>'),
+  'a report after midnight with the rest of its match, under the newer day');
+ok(lg.includes('<card t>') && lg.includes('<card w>') && lg.includes('5 теми'), 'a story naming one team only, or written a week before: on its own');
+['n', 't', 'w'].forEach(k => P.MATCHES_OF.delete(k));
 P.MATCHES_OF.set('b', []); P.MATCHES_OF.delete('c'); P.MATCHES_OF.delete('d'); P.MATCHES_OF.delete('e');
 ok(!P.withDays(run).includes('mgroup'), 'one story about a match: no group, the card shows its match itself');
 

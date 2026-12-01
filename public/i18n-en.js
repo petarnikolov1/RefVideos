@@ -86,7 +86,7 @@ window.BGRW_EN = {
     '▶ Целият мач': '▶ Full match', 'Целият мач се гледа на страницата на мача, с вашия профил в ebfu.net.': 'The full match plays on the match page, with your own ebfu.net account.',
     'Отваря се с вашия вход в ebfu.net.': 'Opens with your own ebfu.net login.',
     'Търсенето на видео в статиите работи на публикувания сайт.': 'Finding videos inside articles works on the published site.',
-    '⬆ Качи видео към тази статия': '⬆ Upload a video for this story', 'Влезте': 'Log in', 'Споменати минути': 'Minutes mentioned',
+    '⬆ Качи видео към тази статия': '⬆ Upload a video for this story', 'Влезте': 'Log in', 'Споменати минути': 'Minutes mentioned', 'Отваряме статията…': 'Opening the article…',
     'За качване на видео профилът ви трябва да е одобрен от администратор.': 'Uploading videos needs admin approval of your account.',
     ', за да качите видео към тази статия.': ' to upload a video for this story.', 'отвори файла': 'open the file', 'Видеоплейър': 'Video player', 'Видео в X': 'Video post on X',
     '↻ Търси видео отново': '↻ Look for videos again', 'В статиите няма видео.': 'No video found in the articles.',
