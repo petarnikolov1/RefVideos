@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=8dada48d"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=24908e50"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -157,7 +157,7 @@
   .player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;margin:8px 0}
   .player iframe,.player video{position:absolute;inset:0;width:100%;height:100%;border:0}
   video.file{width:100%;max-height:480px;background:#000;border-radius:8px;margin:8px 0}
-  .mins{display:grid;gap:6px;margin:6px 0}
+  .mins{display:grid;gap:6px;margin:6px 0} p.mins{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px} p.mins .min{margin:0}
   .min{display:inline-block;font-weight:700;font-variant-numeric:tabular-nums;background:var(--chip);border-radius:6px;padding:1px 7px;margin-right:6px}
   .minrow{font-size:13.5px}
   .ebfu{background:var(--chip);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px;display:grid;gap:6px}
@@ -933,6 +933,13 @@
   .evedit.evdelb:hover,.evedit.evdelb:focus-visible{color:var(--err)}
   .evs .evdel-ask{display:grid;gap:8px;padding:10px 12px;margin:4px 0 6px;border:1px solid var(--err);border-radius:10px;background:var(--card)}
   .evs .evdel-ask p{margin:0;font-size:13.5px} .vinfo .evs .evdel-ask{background:transparent}
+  button.min.artmin{cursor:pointer;font-family:inherit;font-size:inherit;color:inherit;border:0} button.min.artmin:hover,button.min.artmin:focus-visible{background:var(--accent);color:#fff}
+  .vart,.mart{margin:0 0 12px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;font-size:13.5px}
+  .mart{background:color-mix(in srgb,var(--accent) 6%,var(--card))} .vinfo .vart{background:rgba(255,255,255,.04)}
+  .vart p,.mart p{margin:6px 0} .vart-h{display:flex;align-items:center;gap:6px} .vart-h b{font-size:15px}
+  .vart-x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+  .vart-q{color:var(--muted);font-style:italic} .vart-ev{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14.5px;padding:6px 0}
+  .vart-min{margin-left:4px}
   .mkhist{margin-top:12px;font-size:13.5px} .mkhist summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:13px}
   .mkhist p{margin:6px 0} .mkhist ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
   .mkhist li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:7px 10px;border-bottom:1px solid var(--line)} .mkhist li:last-child{border-bottom:0}
@@ -1374,7 +1381,7 @@ const confirmT = m => window.confirm(I18N.tr(m)), alertT = m => window.alert(I18
 const SUPABASE_URL      = 'https://zinuspouctowujhocevy.supabase.co';          // RefVideos project
 const SUPABASE_ANON_KEY = 'sb_publishable_sElFdQnVmyqIZMRqBV5dAg_VrstG7T8';     // publishable key — meant to be public; data is protected by RLS
 const SUPABASE_JS       = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-const PROTOCOL_V        = '21f8659f';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
+const PROTOCOL_V        = 'e8a779b4';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
 const EBFU_URL          = 'https://ebfu.net/';   // match-video site — automatic search will be added once the process is defined
 const MAX_UPLOAD_MB     = 50;   // Supabase free plan upload limit; bigger recordings are compressed in the browser first
 const MEDIABUNNY        = 'https://cdn.jsdelivr.net/npm/mediabunny@1.61.6/dist/bundles/mediabunny.min.mjs';   // in-browser video compressor
@@ -2012,6 +2019,11 @@ function videoLink(u){
 const playerHtml = e => `<div class="player" data-key="pl ${esc(e.key)}"><iframe src="${esc(e.src)}" loading="lazy" title="${esc(e.kind)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"${e.sandbox ? ' sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"' : ''}></iframe></div>`;
 const fileHtml = f => `<video class="file" controls preload="metadata" playsinline src="${esc(f.src)}"></video>`;
 const minLabel = m => `${m.m}${m.plus ? '+' + m.plus : ''}'`;
+// a minute an article mentions: a button into the match's recording when the story's match has one (a finished match of a
+// league ebfu.net keeps), else just the minute
+const artFull = s => cardLinks(s).find(ebfuDone);
+const artMinHtml = (s, m, full) => full === undefined ? artMinHtml(s, m, artFull(s))
+  : full ? `<button class="min artmin" data-artmin="${m.m}+${m.plus || 0}" title="Отвори тази минута в записа на мача">${minLabel(m)}</button>` : `<span class="min">${minLabel(m)}</span>`;
 const MIN_TAGS = { penalty:'penalty', red:'red card', yellow:'yellow card', offside:'offside', goal:'goal', var:'VAR', foul:'foul' };
 
 // Everything the opened articles of a story gave us: players, video files, links, minutes, failures
@@ -2046,7 +2058,7 @@ function storyMedia(s){
 function ebfuHtml(s, mins){
   const match = storyMatch(s), full = cardLinks(s).find(ebfuDone);   // the story's match: its whole recording is on its page
   const sits = mins.length
-    ? 'Ситуации в ' + mins.map(m => `<span class="min">${minLabel(m)}</span>${m.tags.length ? esc(m.tags.map(t => MIN_TAGS[t] || t).join(', ')) : ''}`).join(' ')
+    ? 'Ситуации в ' + mins.map(m => `${artMinHtml(s, m, full)}${m.tags.length ? esc(m.tags.map(t => MIN_TAGS[t] || t).join(', ')) : ''}`).join(' ')
     : (s.cats.filter(c => c !== 'other').length ? 'Ситуации: ' + esc(s.cats.filter(c => c !== 'other').map(c => CATS[c]).join(', ')) : '');
   return `<div class="ebfu"><div><b>Видеоархив на ebfu.net</b> · ${match ? esc(match) + ' · ' : ''}${esc(fmtDay(s.first))}${s.divs.some(d => d !== 'unk') ? ' · ' + esc(s.divs.filter(d => d !== 'unk').map(d => DIVS[d]).join(', ')) : ''}</div>
     ${sits ? `<div>${sits}</div>` : ''}
@@ -2065,8 +2077,9 @@ function mediaHtml(s){
   const MM = storyMatchMedia(s);
   if (MM.need.length) loadMatchVids(MM.need);
   out.push(matchMediaHtml(s, MM));
-  if (M.mins.length) out.push('<h3>Споменати минути</h3><div class="mins">' + M.mins.map(m =>
-    `<div class="minrow"><span class="min">${minLabel(m)}</span>${m.tags.length ? '<b>' + esc(m.tags.map(t => MIN_TAGS[t] || t).join(', ')) + '</b> · ' : ''}<span class="muted">…${esc(m.ctx || '')}… (${esc(m.from)})</span></div>`).join('') + '</div>');
+  const full = M.mins.length ? artFull(s) : null;
+  if (M.mins.length) out.push('<h3>Споменати минути</h3>' + (full ? '<p class="muted">Натиснете минута, за да я видите в записа на мача.</p>' : '') + '<div class="mins">' + M.mins.map(m =>
+    `<div class="minrow">${artMinHtml(s, m, full)}${m.tags.length ? '<b>' + esc(m.tags.map(t => MIN_TAGS[t] || t).join(', ')) + '</b> · ' : ''}<span class="muted">…${esc(m.ctx || '')}… (${esc(m.from)})</span></div>`).join('') + '</div>');
   if (s.bgOnly) out.push(ebfuHtml(s, M.mins));
   if (EXTRACT === 'off') out.push('<div class="muted">Търсенето на видео в статиите работи на публикувания сайт.</div>');
   else if (M.pending) out.push(`<div class="muted">Търсим видео в ${M.targets.length} ${M.targets.length > 1 ? 'статии' : 'статия'}…</div>`);
@@ -2075,7 +2088,7 @@ function mediaHtml(s){
     `<div>• ${esc(a.src)}: ${esc(r.err)}${r.diag && r.diag.length ? ' (' + esc(r.diag.join(' → ')) + ')' : ''}</div>`).join('')}</details>`);
   if (EXTRACT !== 'off' && !M.pending) out.push('<div class="actions"><button class="small" data-act="retry">↻ Търси видео отново</button></div>');
   const sig = [uploads.map(v => v.id + ':' + (COMMENTS[v.id] || []).length), players.map(p => p.key), M.files.map(f => f.key), M.links.map(l => l.href),
-    M.mins.map(m => m.m + '+' + m.plus), M.failed.length, M.pending, EXTRACT, MM.items.map(x => x.v.id), MSEL[s.key] || '', MM.need.length].join('|');
+    M.mins.map(m => m.m + '+' + m.plus), M.mins.length && !!artFull(s), M.failed.length, M.pending, EXTRACT, MM.items.map(x => x.v.id), MSEL[s.key] || '', MM.need.length].join('|');
   return { html: out.join(''), sig };
 }
 function storyHasVideo(s, M){
@@ -2936,7 +2949,7 @@ function storyCard(s, dayed, grouped, hero){
       ${n > 1 ? `<h3>${n} статии от ${s.sources} ${s.sources > 1 ? 'източника' : 'източник'}</h3>
       <ul class="arts">${s.arts.map(a => `<li><div class="m">${esc(fmtDate(a.date))} · ${langTag(a)}${esc(a.src)}${isNewArt(a) ? ' · <b>ново</b>' : ''}</div>
         <a href="${esc(safeUrl(a.link))}" data-aid="${esc(a.aid)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>${DUP.has(a.aid) ? '<span class="dup">Дубликат</span>' : ''}${isRead(a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}</li>`).join('')}</ul>` : ''}
-      ${M.mins.length ? `<p class="mins"><span class="muted">Минути в статиите:</span> ${M.mins.map(minLabel).join(' · ')}</p>` : ''}
+      ${M.mins.length ? `<p class="mins"><span class="muted">Минути в статиите:</span> ${(f => M.mins.map(x => artMinHtml(s, x, f)).join(' '))(artFull(s))}</p>` : ''}
       ${matchLinks(s, 1, 4)}
       <h3>Видео</h3>
       <div class="media" data-key="${esc(s.key)}" data-sig="${esc(media.sig)}">${media.html}</div>
@@ -5218,12 +5231,114 @@ function ebfuPair(ours, cards){
   return out;
 }
 const ebfuBy = (m, v) => v.by === 'home' ? m.home_name : v.by === 'away' ? m.away_name : '';
+// ── a minute an article mentions → that moment of the match's recording. The match opens, and its recording; the half's
+// start is marked first where it isn't (the minute is worked out from it); the event the article tells of is proposed —
+// its kind, player and team read from the article's words (protocol.js, as from pasted text), with the match sheet — for
+// the member to confirm (or correct), then the recording goes to that minute. One already among the events is just shown.
+let ART_GO = null;   // { lg, mid, min: { m, plus, ctx, tags, from }, auto (open the recording when it is there), rec, ev, prep, err }
+const artNeed = g => (g.min.m <= 45 ? 'k1' : 'k2');   // the half's start the minute is counted from
+const artMin = g => parseMin(minLabel(g.min).replace("'", ''));
+function artGoStart(s, key){
+  const full = cardLinks(s, true).find(ebfuDone), g = storyMedia(s).mins.find(x => x.m + '+' + (x.plus || 0) === key);
+  if (!full || !g) return;
+  ART_GO = { lg: full.league, mid: String(full.id), min: g, auto: true };
+  const d = FB.data[full.league], m = d && (d.matches || []).find(x => String(x.id) === String(full.id));
+  if (VIEW === 'results' && FB.match && String(FB.match.id) === String(full.id) && m) {   // (the story is on this match's page)
+    ebfuPaint();
+    const el = document.querySelector('.mfull'); if (el) el.scrollIntoView({ block: 'center' });
+    artGoMaybe(m);
+  } else openMatch(full.league, full.id);
+}
+// the recording opens by itself once it is there (the member asked for it), near the half's start
+function artGoMaybe(m){
+  const g = ART_GO, got = EBFU_V.m[m.league + '|' + m.id];
+  if (!g || g.mid !== String(m.id) || !g.auto || !got || !got.v.length || !approved() || !NOTE_LG.has(m.league) || EBFU_PLAYING) return;
+  g.auto = false;
+  const r = evRecording(m), i = r && r.i >= 0 ? r.i : 0, st = EVENTS[String(m.id)];
+  const k = halves((MARKS[String(m.id)] || {})[recKey(m, got.v[i], i)], (st && st.row && st.row.stop) || []);
+  requestAnimationFrame(() => ebfuPlay(m, i, k ? Math.max(0, k[artNeed(g)] - 20) : 0));
+}
+// on the match page, above the recording's buttons
+function artPageHtml(m){
+  const g = ART_GO;
+  if (!g || g.mid !== String(m.id)) return '';
+  const got = EBFU_V.m[m.league + '|' + m.id], can = got && got.v.length && approved();
+  return `<div class="mart"><div class="vart-h"><b>${minLabel(g.min)}</b> от статия · <span data-noi18n>${esc(g.min.from || '')}</span><button class="vart-x" data-artx aria-label="Затвори" title="Затвори">×</button></div>
+    <p class="vart-q" data-noi18n>„…${esc(g.min.ctx || '')}…“</p>
+    ${can ? `<div class="evf-b"><button class="small primary" data-artplay>▶ Към ${minLabel(g.min)} в записа</button></div>` : '<p class="muted">Минутата се отваря в записа на целия мач — вижте по-долу как да го пуснете.</p>'}</div>`;
+}
+// in the player: the half's start to mark, the event to confirm, or the minute to see
+function artBoxHtml(m, rec){
+  const g = ART_GO, id = String(m.id);
+  if (!g || g.mid !== id) return '';
+  g.rec = rec;
+  const st = EVENTS[id], stop = (st && st.row && st.row.stop) || [], mk = (MARKS[id] || {})[rec] || {}, lbl = minLabel(g.min), need = artNeed(g);
+  const box = body => `<div class="vart" role="region" aria-label="Минута от статия"><div class="vart-h"><b>${lbl}</b> от статия · <span data-noi18n>${esc(g.min.from || '')}</span>
+    <button class="vart-x" data-artx aria-label="Затвори" title="Затвори">×</button></div><p class="vart-q" data-noi18n>„…${esc(g.min.ctx || '')}…“</p>${body}</div>`;
+  if (mk[need] == null) {
+    const k = halves(mk, stop), est = k ? k[need] : null, asked = MARK_ASK && MARK_ASK.mid === id && MARK_ASK.half === need;
+    return box(`<p>${need === 'k1' ? `За да отидем на ${lbl}, отбележете първо <b>началото на 1-во полувреме</b>` : `За да отидем на ${lbl}, отбележете първо <b>началото на 2-ро полувреме</b>`}: пуснете записа до сигнала на съдията и натиснете бутона.</p>
+      <div class="evf-b"><button class="small primary" data-mk="${need}">${need === 'k1' ? 'Тук започва 1-во полувреме' : 'Тук започва 2-ро полувреме'}</button>${est != null ? `<button class="small" data-mkgo="${Math.max(0, Math.round(est - 30))}">Към ≈ ${hms(est)}</button>` : ''}</div>
+      ${asked ? '<p class="vmk-warn"><span>Потвърдете отбелязването в списъка по-долу.</span></p>' : ''}
+      ${need === 'k2' && mk.k1 == null ? '<p class="muted">Отбележете и началото на 1-во полувреме — така минутите на всички събития стават точни.</p>' : ''}`);
+  }
+  if (!st || st === 'loading' || st.err) return box('<p class="muted">Зареждаме събитията на мача…</p>');
+  if (!g.ev) { if (!g.prep) { g.prep = true; artPrepare(m).then(() => eventsPaint()); } return box('<p class="muted">Разчитаме събитието от статията…</p>'); }
+  const ev = g.ev, dup = artDup(m, ev), show = cls => `<button class="small${cls}" data-artshow>Покажи ${lbl}</button>`;
+  const team = ev.side ? ` <span class="evw">(<span data-noi18n>${esc(teamName(ev.side === 'h' ? m.home_name : m.away_name))}</span>)</span>` : '';
+  if (dup) return box(`<p>Вече е в събитията на мача:</p><div class="vart-ev">${evText(dup)} <b class="vart-min">${esc(dup.min)}'</b></div><div class="evf-b">${show(' primary')}</div>`);
+  const can = canMark(m), pub = canAddEv(m) && !EV_PRIV_K.has(ev.k);
+  return box(`<p>Събитието от статията:</p><div class="vart-ev">${evText(ev)}${team} <b class="vart-min">${esc(ev.min)}'</b></div>
+    <p>${can ? `Вярно ли е? ${pub ? 'Ще се добави към събитията на мача.' : 'Ще се добави като ваша лична бележка.'}` : 'Вярно ли е?'}</p>
+    <div class="evf-b">${can ? `<button class="small primary" data-artyes>Вярно е — добави</button><button class="small" data-artfix>Поправи</button>` : ''}${show('')}</div><p class="evf-err" role="status"></p>`);
+}
+// the event the article tells of: read from its words, as a line of pasted text is (kind, player, team, score), at the
+// article's minute; a kind the words don't say comes from what the article's finder saw around the minute
+async function artPrepare(m){
+  const g = ART_GO, want = artMin(g);
+  let e = null;
+  try {
+    if (!window.Protocol) await loadScript('/protocol.js?v=' + PROTOCOL_V);
+    const r = Protocol.parse(Protocol.lines(g.min.ctx || ''), repSheet(m), { h: repWords(teamName(m.home_name)), a: repWords(teamName(m.away_name)) });
+    e = (r.events || []).find(x => x.min === want.min) || (r.events || [])[0] || null;
+  } catch (err) { log('article minute: ' + (err.message || err)); }
+  e = { ...(e || { k: 'other' }), min: want.min, h: want.h, m: want.m, x: want.x };
+  const t = g.min.tags || [];
+  if (e.k === 'other') e.k = t.includes('goal') && t.includes('penalty') ? 'pen' : t.includes('goal') ? 'goal' : t.includes('red') ? 'r' : t.includes('yellow') ? 'y' : t.includes('var') ? 'var' : 'other';
+  if (e.k === 'other' && !e.why) e.why = String(g.min.ctx || '').slice(0, 200);
+  if (g === ART_GO) g.ev = e;
+}
+// one of the match's events at that minute (a minute either side) and of the same sort: the article's event is there
+const evGroup = k => ['goal', 'pen', 'og'].includes(k) ? 'g' : ['y', 'yr', 'r'].includes(k) ? 'c' : ['var', 'void'].includes(k) ? 'v' : k;
+function artDup(m, ev){
+  const at = e => e.m + (e.x || 0);
+  return mergedEvents(m).find(e => !e.gone && e.m != null && e.h === ev.h && Math.abs(at(e) - at(ev)) <= 1 && evGroup(e.k) === evGroup(ev.k)) || null;
+}
+// to the minute in the recording open now (an event marked in this recording: its own moment)
+function artShow(m, ev){
+  const id = String(m.id), g = ART_GO, st = EVENTS[id], stop = (st && st.row && st.row.stop) || [], rec = g && g.rec;
+  const at = ev && ev.rec === rec && ev.t != null ? { t: Math.max(0, ev.t - 5) } : ev && rec ? recTime(ev, (MARKS[id] || {})[rec], stop) : null;
+  ART_GO = null;
+  eventsPaint(); ebfuPaint();
+  if (at) VPlayer.jump(at.t);
+}
+async function artAdd(m, btn){
+  const g = ART_GO, ev = g && g.ev, say = t => { const p = btn.closest('.vart').querySelector('.evf-err'); if (p) p.textContent = t; };
+  if (!ev || !USER || !SB) return;
+  btn.disabled = true;
+  const row = { k: ev.k, min: ev.min, h: ev.h, m: ev.m, x: ev.x || 0, side: ev.side || '', n: ev.n || null, p: ev.p || null, p2: ev.p2 || null, why: ev.why || null,
+    s: ['goal', 'pen', 'og'].includes(ev.k) ? ev.s || null : null, private: !canAddEv(m) || EV_PRIV_K.has(ev.k), match_id: String(m.id), created_by: USER.id, updated_at: new Date().toISOString() };
+  const { error } = await SB.from('match_user_events').insert(row);
+  if (error) { btn.disabled = false; say('Не се запази: ' + error.message); return; }
+  await loadEvents(m, true);
+  artShow(m, row);
+}
 // the match page's section
 function fullHtml(m){
   const k = m.league + '|' + m.id, rk = m.league + '|' + m.round, got = EBFU_V.m[k];
   // (a recording already found shows even when the result here is late: the round was looked up for another match)
   if (!LEAGUES[m.league] || (m.status !== 'finished' && m.status !== 'live' && !(got && got.v.length))) return '';
-  const box = body => `<div class="mfull" data-mfull="${esc(k)}">${body}</div>`;
+  const box = body => `<div class="mfull" data-mfull="${esc(k)}">${artPageHtml(m)}${body}</div>`;
   const p = t => `<p class="mempty">${t}</p>`;
   if (m.status === 'live') return box(p('Записът на целия мач се появява тук, след като отборите го качат в ebfu.net.'));
   if (AUTH === 'loading') return box(LOADING('Зареждане…', true));
@@ -5257,6 +5372,7 @@ function ebfuPaint(){
   t.innerHTML = html;
   el.replaceWith(t.firstElementChild);
   eventsPaint();   // (a recording found: the minutes can lead into it)
+  artGoMaybe(m);
 }
 // ── what happened in the match, minute by minute (goals, cards, substitutions, VAR reviews).
 //   First and Second League: bulgarian-football.com's statistics, read by stats-sync into match_events.
@@ -5576,7 +5692,7 @@ function evFormSync(form, m, changed){
 }
 // adding or correcting an event; a member's own (private) note where they can't add a public one, or when they choose
 function evFormHtml(m, ev){
-  const f = ev || { k: EV_FORM.k || (canAddEv(m) ? 'goal' : 'dispute'), min: EV_FORM.min || '', side: '' }, base = ev && ev.sig && !ev.uid;
+  const f = ev || { k: EV_FORM.k || (canAddEv(m) ? 'goal' : 'dispute'), min: EV_FORM.min || '', side: EV_FORM.side || '', p: EV_FORM.p, p2: EV_FORM.p2, why: EV_FORM.why, s: EV_FORM.s }, base = ev && ev.sig && !ev.uid;
   const opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${l}</option>`;
   const at = EV_FORM.t != null ? `<span class="evw">в записа ${hms(EV_FORM.t)}</span>` : ev && ev.t != null ? `<span class="evw">в записа ${hms(ev.t)}</span>` : '';
   const sq = squadOf(m), goal = ['goal', 'pen', 'og'].includes(f.k);
@@ -5961,7 +6077,9 @@ async function evSave(m, form){
       const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
       const { error } = await SB.from('match_user_events').insert(ins); if (error) throw error;
     }
+    const art = !ev && EV_FORM && EV_FORM.art && ART_GO;
     await evReload(m);
+    if (art) artShow(m, row);
   } catch (e) { form.querySelector('button[type=submit]').disabled = false; evSay(form, 'Не се запази: ' + (e.message || e)); }
 }
 async function evDelete(m, form){
@@ -6095,7 +6213,7 @@ function ebfuDetailsHtml(m, v, i){
     : [['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['goal', 'Гол'], ['other', 'Друго']])
     .map(([k, l]) => `<button class="small" data-evq="${k}">${l}</button>`).join('')}</div></div>` : '';
   const list = evListHtml(m, 'player', row, { i, mk, key: rec, got: EBFU_V.m[m.league + '|' + m.id] });
-  return quick + `<div class="vev"><h4>Събития</h4>${list}
+  return artBoxHtml(m, rec) + quick + `<div class="vev"><h4>Събития</h4>${list}
     <p class="muted vmk-tip">Началото и краят на полувремената: пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).</p>
     <p class="vmk-err" role="status"></p>${markHistHtml(m, 'player', rec)}</div>` + privHtml(m, 'player') + shareHtml(m, 'player');
 }
@@ -6122,6 +6240,14 @@ function ebfuPlay(m, i, at){
         const mk = e.target.closest('[data-mk]'); if (mk) { saveMark(m, recKey(m, v, j), mk.dataset.mk); return; }
         if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true); return; }
         if (e.target.closest('[data-mkno]')) { MARK_ASK = null; eventsPaint(); return; }
+        if (e.target.closest('.vart [data-artx]')) { ART_GO = null; eventsPaint(); ebfuPaint(); return; }
+        if (e.target.closest('[data-artshow]') && ART_GO) { const ev = ART_GO.ev && (artDup(m, ART_GO.ev) || ART_GO.ev); artShow(m, ev); return; }
+        const ay = e.target.closest('[data-artyes]'); if (ay && ART_GO) { artAdd(m, ay); return; }
+        if (e.target.closest('[data-artfix]') && ART_GO && ART_GO.ev) {   // the form, filled in with the article's event
+          const ev = ART_GO.ev;
+          EV_FORM = { mid: String(m.id), key: 'new', where: 'player', art: true, k: ev.k, min: ev.min, side: ev.side || '', p: ev.p, p2: ev.p2, n: ev.n, why: ev.why, s: ev.s };
+          eventsPaint(); return;
+        }
         const go = e.target.closest('[data-mkgo]'); if (go) { VPlayer.jump(+go.dataset.mkgo); return; }
         if (evClick(e, m, 'player', { rec: recKey(m, v, j) })) return;
         const ev = e.target.closest('[data-evt]'); if (ev && +ev.dataset.evr === j) VPlayer.jump(+ev.dataset.evt);
@@ -6732,6 +6858,7 @@ function renderMatchPage(box, force){
   box.dataset.shown = 'match:' + id;
   box.innerHTML = matchPageHtml(m);
   afterMatchNews(box);
+  artGoMaybe(m);
   if (MP_ARTS) { MP_ARTS = false; requestAnimationFrame(() => toArts()); }
 }
 // from a row to its page: the score travels into the centre circle (where the browser can, and motion is welcome)
@@ -7103,6 +7230,12 @@ function initFootballUI(){
     if (oc) { FB.oth[oc.dataset.mid] = Number(oc.dataset.oth); renderResults(true); return; }
     const rc = e.target.closest('button.orow[data-refi]');
     if (rc) { FB.refSel[rc.dataset.mid] = Number(rc.dataset.refi); renderResults(true); return; }
+    if (e.target.closest('.mart [data-artx]')) { ART_GO = null; ebfuPaint(); return; }
+    if (e.target.closest('[data-artplay]') && ART_GO && FB.match) {
+      const d = FB.data[FB.match.lg], m = d && d.matches.find(x => String(x.id) === String(FB.match.id));
+      if (m) { ART_GO.auto = true; artGoMaybe(m); }
+      return;
+    }
     const fp = e.target.closest('[data-ebfu-play]');
     if (fp && FB.match) { const d = FB.data[FB.match.lg], m = d && d.matches.find(x => String(x.id) === String(FB.match.id)); if (m) ebfuPlay(m, Number(fp.dataset.ebfuPlay)); return; }
     if (e.target.closest('[data-ebfu-again]') && FB.match) {
@@ -7805,6 +7938,8 @@ function bindStoryEvents(container, redraw){
   container.addEventListener('click', e => {
     const g = e.target.closest('[data-gomatch]');
     if (g) { const [lg, id] = g.dataset.gomatch.split('|'); openMatch(lg, id); return; }
+    const am = e.target.closest('[data-artmin]');
+    if (am) { const card = am.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, am.dataset.artmin); return; }
     const mg = e.target.closest('[data-mgmore]');
     if (mg) { MG_OPEN.add(mg.dataset.mgmore); redraw(); return; }
     const b = e.target.closest('button[data-act]'); if (!b) return;

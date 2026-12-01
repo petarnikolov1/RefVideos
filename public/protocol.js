@@ -179,7 +179,7 @@
     ['warn', /устно|предупр|(?<![a-z])warn/],
   ];
   // the minute: "23'", "45+2'", "23 мин.", "23-та минута", "минута 23", else a number that starts the line ("23 гол …")
-  const MIN_MARK = new RegExp(`(?<![\\d+])(\\d{1,3})(?:\\s*\\+\\s*(\\d{1,2}))?\\s*(?:'|-?(?:ва|ра|ма|та|а)?\\s*мин(?:ута)?\\.?(?!${LT})|(?:st|nd|rd|th)?\\s*min(?:ute)?s?\\.?(?!${LT}))`, 'i');
+  const MIN_MARK = new RegExp(`(?<![\\d+])(\\d{1,3})(?:\\s*\\+\\s*(\\d{1,2}))?\\s*(?:'|-?\\s*(?:вата|рата|мата|тата|ата|ия|та|ва|ра|ма|ми|ри|ви|ти|а)?\\s*мин(?:ута)?\\.?(?!${LT})|(?:st|nd|rd|th)?\\s*min(?:ute)?s?\\.?(?!${LT}))`, 'i');
   const MIN_WORD = new RegExp(`(?<!${LT})(?:мин(?:ута)?|min(?:ute)?)\\.?\\s*(\\d{1,3})(?:\\s*\\+\\s*(\\d{1,2}))?(?!\\d)`, 'i');
   const MIN_LEAD = /^\s*[(\[]?(\d{1,3})(?:\s*\+\s*(\d{1,2}))?[)\].:]?(?=\s|$)/;
   // words that are not a name, though written with a capital
@@ -284,8 +284,8 @@
           var: 'вар|var', warn: 'устно|предупр[а-яё]*|warning|warned', miss: 'пропус[а-яё]*|изпус[а-яё]*|дузп[а-яё]*|missed|saved|penalty' }[kind];
         if (said) rest = rest.replace(new RegExp(`(?<!${LT})(?:${said})(?!${LT})`, 'gi'), ' ');
         for (let i = 0; i < 3; i++) rest = rest.replace(/\(\s*\)/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s\d.,:;–—\-()+]+|[\s,:;–—\-(+]+$/g, '').replace(/\s+/g, ' ').trim()
-          .replace(/^(?:за|на|от|с|в|след|е)\s+/i, '').replace(/\s+(?:за|на|от|с|в|след|е)$/i, '');
-        if (/[a-zа-яё]{3}/i.test(rest)) e.why = rest.slice(0, 200);
+          .replace(/^(?:за|на|от|с|в|във|след|е|още|при|около|точно|само|in|at|for|by)\s+/i, '').replace(/\s+(?:за|на|от|с|в|във|след|е|още|при|около|in|at|for|by)$/i, '');
+        if (/[a-zа-яё]{3}/i.test(rest) && !/^(?:във|още|при|около|след|точно|само|the|and)$/i.test(rest)) e.why = rest.slice(0, 200);
       }
       const key = [e.k, e.min, e.p || '', e.why || ''].join('|').toLowerCase();
       if (seen.has(key)) continue;
