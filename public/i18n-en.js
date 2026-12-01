@@ -249,6 +249,9 @@ window.BGRW_EN = {
     'Вече е в събитията на мача:': 'Already among the match’s events:', 'Събитието от статията:': 'The event from the article:',
     'Вярно ли е? Ще се добави към събитията на мача.': 'Is it right? It will be added to the match’s events.', 'Вярно ли е? Ще се добави като ваша лична бележка.': 'Is it right? It will be added as your private note.',
     'Вярно ли е?': 'Is it right?', 'Вярно е — добави': 'Right — add it',
+    // an article's video into Videos
+    '➕ Добави във Видео': '➕ Add to Videos', '✓ Във Видео — отвори': '✓ In Videos — open', 'Добавяме…': 'Adding…', 'Добавено във Видео.': 'Added to Videos.',
+    'Добавя видеото в раздел „Видео“ със заглавието и мача на статията': 'Adds the video to Videos with the article’s title and match', 'Видео от статия': 'Video from an article',
     'Отвори това полувреме в записа на мача': 'Open this half in the match’s recording', 'Може вече да е в събитията на мача:': 'It may already be among the match’s events:',
     'Друго е — отбележи го': 'It’s another one — mark it', 'Тук е': 'It’s here', 'Напиши минутата': 'Write the minute', 'Към началото': 'To the start', 'Към края': 'To the end',
     'Статията не казва минутата. Пуснете записа до момента и натиснете „Тук е“ — или напишете минутата.': 'The article doesn’t give the minute. Play the recording to the moment and press “It’s here” — or write the minute.',
@@ -390,6 +393,7 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
   },
   rx: [
+    ['Не се добави: (.+)', 'Not added: $1'],
     ['Режем откъса… (\\d+)%', 'Cutting the stretch… $1%'], ['Режем видеото… (\\d+)%', 'Cutting the video… $1%'], ['Готово: видеото е изрязано \\((.+)\\)\\.', 'Done: the video is cut ($1).'], ['Не стана: (.+)', 'Did not work: $1'],
     ['Програмата за видео не се зареди: (.+)', 'The video program did not load: $1'],
     ['Браузърът не може да прочете това видео \\((.+)\\)\\.', "The browser can't read this video ($1)."],

@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=e45a12d5"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=92992b4f"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -975,6 +975,7 @@
   .evrep-unread{font-size:13px} .evrep-unread ul{margin:6px 0;padding-left:18px;color:var(--muted)}
   .evrep-said{margin:0 0 10px}
   .cutnewbar{display:flex;flex-wrap:wrap;gap:8px}
+  .vfrom{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px} .vfrom .small{margin-left:auto}
   .evrep-paste{display:grid;gap:4px;font-size:12.5px;color:var(--muted)} .evrep-paste textarea{width:100%;font:inherit;font-size:14px;color:var(--text);min-height:5.5em;resize:vertical}
   /* a member's own notes (private), and those shared with them */
   .evtag{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);border:1px dashed currentColor;border-radius:999px;padding:0 7px;line-height:18px}
@@ -2046,9 +2047,9 @@ function storyMedia(s){
     if (!r.ok) { failed.push({ a, r }); continue; }
     for (const v of r.videos || []) {
       const e = toEmbed(v.url, v.kind);
-      if (e) { if (!vids.has(e.key)) vids.set(e.key, { ...e, from: a.src, page: v.how === 'page' || v.how === 'script' }); continue; }
+      if (e) { if (!vids.has(e.key)) vids.set(e.key, { ...e, from: a.src, page: v.how === 'page' || v.how === 'script', url: v.url, art: a }); continue; }
       const f = videoFile(v.url);
-      if (f) { if (!files.has(f.key)) files.set(f.key, { ...f, from: a.src }); continue; }
+      if (f) { if (!files.has(f.key)) files.set(f.key, { ...f, from: a.src, url: v.url, art: a }); continue; }
       const l = videoLink(v.url);
       if (l && !links.has(l.href)) links.set(l.href, { ...l, from: a.src });
     }
@@ -2076,13 +2077,45 @@ function ebfuHtml(s, mins){
     <span class="muted">Целият мач се гледа на страницата на мача, с вашия профил в ebfu.net.</span></div>` : ''}</div>`;
 }
 
+// ── an article's video into the Videos section, with one click (an approved member): the article's title, its match and
+// date, the minutes it mentions, its link. Only a video the Videos player can play (YouTube, Facebook, Vimeo, Vbox7…, a
+// video file); one already there opens instead
+const vidKey = u => { const x = u && (toEmbed(u) || videoFile(u)); return x ? x.key : ''; };
+const vidIn = e => VIDEOS.find(v => v.video_url && (v.video_url === e.url || vidKey(v.video_url) === e.key)) || null;
+const vidAddable = e => !e.sandbox && !e.hls && !!e.url;
+function vidAddHtml(e){
+  if (!approved() || !SB) return '';
+  const have = vidIn(e);
+  if (have) return ` <button class="small link" data-vopen="${esc(have.id)}">✓ Във Видео — отвори</button>`;
+  return vidAddable(e) ? ` <button class="small" data-act="addvid" data-vkey="${esc(e.key)}" title="Добавя видеото в раздел „Видео“ със заглавието и мача на статията">➕ Добави във Видео</button>` : '';
+}
+async function addArticleVideo(s, key, btn){
+  const M = storyMedia(s), e = [...M.players, ...M.files].find(x => x.key === key);
+  if (!e || !approved() || !SB || !vidAddable(e)) return;
+  const have = vidIn(e);
+  if (have) { openVideo(have.id, [have.id]); return; }
+  btn.disabled = true; btn.textContent = I18N.tr('Добавяме…');
+  const a = e.art || s.rep, match = cardLinks(s, true).find(m => m.kickoff), region = a.scope === 'world' ? 'world' : 'bg';
+  let title = String(a.title || '').trim() || I18N.tr('Видео от статия');
+  if (title.length < 3) title = 'Клип ' + title;
+  const mins = M.mins.map(m => minLabel(m).replace("'", '')).join(', ');
+  const row = { title: title.slice(0, 200), video_url: e.url, region, division: region === 'bg' ? (s.divs.find(d => d !== 'unk' && d !== 'eur') || null) : null,
+    match: match ? `${teamName(match.home_name)} – ${teamName(match.away_name)}` : storyMatch(s) || null,
+    match_date: ymd(new Date(match && match.kickoff ? Date.parse(match.kickoff) : s.first)), minutes: mins || null,
+    description: String(a.descr || a.desc || '').trim().slice(0, 2000) || null, article_key: a.aid, article_url: a.link };
+  const { error } = await SB.from('videos').insert(row);
+  if (error) { btn.disabled = false; btn.textContent = I18N.tr('➕ Добави във Видео'); toast(I18N.tr('Не се добави: ' + error.message)); return; }
+  await loadVideos();
+  toast(I18N.tr('Добавено във Видео.'));
+  scheduleRender();
+}
 function mediaHtml(s){
   const out = [], M = storyMedia(s);
   const uploads = VIDEOS.filter(v => v.article_key && s.aidSet.has(v.article_key));
   if (uploads.length) out.push(`<div class="vstrip">${uploads.map(v => videoTile(v, uploads.map(u => u.id).join(','), false)).join('')}</div>`);
   const players = M.players.slice(0, 4);
-  players.forEach(e => out.push(playerHtml(e) + `<div class="muted">${esc(e.kind)} от ${esc(e.from)}${e.page ? ' (намерено на страницата на статията)' : ''}</div>`));
-  M.files.slice(0, 2).forEach(f => out.push(fileHtml(f) + `<div class="muted">Видео от ${esc(f.from)} · <a href="${esc(safeUrl(f.src))}" target="_blank" rel="noopener noreferrer">отвори файла</a></div>`));
+  players.forEach(e => out.push(playerHtml(e) + `<div class="muted vfrom">${esc(e.kind)} от ${esc(e.from)}${e.page ? ' (намерено на страницата на статията)' : ''}${vidAddHtml(e)}</div>`));
+  M.files.slice(0, 2).forEach(f => out.push(fileHtml(f) + `<div class="muted vfrom">Видео от ${esc(f.from)} · <a href="${esc(safeUrl(f.src))}" target="_blank" rel="noopener noreferrer">отвори файла</a>${vidAddHtml(f)}</div>`));
   if (M.links.length) out.push('<div class="msg">' + M.links.slice(0, 4).map(l => `<a class="btn small" href="${esc(safeUrl(l.href))}" target="_blank" rel="noopener noreferrer">▶ ${esc(l.label)} (${esc(l.from)})</a>`).join(' ') + '</div>');
   const MM = storyMatchMedia(s);
   if (MM.need.length) loadMatchVids(MM.need);
@@ -2098,7 +2131,7 @@ function mediaHtml(s){
   if (M.failed.length) out.push(`<details class="muted"><summary>Не се отвориха ${M.failed.length} от ${M.targets.length} статии</summary>${M.failed.map(({ a, r }) =>
     `<div>• ${esc(a.src)}: ${esc(r.err)}${r.diag && r.diag.length ? ' (' + esc(r.diag.join(' → ')) + ')' : ''}</div>`).join('')}</details>`);
   if (EXTRACT !== 'off' && !M.pending) out.push('<div class="actions"><button class="small" data-act="retry">↻ Търси видео отново</button></div>');
-  const sig = [uploads.map(v => v.id + ':' + (COMMENTS[v.id] || []).length), players.map(p => p.key), M.files.map(f => f.key), M.links.map(l => l.href),
+  const sig = [uploads.map(v => v.id + ':' + (COMMENTS[v.id] || []).length), players.map(p => p.key), M.files.map(f => f.key), M.links.map(l => l.href), VID_VER, approved(),
     M.mins.map(m => m.m + '+' + m.plus + ':' + m.ctxs.length), M.halves.length, (M.mins.length || M.halves.length) && !!artFull(s), M.failed.length, M.pending, EXTRACT, MM.items.map(x => x.v.id), MSEL[s.key] || '', MM.need.length].join('|');
   return { html: out.join(''), sig };
 }
@@ -8084,6 +8117,8 @@ function bindStoryEvents(container, redraw){
     if (g) { const [lg, id] = g.dataset.gomatch.split('|'); openMatch(lg, id); return; }
     const am = e.target.closest('[data-artmin]');
     if (am) { const card = am.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, am.dataset.artmin); return; }
+    const vo = e.target.closest('[data-vopen]');
+    if (vo) { const n = Number(vo.dataset.vopen); openVideo(n, [n]); return; }
     const ah = e.target.closest('[data-arthalf]');
     if (ah) { const card = ah.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (s) artGoStart(s, null, Number(ah.dataset.arthalf)); return; }
     const mg = e.target.closest('[data-mgmore]');
@@ -8092,6 +8127,7 @@ function bindStoryEvents(container, redraw){
     const card = b.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (!s) return;
     if (b.dataset.act === 'expand') { EXPANDED.has(s.key) ? EXPANDED.delete(s.key) : EXPANDED.add(s.key); if (EXPANDED.has(s.key)) queueExtract(extractTargets(s), true, true); redraw(); }
     if (b.dataset.act === 'read') setRead(s.arts.map(a => a.aid), !storyRead(s));
+    if (b.dataset.act === 'addvid') addArticleVideo(s, b.dataset.vkey, b);
     if (b.dataset.act === 'mvid') { MSEL[s.key] = MSEL[s.key] === b.dataset.vid ? '' : b.dataset.vid; redraw(); }
     if (b.dataset.act === 'retry') { const t = extractTargets(s); t.forEach(a => delete X[a.aid]); saveX(); queueExtract(t, true); redraw(); }
     if (b.dataset.act === 'upload') {
