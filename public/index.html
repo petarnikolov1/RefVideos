@@ -3874,13 +3874,27 @@ async function momSave(form){
   if (reviewed && !f.inMatch) { VPlayer.close(); renderVideos(); } else { VPlayer.refreshDetails(); if (f.inMatch) eventsPaint(); }
   toast('Добавено във Видео.');
 }
+// ▶ Целият мач: the match's own player — its events, its half marks, its side menu — at the moment (not the moment's
+// player with the whole recording in it); a moment being reviewed comes along, its form on top of the match's events.
+// The moment's address stays behind it: Back returns there.
+function momFullMatch(recStr, at){
+  const { lg, mid, by } = momRec({ ebfu_rec: recStr }), got = EBFU_V.m[lg + '|' + mid];
+  const m = (FB.data[lg] && (FB.data[lg].matches || []).find(x => String(x.id) === mid)) || CLIP_M[mid] || (MOM_FORM && MOM_FORM.m && String(MOM_FORM.m.id) === mid ? MOM_FORM.m : null);
+  if (!m || !got || !got.v.length) return false;
+  const i = Math.max(0, got.v.findIndex((x, j) => String(x.by || j) === by));
+  const form = MOM_FORM && MOM_FORM.review ? { ...MOM_FORM, inMatch: true } : null;
+  VPlayer.close(true); VP_PUSHED = false;
+  ebfuPlay(m, i, Math.max(0, at));
+  if (form) { MOM_FORM = form; momMarks(); VPlayer.refreshDetails(); }
+  return true;
+}
 // its buttons (the clips' player and the whole match's): true when the click was one of them
 function momClick(e){
   const wd = e.target.closest('[data-momwide], [data-momfull]');
   if (wd && !wd.closest('.momform')) {   // (a moment being watched: its buttons carry its id)
     const v = VIDEOS.find(x => x.id === Number(wd.dataset.momwide || wd.dataset.momfull));
     if (v && 'momwide' in wd.dataset) VPlayer.range({ start: Math.max(0, Number(v.clip_start) - 30), end: Number(v.clip_end) + 30, label: 'По-широко' });
-    else if (v) { VPlayer.range(null); VPlayer.jump(Math.max(0, Number(v.clip_start) - 15)); }
+    else if (v && !momFullMatch(v.ebfu_rec, Number(v.clip_start) - 15)) { VPlayer.range(null); VPlayer.jump(Math.max(0, Number(v.clip_start) - 15)); }
     return true;
   }
   const ed = e.target.closest('[data-momedit]');
@@ -3901,7 +3915,11 @@ function momClick(e){
   if (e.target.closest('[data-momtry]')) { momTry(form); return true; }
   if (e.target.closest('[data-momcancel]')) { if (MOM_FORM && MOM_FORM.review && !MOM_FORM.inMatch) { MOM_FORM = null; VPlayer.close(); } else momStop(); return true; }
   if (e.target.closest('[data-momwide]')) { momInput(form); const f = MOM_FORM; if (f && isFinite(f.a) && isFinite(f.b)) VPlayer.range({ start: Math.max(0, f.a - 30), end: f.b + 30, label: 'По-широко' }); return true; }
-  if (e.target.closest('[data-momfull]')) { momInput(form); const f = MOM_FORM; VPlayer.range(null); if (f && isFinite(f.a)) VPlayer.jump(Math.max(0, f.a - 15)); return true; }
+  if (e.target.closest('[data-momfull]')) {   // (a review: the match's own player, the form along; in it already, or moving a moment's start and end: the whole recording here)
+    momInput(form); const f = MOM_FORM;
+    if (f && !f.inMatch && !f.vid && f.review && momFullMatch(f.rec, isFinite(f.a) ? f.a - 15 : 0)) return true;
+    VPlayer.range(null); if (f && isFinite(f.a)) VPlayer.jump(Math.max(0, f.a - 15)); return true;
+  }
   return false;
 }
 // the admins' list in Videos: every event marked in the matches (not the substitutions; the members' private notes stay
