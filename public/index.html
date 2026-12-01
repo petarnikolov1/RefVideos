@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=363a2b6c"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=7a9089c1"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -216,7 +216,9 @@
   .evpe{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
   .evpt .muted{font-size:12.5px;margin-top:2px}
   @media (max-width:520px){ .evp{grid-template-columns:40px 1fr} .evpa{grid-column:2} }
-  .vmomi .vmatch{margin:8px 0 4px} .vmomnew{margin:10px 0}
+  .vmomi .vmatch{margin:8px 0 4px} .vmomnew{margin:10px 0} .momform .momsee{margin-top:6px}
+  .evmom{font-size:13px} .evmom.on{margin-left:6px;font-size:12px;opacity:.75;white-space:nowrap}
+  .evphide{min-width:28px;color:var(--muted)}
   .vstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:8px 0}
   .vstrip .vtitle{font-size:13px;font-weight:500}
   /* the details of a clip, in the player's side panel */
@@ -3455,7 +3457,7 @@ function renderVideos(){
   if (!member) { $('#videoList').innerHTML = ''; $('#vBulk').hidden = true; $('#vCatAdmin').innerHTML = ''; LIST_KEY = ''; return; }
   // a #video-12 link opens that clip, with the clips of its section around it
   const want = PENDING_VID && VIDEOS.find(x => x.id === PENDING_VID);
-  if (VSEL.src === 'ev' && !isAdmin()) VSEL.src = '';
+  if (VSEL.src === 'ev' && !approved()) VSEL.src = '';
   if (want && (!vMatch(want, VSEL) || VSEL.src === 'ev')) { VSEL.region = vRegion(want); VSEL.status = ''; VSEL.cat = ''; VSEL.src = ''; }
   if (VSEL.cat && VSEL.cat !== 'none' && !CATS_V.some(c => c.id === Number(VSEL.cat))) VSEL.cat = '';
   renderVideoFilters();
@@ -3465,7 +3467,7 @@ function renderVideos(){
   // the admins' list of the matches' events, in place of the gallery
   if (VSEL.src === 'ev') {
     loadEventPool();
-    const k = ['ev', EVPOOL.at, EVPOOL.busy, EVPOOL.err, VID_VER, EVP.kind, EVP.all, EVP.rec, EVP.n].join('|');
+    const k = ['ev', EVPOOL.at, EVPOOL.busy, EVPOOL.err, VID_VER, EVP.kind, EVP.all, EVP.rec, EVP.hidden, EVP_HIDE.size, EVP.n].join('|');
     if (k !== LIST_KEY) { LIST_KEY = k; VPlayer.stopPreview(); patchHtml($('#videoList'), evPoolHtml()); }
     renderBulk();
     return;
@@ -3505,7 +3507,7 @@ function renderVideoFilters(){
   $('#vFilters').innerHTML = `
     <div class="seg vsrc" role="tablist" aria-label="Какви клипове">${Object.entries(VSRC).map(([k, l]) =>
       `<button class="${VSEL.src === k ? 'on' : ''}" data-vsrc="${k}" role="tab" aria-selected="${VSEL.src === k}">${esc(l)}${n(inR.filter(v => k === 'mom' ? isMoment(v) : k === 'up' ? !isMoment(v) : true).length)}</button>`).join('')}${
-      isAdmin() ? `<button class="${VSEL.src === 'ev' ? 'on' : ''}" data-vsrc="ev" role="tab" aria-selected="${VSEL.src === 'ev'}">➕ Събития от мачовете</button>` : ''}</div>
+      approved() ? `<button class="${VSEL.src === 'ev' ? 'on' : ''}" data-vsrc="ev" role="tab" aria-selected="${VSEL.src === 'ev'}">➕ Събития от мачовете</button>` : ''}</div>
     <div class="seg" role="tablist" aria-label="Български или световни"${VSEL.src === 'ev' ? ' hidden' : ''}>${Object.entries(VREGION).map(([k, l]) =>
       `<button class="${VSEL.region === k ? 'on' : ''}" data-vreg="${k}" role="tab" aria-selected="${VSEL.region === k}">${esc(l)}${n(VIDEOS.filter(v => vRegion(v) === k).length)}</button>`).join('')}</div>
     <div class="chips" aria-label="Правила на играта"${VSEL.src === 'ev' ? ' hidden' : ''}>
@@ -3716,7 +3718,7 @@ function grabFrame(src, t){
 }
 const MOM_THUMB = { q: [], busy: false, tried: new Set() };
 function momThumb(v){
-  if (!v || !isAdmin() || momThumbOk(v) || MOM_THUMB.q.includes(v.id)) return;
+  if (!v || !canEditVideo(v) || momThumbOk(v) || MOM_THUMB.q.includes(v.id)) return;
   MOM_THUMB.q.push(v.id);
   momThumbNext();
 }
@@ -3752,9 +3754,8 @@ async function momThumbNext(){
 }
 // an admin's gallery: the moments without a picture get one (their recordings looked for first, once)
 function momThumbsDue(list){
-  if (!isAdmin()) return;
   for (const v of list) {
-    if (!isMoment(v) || momThumbOk(v) || MOM_THUMB.tried.has(v.id + ':' + v.clip_start)) continue;
+    if (!isMoment(v) || !canEditVideo(v) || momThumbOk(v) || MOM_THUMB.tried.has(v.id + ':' + v.clip_start)) continue;
     if (momRecording(v)) { MOM_THUMB.tried.add(v.id + ':' + v.clip_start); momThumb(v); }
     else momFind(v);
   }
@@ -3780,7 +3781,8 @@ function momInfoHtml(v){
   const { by } = momRec(v), m = CLIP_M[momRec(v).mid], f = MOM_FORM && MOM_FORM.vid === v.id ? MOM_FORM : null;
   const whose = m ? (by === 'home' ? m.home_name : by === 'away' ? m.away_name : '') : '';
   return `<div class="vmomi"><p class="vmatch"><span>Момент от записа в ebfu.net</span>${whose ? ` · <span>запис на</span> <span data-noi18n>${esc(teamName(whose))}</span>` : ''} · <span data-noi18n>${esc(fmtDur(Number(v.clip_start)))}–${esc(fmtDur(Number(v.clip_end)))}</span> (<span>${esc(fmtLen(Number(v.clip_end) - Number(v.clip_start)))}</span>)</p>
-    <div class="actions">${m ? `<a class="btn small" href="${esc(matchHref(m))}" data-momgo>Страницата на мача</a>` : ''}${isAdmin() && !f ? `<button class="small" data-momedit="${esc(v.id)}">✂ Начало и край</button>` : ''}</div>
+    <div class="actions">${momRecording(v) && !f ? `<button class="small" data-momwide="${esc(v.id)}" title="30 секунди преди и след момента">⇔ По-широко</button><button class="small" data-momfull="${esc(v.id)}" title="Целият запис на мача, от момента">▶ Целият мач</button>` : ''}
+      ${m ? `<a class="btn small" href="${esc(matchHref(m))}" data-momgo>Страницата на мача</a>` : ''}${canEditVideo(v) && !f ? `<button class="small" data-momedit="${esc(v.id)}">✂ Начало и край</button>` : ''}</div>
     ${f ? momFormHtml(f) : ''}</div>`;
 }
 // the admins' form: a new moment of the recording playing (the whole match), or a moment's start and end moved
@@ -3796,6 +3798,7 @@ function momFormHtml(f){
     ${f.vid ? '' : `<label>Име<input name="cut_title" maxlength="200" autocomplete="off" value="${esc(f.title)}" placeholder="Напр. Дузпа 67′ — контакт в наказателното поле"></label>
     <label>Описание (по желание)<textarea name="cut_note" maxlength="4000" rows="2" placeholder="Решението, правилото, какво да се гледа">${esc(f.note)}</textarea></label>`}
     <div class="bar"><button class="small primary" type="submit">${f.vid ? 'Запази' : 'Добави във Видео'}</button><button class="small" type="button" data-momtry>▶ Пробвай</button><button class="small" type="button" data-momcancel>Отказ</button></div>
+    <div class="bar momsee"><button class="small" type="button" data-momwide title="30 секунди преди началото и след края">⇔ По-широко</button><button class="small" type="button" data-momfull title="Целият запис на мача, отбелязаният откъс на лентата">▶ Целият мач</button></div>
     <div class="msg" role="status">${esc(f.msg || '')}</div>
     <p class="vhint">Пуснете записа до мястото и натиснете „⌖ Сега“; времето може и да се напише (78:20). Не се качва нищо: моментът се пуска от записа в ebfu.net, от началото до края.</p>
   </form>`;
@@ -3844,7 +3847,8 @@ async function momSave(form){
   const msg = form.querySelector('.msg'), btn = form.querySelector('button[type=submit]'), bad = momProblem(f);
   const say = (t, cls) => { msg.textContent = I18N.tr(t); msg.className = 'msg ' + (cls || ''); };
   if (bad) { say(bad, 'err'); return; }
-  const r1 = x => Math.round(x * 10) / 10;
+  const r1 = x => Math.round(x * 10) / 10, dup = momDup(f.rec, r1(f.a), r1(f.b), f.vid || undefined);
+  if (dup) { say(`Този момент вече е във Видео: „${dup.title}“`, 'err'); return; }   // (one situation once; the database refuses it too)
   btn.disabled = true; say('Записване…');
   if (f.vid) {
     const { error } = await SB.from('videos').update({ clip_start: r1(f.a), clip_end: r1(f.b) }).eq('id', f.vid);
@@ -3867,11 +3871,18 @@ async function momSave(form){
   momThumb(data);
   const reviewed = f.review;
   MOM_FORM = null; momMarks(); VPlayer.range(null);
-  if (reviewed) { VPlayer.close(); renderVideos(); } else VPlayer.refreshDetails();
+  if (reviewed && !f.inMatch) { VPlayer.close(); renderVideos(); } else { VPlayer.refreshDetails(); if (f.inMatch) eventsPaint(); }
   toast('Добавено във Видео.');
 }
 // its buttons (the clips' player and the whole match's): true when the click was one of them
 function momClick(e){
+  const wd = e.target.closest('[data-momwide], [data-momfull]');
+  if (wd && !wd.closest('.momform')) {   // (a moment being watched: its buttons carry its id)
+    const v = VIDEOS.find(x => x.id === Number(wd.dataset.momwide || wd.dataset.momfull));
+    if (v && 'momwide' in wd.dataset) VPlayer.range({ start: Math.max(0, Number(v.clip_start) - 30), end: Number(v.clip_end) + 30, label: 'По-широко' });
+    else if (v) { VPlayer.range(null); VPlayer.jump(Math.max(0, Number(v.clip_start) - 15)); }
+    return true;
+  }
   const ed = e.target.closest('[data-momedit]');
   if (ed) { const v = VIDEOS.find(x => x.id === Number(ed.dataset.momedit)); if (v) momStart({ vid: v.id, rec: v.ebfu_rec, a: Number(v.clip_start), b: Number(v.clip_end) }); return true; }
   const form = e.target.closest('.momform');
@@ -3888,28 +3899,32 @@ function momClick(e){
     return true;
   }
   if (e.target.closest('[data-momtry]')) { momTry(form); return true; }
-  if (e.target.closest('[data-momcancel]')) { if (MOM_FORM && MOM_FORM.review) { MOM_FORM = null; VPlayer.close(); } else momStop(); return true; }
+  if (e.target.closest('[data-momcancel]')) { if (MOM_FORM && MOM_FORM.review && !MOM_FORM.inMatch) { MOM_FORM = null; VPlayer.close(); } else momStop(); return true; }
+  if (e.target.closest('[data-momwide]')) { momInput(form); const f = MOM_FORM; if (f && isFinite(f.a) && isFinite(f.b)) VPlayer.range({ start: Math.max(0, f.a - 30), end: f.b + 30, label: 'По-широко' }); return true; }
+  if (e.target.closest('[data-momfull]')) { momInput(form); const f = MOM_FORM; VPlayer.range(null); if (f && isFinite(f.a)) VPlayer.jump(Math.max(0, f.a - 15)); return true; }
   return false;
 }
 // the admins' list in Videos: every event marked in the matches (not the substitutions; the members' private notes stay
 // theirs), the newest match first, each with its moment in the recording — the moment it was marked at, or its minute
 // through the recording's half marks — and ➕ to make it a moment of Videos (20 seconds before a marked moment to 40 after
 // it; a minute's: 15 seconds before it starts to 75 after)
-let EVPOOL = { at: 0, busy: false, list: [], err: '' };
-const EVP = { kind: '', all: false, rec: false, n: 40 };
+let EVPOOL = { at: 0, busy: false, list: [], err: '' }, EVP_HIDE = new Set();   // EVP_HIDE: the events this member dismissed
+const EVP = { kind: '', all: false, rec: false, hidden: false, n: 40 };
 const EVP_KINDS = [['', 'Всички'], ['card', 'Картони'], ['off', 'Засади'], ['pen', 'Дузпи'], ['goal', 'Голове'], ['var', 'ВАР'], ['note', 'Бележки и моменти']];
 const evpKind = e => ['y', 'yr', 'r'].includes(e.k) ? 'card' : /засад|офсайд|offside/i.test([e.why, e.what, e.txt].join(' ')) ? 'off'
   : ['pen', 'miss'].includes(e.k) || /дузп/i.test(e.why || '') ? 'pen' : ['goal', 'og'].includes(e.k) ? 'goal' : ['var', 'void'].includes(e.k) ? 'var' : 'note';
 async function loadEventPool(force){
-  if (!SB || !isAdmin() || EVPOOL.busy || (!force && EVPOOL.at && Date.now() - EVPOOL.at < 5 * 60e3)) return;
+  if (!SB || !approved() || EVPOOL.busy || (!force && EVPOOL.at && Date.now() - EVPOOL.at < 5 * 60e3)) return;
   EVPOOL.busy = true;
   if (VIEW === 'videos') { LIST_KEY = ''; renderVideos(); }
   try {
-    const [ue, se, mk] = await Promise.all([
+    const [ue, se, mk, dm] = await Promise.all([
       SB.from('match_user_events').select('*').order('id').limit(20000),
       SB.from('match_events').select('match_id,league,events,stop').limit(3000),
-      SB.from('recording_marks').select('rec,match_id,k1,k2,e1,e2').limit(20000)]);
+      SB.from('recording_marks').select('rec,match_id,k1,k2,e1,e2').limit(20000),
+      SB.from('moment_dismissals').select('event_ref').limit(20000)]);
     for (const r of [ue, se, mk]) if (r.error) throw r.error;
+    EVP_HIDE = new Set(dm.error ? [] : (dm.data || []).map(r => r.event_ref));
     if (!REASONS) { const r = await SB.from('event_reason_names').select('src,dst'); if (!r.error) REASONS = Object.fromEntries((r.data || []).map(x => [x.src, x.dst])); }
     const by = new Map(), get = id => { if (!by.has(id)) by.set(id, { row: null, user: [], mk: {} }); return by.get(id); };
     for (const r of se.data || []) get(r.match_id).row = r;
@@ -3929,7 +3944,7 @@ async function loadEventPool(force){
       // (a minute leads into the first recording with its halves marked, the home club's first)
       const recs = Object.keys(st.mk).filter(r => HALF_KEYS.some(k => st.mk[r][k] != null)).sort((a, b) => (a.endsWith('|home') ? 0 : 1) - (b.endsWith('|home') ? 0 : 1));
       for (const e of evMerge(st, st.mk)) {
-        if (e.gone || e.priv || e.k === 'sub' || e.k === 'left') continue;
+        if (e.gone || (e.priv && !e.own) || e.k === 'sub' || e.k === 'left') continue;   // (one's own private note: theirs to make a moment of)
         let at = null;
         if (e.rec && e.t != null) at = { rec: e.rec, t: e.t, exact: true };
         else if (recs.length) { const r = recTime(e, st.mk[recs[0]], stop); if (r) at = { rec: recs[0], t: r.t + 5, exact: false }; }
@@ -3947,25 +3962,57 @@ function evPoolHtml(){
   if (EVPOOL.err) return `<div class="warn">Събитията не се заредиха: ${esc(EVPOOL.err)} <button class="small" data-evpre>Опитай пак</button></div>`;
   if (!EVPOOL.at) return LOADING('Зареждаме събитията от мачовете…', true);
   const have = new Map(VIDEOS.filter(v => v.event_ref).map(v => [v.event_ref, v]));
-  const base = EVPOOL.list.filter(x => (EVP.all || !have.has(x.ref)) && (!EVP.rec || x.at));
+  // (the same situation already in Videos from another event — the statistics' card and a member's mark of it)
+  const same = x => { if (!x.at || have.has(x.ref)) return null; const p = momProposal(x.m, x.e, x.at); return momDup(x.at.rec, p.a, p.b); };
+  const base = EVPOOL.list.filter(x => (EVP.all || (!have.has(x.ref) && !same(x))) && (!EVP.rec || x.at) && (EVP.hidden || !EVP_HIDE.has(x.ref)));
   const list = base.filter(x => !EVP.kind || evpKind(x.e) === EVP.kind), n = k => base.filter(x => !k || evpKind(x.e) === k).length;
   const row = x => {
-    const v = have.get(x.ref), m = x.m, sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–';
+    const v = have.get(x.ref) || same(x), m = x.m, sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–', hid = EVP_HIDE.has(x.ref);
     return `<li class="evp" data-key="evp ${esc(x.ref)}"><b class="evpm">${esc(x.e.min ? x.e.min + "'" : '–')}</b>
       <div class="evpt"><div class="evpe">${evText(x.e)}</div>
         <div class="muted"><a href="${esc(matchHref(m))}" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</a> · <span>${esc(LEAGUES[m.league] || '')}</span> · <span>${esc(m.kickoff ? bgDay(Date.parse(m.kickoff)) : '')}</span>
           · <span>${x.at ? `${x.at.exact ? 'отбелязано в записа' : '≈ по минутата'} ${esc(fmtDur(x.at.t))}` : 'без момент в записа'}</span></div></div>
       <div class="evpa">${v ? `<button class="small" data-vplay="${esc(v.id)}" data-vq="${esc(v.id)}">✓ Във Видео</button>`
-        : x.at ? `<button class="small primary" data-evpadd="${esc(x.ref)}" title="Преглед: изгледайте го, преместете началото и края, сменете името и го добавете">➕ Добави</button>`
-        : `<a class="btn small" href="${esc(matchHref(m))}" title="Отбележете началото на полувремето в записа: минутите водят до момента">Отбележи полувремето</a>`}</div></li>`;
+        : hid ? `<button class="small" data-evpshow="${esc(x.ref)}" title="Пак го предлагай">Върни</button>`
+        : (x.at ? `<button class="small primary" data-evpadd="${esc(x.ref)}" title="Преглед: изгледайте го, преместете началото и края, сменете името и го добавете">➕ Добави</button>`
+          : `<a class="btn small" href="${esc(matchHref(m))}" title="Отбележете началото на полувремето в записа: минутите водят до момента">Отбележи полувремето</a>`)
+          + `<button class="small link evphide" data-evphide="${esc(x.ref)}" title="Не го предлагай" aria-label="Не го предлагай">✕</button>`}</div></li>`;
   };
   return `<div class="evpool">
     <p class="vhint">Всички отбелязани събития от мачовете — без смените; личните бележки на членовете не са тук. ➕ Добави го прави момент във Видео: линк към записа в ebfu.net, от около 20 секунди преди момента до около минута след него (началото и краят се местят после в плейъра). Нищо не се качва.</p>
     <div class="chips">${EVP_KINDS.map(([k, l]) => `<button class="chip${EVP.kind === k ? ' on' : ''}" data-evpk="${k}">${esc(l)}<span class="n">${n(k)}</span></button>`).join('')}</div>
     <div class="bar evpbar"><label class="ck"><input type="checkbox" data-evpo="rec"${EVP.rec ? ' checked' : ''}>Само с момент в записа</label><label class="ck"><input type="checkbox" data-evpo="all"${EVP.all ? ' checked' : ''}>И вече добавените</label>
+      ${EVP_HIDE.size ? `<label class="ck"><input type="checkbox" data-evpo="hidden"${EVP.hidden ? ' checked' : ''}>И скритите (${EVP_HIDE.size})</label>` : ''}
       <button class="small" data-evpre${EVPOOL.busy ? ' disabled' : ''}>↻ Обнови</button></div>
     ${list.length ? `<ul class="evplist">${list.slice(0, EVP.n).map(row).join('')}</ul>${list.length > EVP.n ? `<button class="small" data-evpmore>Още ${list.length - EVP.n}</button>` : ''}`
       : '<div class="empty">Няма събития за добавяне.</div>'}</div>`;
+}
+// the moment proposed for an event: 20 seconds before a marked moment to 40 after it, a minute's 15 seconds before it starts
+// to 75 after; its name (kind, player, match, minute) and description (its reason)
+function momProposal(m, e, at){
+  const r1 = t => Math.round(t * 10) / 10, kind = EV_TITLE[e.k] || (EV_KIND.find(k => k[0] === e.k) || [0, 'Момент'])[1];
+  return { a: r1(Math.max(0, at.t - (at.exact ? 20 : 15))), b: r1(at.t + (at.exact ? 40 : 75)), minutes: e.min || null, note: (e.why ? reason(e.why) : '') || '',
+    title: [kind, e.p, `${teamName(m.home_name)} – ${teamName(m.away_name)}${e.min ? ' ' + e.min + "'" : ''}`].filter(Boolean).join(' · ').slice(0, 200) };
+}
+// one situation once: a moment of the same recording that is mostly (60% of the shorter) the same stretch is the same one
+// (the database refuses it too)
+const momDup = (rec, a, b, except) => VIDEOS.find(v => v.ebfu_rec === rec && v.id !== except
+  && Math.min(v.clip_end, b) - Math.max(v.clip_start, a) >= 0.6 * Math.min(v.clip_end - v.clip_start, b - a)) || null;
+// an event's moment in this recording: the moment it was marked at, or its minute through the half marks (≈)
+function evMoment(e, rec, mk, stop){
+  if (e.rec === rec && e.t != null) return { rec, t: e.t, exact: true };
+  const r = mk && recTime(e, mk, stop);
+  return r ? { rec, t: r.t + 5, exact: false } : null;
+}
+const evRef = (m, e) => (e.uid ? 'u:' + e.uid : 's:' + m.id + ':' + e.sig);
+// ✕: an event this member doesn't want suggested (their own list; „И скритите“ shows them, „Върни“ suggests it again)
+async function evpHide(ref, hide){
+  if (!SB || !USER) return;
+  hide ? EVP_HIDE.add(ref) : EVP_HIDE.delete(ref);
+  LIST_KEY = ''; renderVideos();
+  const { error } = hide ? await SB.from('moment_dismissals').insert({ event_ref: ref })
+    : await SB.from('moment_dismissals').delete().eq('user_id', USER.id).eq('event_ref', ref);
+  if (error && !/duplicate/i.test(error.message)) { hide ? EVP_HIDE.delete(ref) : EVP_HIDE.add(ref); LIST_KEY = ''; renderVideos(); toast('Не се запази: ' + error.message); }
 }
 // ➕ in the list: the moment is looked at before it goes to Videos — the recording opens at the proposed stretch (playing
 // it), with its start, end, name and description to change: cut shorter, made longer, renamed — and only „Добави във
@@ -3984,12 +4031,8 @@ function evpReview(ref){
     momFind(fake);
     return;
   }
-  const m = x.m, e = x.e, r1 = t => Math.round(t * 10) / 10;
-  const kind = EV_TITLE[e.k] || (EV_KIND.find(k => k[0] === e.k) || [0, 'Момент'])[1];
-  MOM_FORM = { vid: 0, review: true, rec: x.at.rec, m, ref, minutes: e.min || null, msg: '',
-    a: r1(Math.max(0, x.at.t - (x.at.exact ? 20 : 15))), b: r1(x.at.t + (x.at.exact ? 40 : 75)),
-    title: [kind, e.p, `${teamName(m.home_name)} – ${teamName(m.away_name)}${e.min ? ' ' + e.min + "'" : ''}`].filter(Boolean).join(' · ').slice(0, 200),
-    note: (e.why ? reason(e.why) : '') || '' };
+  const m = x.m, e = x.e;
+  MOM_FORM = { vid: 0, review: true, rec: x.at.rec, m, ref, msg: '', ...momProposal(m, e, x.at) };
   const sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–';
   VPlayer.open({ items: [{ id: 'review:' + ref, title: MOM_FORM.title, kind: 'file', src: rec.url, alt: '/ebfu/file?u=' + encodeURIComponent(rec.url), cors: false, heavy: true, retry: true, host: 'ebfu.net' }],
     index: 0, at: MOM_FORM.a, tab: 'info',
@@ -4509,6 +4552,7 @@ function initVideosUI(){
     if (e.target.closest('[data-evpmore]')) { EVP.n += 60; renderVideos(); return; }
     if (e.target.closest('[data-evpre]')) { loadEventPool(true); return; }
     const ea = e.target.closest('[data-evpadd]'); if (ea) { evpReview(ea.dataset.evpadd); return; }
+    const eh = e.target.closest('[data-evphide],[data-evpshow]'); if (eh) { evpHide(eh.dataset.evphide || eh.dataset.evpshow, 'evphide' in eh.dataset); return; }
     const c = e.target.closest('[data-vcat]');
     if (c) { VSEL.cat = VSEL.cat === c.dataset.vcat && c.classList.contains('tag') ? '' : c.dataset.vcat; saveVsel(); renderVideos(); if (c.classList.contains('tag')) $('#vFilters').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const d = e.target.closest('[data-del]'); if (d) { if (sureTap(d, 'Изтрий? Докоснете пак')) deleteVideo(d.dataset.del); return; }
@@ -6321,7 +6365,8 @@ function evListHtml(m, where, row, rec){
         : `<button class="evtag evflip pub" data-evflip="${esc(ev.uid)}" title="Вижда се от всички. Натиснете, за да е само за вас" aria-label="Публично. Направи го лично">${UNLOCK}публично</button>`)
       : ev.priv ? `<span class="evtag" title="${ev.own ? 'Вижда се само от вас и от тези, с които споделите' : 'Лична бележка, споделена с вас'}">${ev.own ? `${LOCK}лично` : `от <span data-noi18n>${esc(MEMBER_NAMES[ev.by] || 'член')}</span>`}</span>` : '';
     const side = ev.side === 'h' ? 'h' : ev.side === 'a' ? 'a' : 'c';
-    const txt = ev.gone ? `<div class="evx gone"><s>${evText(ev)}</s> <button class="small" data-evback="${ev.gone}">Върни</button></div>` : `<div class="evx">${evText(ev)}${tag}${edit}</div>`;
+    const mom = player && rec && rec.key ? evMomBtn(m, ev, rec, stop) : '';
+    const txt = ev.gone ? `<div class="evx gone"><s>${evText(ev)}</s> <button class="small" data-evback="${ev.gone}">Върни</button></div>` : `<div class="evx">${evText(ev)}${tag}${edit}${mom}</div>`;
     out.push(`<li class="ev ${side} k-${esc(ev.k)}${who}">${side === 'a' ? `<div></div>${minute}${txt}` : side === 'h' ? `${txt}${minute}<div></div>` : `${minute}${txt}`}</li>`);
     if (EV_DEL && EV_DEL.mid === String(m.id) && EV_DEL.where === where && EV_DEL.key === evKey(ev)) {
       // (the statistics' event is hidden, and can be brought back; a member's is gone)
@@ -6332,6 +6377,15 @@ function evListHtml(m, where, row, rec){
   }
   if (EV_FORM && EV_FORM.mid === String(m.id) && EV_FORM.where === where && EV_FORM.key === 'new') out.unshift(`<li class="evf">${evFormHtml(m, null)}</li>`);
   return out.length ? `<ul class="evs">${out.join('')}</ul>` : '';
+}
+// 🎬 by an event in the whole match's player: a moment of it in Videos, reviewed right there (✓ when it is in Videos already,
+// from this event or as the same stretch of the recording)
+function evMomBtn(m, ev, rec, stop){
+  if (!approved() || ev.gone || ev.k === 'sub' || ev.k === 'left' || (ev.priv && !ev.own)) return '';
+  const ref = evRef(m, ev), have = VIDEOS.find(v => v.event_ref === ref);
+  const at = !have && evMoment(ev, rec.key, rec.mk, stop), p = at && momProposal(m, ev, at), dup = have || (p && momDup(rec.key, p.a, p.b));
+  if (dup) return `<span class="evmom on" title="${esc(I18N.tr('Вече във Видео'))}: ${esc(dup.title)}">✓ 🎬</span>`;
+  return at ? `<button class="evedit evmom" data-evmom="${esc(ref)}" title="${esc(I18N.tr('Момент във Видео: преглед'))}" aria-label="${esc(I18N.tr('Момент във Видео'))}">🎬</button>` : '';
 }
 // the players a form offers: the match sheet's squads (ebfu.net), each "number First Last" (the middle name left out)
 function squadOf(m){
@@ -6935,11 +6989,22 @@ function ebfuPlay(m, i, at){
       box.innerHTML = `<div class="vinfo"><div class="vmeta"><span>${esc(LEAGUES[m.league])}</span><span>·</span><span>${esc(m.round)} кръг</span><span>·</span><span>${esc(matchWhen(m))}</span></div>
         <h3 class="finfo-t" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</h3>
         <p class="desc">Целият мач от видеоархива на ebfu.net${by ? `, записът на <span data-noi18n>${esc(teamName(by))}</span>` : ''}.</p>
-        ${isAdmin() ? momNewHtml(recKey(m, v, j)) : ''}
+        ${approved() ? momNewHtml(recKey(m, v, j)) : ''}
         ${NOTE_LG.has(m.league) && approved() ? ebfuDetailsHtml(m, v, j) : ''}</div>`;
       box.onclick = e => {
         const nm = e.target.closest('[data-momnew]');
         if (nm) { const t = VPlayer.time(); momStart({ vid: 0, rec: recKey(m, v, j), m, a: t != null ? Math.max(0, t - 20) : NaN, b: t != null ? t + 40 : NaN }); return; }
+        const em = e.target.closest('[data-evmom]');
+        if (em) {
+          const rk = recKey(m, v, j), st = EVENTS[String(m.id)], stop = (st && st.row && st.row.stop) || [];
+          const ev = mergedEvents(m).find(x => evRef(m, x) === em.dataset.evmom), at = ev && evMoment(ev, rk, (MARKS[String(m.id)] || {})[rk], stop);
+          if (at) {
+            MOM_FORM = { vid: 0, review: true, inMatch: true, rec: rk, m, ref: em.dataset.evmom, msg: '', ...momProposal(m, ev, at) };
+            VPlayer.range({ start: MOM_FORM.a, end: MOM_FORM.b, label: 'Пробва се' }); momMarks(); VPlayer.refreshDetails();
+            setTimeout(() => { const el = VPlayer.root.querySelector('.momform'); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
+          }
+          return;
+        }
         if (e.target.closest('.momform')) return;   // (its buttons: the player's own listener, momClick)
         const mk = e.target.closest('[data-mk]'); if (mk) { saveMark(m, recKey(m, v, j), mk.dataset.mk); return; }
         if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true); return; }
