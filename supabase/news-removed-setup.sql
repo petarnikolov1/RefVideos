@@ -1,0 +1,96 @@
+-- Articles an admin removed from the site (migration `news_removed`).
+-- news_remove(aids) takes them out of news_articles and keeps each one, as it was, in news_removed: the searches
+-- (news_upsert: news-sync's every run) never bring an article in that list back, and news_restore(aids) puts it back.
+-- Only the admins call them; only the admins read the list. An article's aid is its normalised headline and outlet, so
+-- the same article found again by another search is the same aid, and stays out.
+
+create table if not exists public.news_removed (
+  aid        text primary key,
+  title      text,
+  src        text,
+  link       text,
+  row        jsonb not null,                       -- the article as it was, for „Върни“
+  removed_by uuid default auth.uid(),
+  removed_at timestamptz not null default now()
+);
+alter table public.news_removed enable row level security;
+drop policy if exists "news removed: admins read" on public.news_removed;
+create policy "news removed: admins read" on public.news_removed for select using (private.is_admin());
+
+create or replace function public.news_remove(p_aids text[]) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not private.is_admin() then raise exception 'Only admins remove articles' using errcode = '42501'; end if;
+  insert into public.news_removed (aid, title, src, link, row)
+    select a.aid, a.title, a.src, a.link, to_jsonb(a) from public.news_articles a where a.aid = any(p_aids)
+    on conflict (aid) do nothing;
+  delete from public.news_articles where aid = any(p_aids);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function public.news_restore(p_aids text[]) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not private.is_admin() then raise exception 'Only admins bring articles back' using errcode = '42501'; end if;
+  insert into public.news_articles
+    select (jsonb_populate_record(null::public.news_articles, r.row)).* from public.news_removed r where r.aid = any(p_aids)
+    on conflict (aid) do nothing;
+  get diagnostics n = row_count;
+  delete from public.news_removed where aid = any(p_aids);
+  return n;
+end $$;
+
+revoke execute on function public.news_remove(text[]) from public, anon;
+revoke execute on function public.news_restore(text[]) from public, anon;
+grant execute on function public.news_remove(text[]) to authenticated;
+grant execute on function public.news_restore(text[]) to authenticated;
+
+-- the searches: an article an admin removed is not saved again
+create or replace function public.news_upsert(p_rows jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  with src as (
+    select distinct on (r->>'aid')
+      r->>'aid' aid, r->>'title' title, r->>'link' link, coalesce(r->>'descr', '') descr, r->>'src' src,
+      (r->>'published_at')::timestamptz published_at, r->>'scope' scope,
+      array(select jsonb_array_elements_text(coalesce(r->'divs', '[]'))) divs,
+      array(select jsonb_array_elements_text(coalesce(r->'comps', '[]'))) comps,
+      array(select jsonb_array_elements_text(coalesce(r->'cats', '[]'))) cats,
+      array(select jsonb_array_elements_text(coalesce(r->'clubs', '[]'))) clubs,
+      coalesce((r->>'score')::int, 1) score, coalesce((r->>'hinted')::boolean, false) hinted, coalesce((r->>'vh')::boolean, false) vh,
+      nullif(r->>'lang', '') lang,
+      case when r->>'kind' = 'match' then 'match' else 'ref' end kind, nullif(r->>'match_id', '') match_id
+    from jsonb_array_elements(p_rows) r
+    where coalesce(r->>'aid', '') <> '' and coalesce(r->>'title', '') <> '' and r->>'scope' in ('bg', 'world')
+      and not exists (select 1 from public.news_removed x where x.aid = r->>'aid')
+    order by r->>'aid', (coalesce(r->>'kind', 'ref') = 'match'), (r->>'published_at')::timestamptz
+  ), ins as (
+    insert into public.news_articles as a (aid, title, link, descr, src, published_at, scope, divs, comps, cats, score, hinted, clubs, vh, lang, kind, match_id)
+    select aid, title, link, descr, src, published_at, scope, divs, comps, cats, score, hinted, clubs, vh, lang, kind, match_id from src
+    on conflict (aid) do update set
+      descr = case when a.descr = '' then excluded.descr else a.descr end,
+      published_at = least(a.published_at, excluded.published_at),
+      divs = case when a.scope = 'bg' and not excluded.hinted and excluded.divs <> '{unk}'
+               then (case when a.hinted then excluded.divs
+                     else coalesce(nullif(array(select distinct x from unnest(a.divs || excluded.divs) x where x <> 'unk'), '{}'), '{unk}') end)
+               else a.divs end,
+      hinted = a.hinted and (excluded.hinted or excluded.divs = '{unk}'),
+      comps = array(select distinct x from unnest(a.comps || excluded.comps) x),
+      cats = coalesce(nullif(array(select distinct x from unnest(a.cats || excluded.cats) x where x <> 'other'
+               and (x <> 'match' or (a.kind = 'match' and excluded.kind = 'match'))), '{}'), '{other}'),
+      clubs = array(select distinct x from unnest(a.clubs || excluded.clubs) x),
+      score = greatest(a.score, excluded.score),
+      vh = a.vh or excluded.vh,
+      lang = coalesce(a.lang, excluded.lang),
+      kind = case when a.kind = 'ref' or excluded.kind = 'ref' then 'ref' else 'match' end,
+      match_id = coalesce(a.match_id, excluded.match_id),
+      updated_at = now()
+    returning (xmax = 0) as inserted
+  )
+  select count(*) filter (where inserted) into n from ins;
+  return n;
+end; $$;

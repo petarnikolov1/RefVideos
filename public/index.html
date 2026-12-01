@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=7a9089c1"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=760ffba2"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -188,6 +188,9 @@
   .vdur,.vext{position:absolute;right:6px;bottom:6px;z-index:2;background:rgba(0,0,0,.78);color:#fff;font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:5px;font-variant-numeric:tabular-nums}
   .vtitle{margin:8px 2px 0;font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
   .vtile .pick{position:absolute;right:6px;top:6px;z-index:3;background:rgba(0,0,0,.55);border-radius:6px;padding:4px;display:none}
+  .adel{min-width:30px;margin-left:4px;color:var(--muted);vertical-align:middle} .adel.sure{color:#fff;background:var(--err);border-radius:6px;padding:2px 8px;font-size:12.5px}
+  .nremoved{margin:18px 0 8px;font-size:14px} .nremoved summary{cursor:pointer;color:var(--muted)} .nrlist li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+  .nrlist li .m{grid-column:1/-1}
   .vtile .vdel{position:absolute;left:6px;top:6px;z-index:3;min-width:30px;height:30px;padding:0 8px;border:0;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer;opacity:0;transition:opacity .15s}
   .vtile:hover .vdel,.vtile .vdel:focus-visible,.vtile .vdel.sure{opacity:1}
   @media (hover:none){ .vtile .vdel{opacity:.8} }
@@ -1313,6 +1316,7 @@
       <div class="newsmain">
         <section id="feed"></section>
         <button id="more" hidden>Покажи още</button>
+        <details class="nremoved" id="nRemoved" hidden><summary>🗑 Премахнати статии <span class="nrn"></span></summary><ul class="arts nrlist"></ul></details>
       </div>
       <aside id="rail" aria-label="Най-обсъждани"></aside>
     </div>
@@ -1664,11 +1668,13 @@ const youthArtKept = a => {
   }
   return d ? { ...a, ...d } : a;
 };
+// the articles an admin removed from the site, forgotten by this browser at once (removeArticles)
+const NEWS_GONE = new Set(loadJSON('bgRefWatch.newsGone') || []);
 function* articlesGen(list){
   const out = [];
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
-    if (!HIDDEN_LANGS.includes(a.lang) && !notRefereeing(a)) out.push(youthArtKept(a));
+    if (!HIDDEN_LANGS.includes(a.lang) && !notRefereeing(a) && !NEWS_GONE.has(a.aid)) out.push(youthArtKept(a));
     if ((i & 7) === 7) yield;
   }
   return out;
@@ -3086,6 +3092,57 @@ function storySources(s, k = 3, min = 2){
 }
 // a description worth a line under the lead headline (not the headline again, not a stub)
 const leadDesc = r => { const d = String(r.desc || '').trim(); return d.length > 50 && !norm(d).startsWith(norm(r.title).slice(0, 40)) ? d : ''; };
+// An admin removes an article (or a whole story, or a match's coverage line) from the site: news_remove takes it out of the
+// database and keeps it in news_removed, so no search brings it back; „Върни“ in the list under the feed puts it back.
+// Two taps, no dialog. This browser forgets them at once (NEWS_GONE: also out of the copy it keeps).
+const adelBtn = aids => isAdmin() ? `<button class="small link adel" data-adel="${esc(aids.join('\n'))}" title="Премахни статията от сайта" aria-label="Премахни статията от сайта">🗑</button>` : '';
+async function removeArticles(aids){
+  if (!SB || !isAdmin() || !aids.length) return;
+  const { error } = await SB.rpc('news_remove', { p_aids: aids });
+  if (error) { toast('Не се премахна: ' + error.message); return; }
+  aids.forEach(a => { delete S.articles[a]; NEWS_GONE.add(a); });
+  for (const list of MCOV.byMatch.values()) for (let i = list.length - 1; i >= 0; i--) if (NEWS_GONE.has(list[i].aid)) list.splice(i, 1);
+  saveJSON('bgRefWatch.newsGone', [...NEWS_GONE].slice(-2000));
+  NEWS.count = Object.keys(S.articles).length; VER++;
+  const keep = Object.values(S.articles).sort((a, b) => b.date - a.date).slice(0, 2500);
+  saveJSON(NEWS_CACHE, { at: NEWS.at, list: keep });
+  NREM.at = 0;
+  renderAll(); refreshMatchNews();
+  toast(aids.length > 1 ? `Премахнати статии: ${aids.length}.` : 'Статията е премахната.');
+}
+// the list under the feed (an admin's): the removed articles, newest first, each with „Върни“
+const NREM = { at: 0, list: [], busy: false };
+async function loadRemoved(){
+  if (!SB || !isAdmin() || NREM.busy) return;
+  NREM.busy = true;
+  const { data, error } = await SB.from('news_removed').select('aid,title,src,removed_at').order('removed_at', { ascending: false }).limit(300);
+  NREM.busy = false;
+  if (error) { toast('Премахнатите не се заредиха: ' + error.message); return; }
+  NREM.list = data || []; NREM.at = Date.now();
+  paintRemoved();
+}
+function paintRemoved(){
+  const box = $('#nRemoved');
+  if (!box) return;
+  box.hidden = !isAdmin();
+  const n = box.querySelector('.nrn'); if (n) n.textContent = NREM.at ? `(${NREM.list.length})` : '';
+  const ul = box.querySelector('.nrlist');
+  if (!ul || !box.open) return;
+  ul.innerHTML = !NREM.at ? LOADING('Зареждаме…', true) : !NREM.list.length ? '<li class="muted">Няма премахнати статии.</li>'
+    : NREM.list.map(r => `<li><div class="m">${esc(fmtDate(Date.parse(r.removed_at)))} · ${esc(r.src || '')}</div><span>${esc(r.title || r.aid)}</span>
+      <button class="small" data-arestore="${esc(r.aid)}">Върни</button></li>`).join('');
+}
+async function restoreArticle(aid, btn){
+  if (!SB || !isAdmin()) return;
+  btn.disabled = true;
+  const { error } = await SB.rpc('news_restore', { p_aids: [aid] });
+  if (error) { btn.disabled = false; toast('Не се върна: ' + error.message); return; }
+  NEWS_GONE.delete(aid); saveJSON('bgRefWatch.newsGone', [...NEWS_GONE]);
+  NREM.list = NREM.list.filter(r => r.aid !== aid); paintRemoved();
+  MCOV.at.clear();
+  toast('Статията е върната.');
+  loadNews(true);
+}
 // a story of many articles lists its first eight; "Още 16 статии" the rest
 const ARTS_SHOWN = 8, ARTS_ALL = new Set();
 function storyCard(s, dayed, grouped, hero){
@@ -3107,13 +3164,14 @@ function storyCard(s, dayed, grouped, hero){
       ${r.desc && !(hero && leadDesc(r)) ? `<p class="desc">${esc(r.desc)}</p>` : ''}
       ${n > 1 ? `<h3>${n} статии от ${s.sources} ${s.sources > 1 ? 'източника' : 'източник'}</h3>
       <ul class="arts">${(ARTS_ALL.has(s.key) || arts.length <= ARTS_SHOWN + 2 ? arts : arts.slice(0, ARTS_SHOWN)).map(a => `<li data-key="a ${esc(a.aid)}"><div class="m">${esc(fmtDate(a.date))} · ${langTag(a)}${esc(a.src)}${isNewArt(a) ? ' · <b>ново</b>' : ''}</div>
-        <a href="${esc(artHref(a))}" data-aid="${esc(a.aid)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>${isRead(a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}</li>`).join('')}${arts.length > ARTS_SHOWN + 2
+        <a href="${esc(artHref(a))}" data-aid="${esc(a.aid)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>${isRead(a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}${adelBtn([a.aid])}</li>`).join('')}${arts.length > ARTS_SHOWN + 2
         ? `<li class="amore"><button class="small link" data-act="arts" aria-expanded="${ARTS_ALL.has(s.key)}">${ARTS_ALL.has(s.key) ? 'По-малко' : `Още ${arts.length - ARTS_SHOWN} статии`}${CHEVRON}</button></li>` : ''}</ul>` : ''}
       ${matchLinks(s, 1, 4)}
       <div class="media" data-key="${esc(s.key)}" data-sig="${esc(media.sig)}">${media.html}</div>
       <div class="actions">
         <button class="small" data-act="read">${read ? 'Непрочетено' : 'Прочетено'}</button>
         ${approved() ? '<button class="small" data-act="upload">⬆ Качи видео към тази статия</button>' : ''}
+        ${isAdmin() ? `<button class="small danger" data-adel="${esc(s.arts.map(a => a.aid).join('\n'))}" data-adeln="${s.arts.length}">🗑 Премахни ${s.arts.length > 1 ? `историята (${s.arts.length} статии)` : 'статията'}</button>` : ''}
       </div>
     </div>`;
   }
@@ -3323,6 +3381,7 @@ function storySubs(s){
 }
 function render(){
   const world = VIEW === 'world', sel = SEL[world ? 'world' : 'bg'];
+  paintRemoved();
   $('#intro').innerHTML = world
     ? 'Съдийството в националните отбори, евротурнирите (Шампионска лига, Лига Европа, Лига на конференциите) и петте водещи първенства: Англия, Испания, Италия, Германия и Франция, и мачовете на българските съдии в чужбина. <a href="#results" data-world-results>Мачове и класирания</a>'
     : 'Съдийството в българския футбол: efbet Лига, Втора и Трета лига, Купата на България, юношите, и българските клубове и националите в Европа. Мачовете на българските съдии в чужбина са в Свят. Статиите за един и същ случай са събрани в една тема. <a href="#results" data-bg-results>Мачове и класиране</a>';
@@ -8602,7 +8661,7 @@ async function loadMatchCoverage(lg, ms){
     const { data, error } = await SB.rpc('news_for_matches', { p_ids: ids });
     if (error) throw error;
     ids.forEach(id => { MCOV.byMatch.set(id, []); MCOV.at.set(id, Date.now()); });
-    for (const r of data || []) { const a = fromRow(r); if (MCOV.byMatch.has(a.match)) MCOV.byMatch.get(a.match).push(a); }
+    for (const r of data || []) { const a = fromRow(r); if (MCOV.byMatch.has(a.match) && !NEWS_GONE.has(a.aid)) MCOV.byMatch.get(a.match).push(a); }
   } catch (e) {
     log('The match coverage could not be loaded: ' + (e.message || e));
     ids.forEach(id => MCOV.at.set(id, Date.now() - 5 * 60e3));      // tried again in 5 minutes
@@ -8630,7 +8689,7 @@ function coverageHtml(id, cov){
   const all = FB.covAll.has(id), shown = all ? cov : cov.slice(0, COV_SHOWN);
   const li = g => `<li><div class="m">${esc(dayOnlyTs(g.a.date) ? fmtDay(g.a.date) : fmtDate(g.a.date))} ·${g.tier >= LEADING ? `<b>${esc(g.a.src)}</b>` : esc(g.a.src)}${
       g.also.length ? ` · също ${g.also.map(x => esc(x.src)).join(', ')}` : ''}${isNewArt(g.a) ? ' · <b>new</b>' : ''}</div>
-    <a href="${esc(artHref(g.a))}" data-aid="${esc(g.a.aid)}" target="_blank" rel="noopener noreferrer">${esc(g.a.title)}</a>${isRead(g.a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}</li>`;
+    <a href="${esc(artHref(g.a))}" data-aid="${esc(g.a.aid)}" target="_blank" rel="noopener noreferrer">${esc(g.a.title)}</a>${isRead(g.a.aid) ? '<span class="chk" title="Прочетено">✓</span>' : ''}${adelBtn([g.a.aid, ...g.also.map(x => x.aid)])}</li>`;
   const part = (label, list) => list.length ? `<li class="covsec">${label}</li>${list.map(li).join('')}` : '';
   return `<div class="mnhead">📰 За мача</div>
     <ul class="arts mcov">${part('След мача', shown.filter(g => !g.pre))}${part('Преди мача', shown.filter(g => g.pre))}${
@@ -8877,6 +8936,19 @@ function initUI(){
   Forum.init();
   Quiz.init();
   bindPlayerActions();
+  // an admin's 🗑 on an article, a story or a match's coverage line (two taps); the removed list's „Върни“
+  document.addEventListener('click', e => {
+    const d = e.target.closest('[data-adel]');
+    if (d) {
+      e.preventDefault(); e.stopPropagation();
+      const aids = d.dataset.adel.split('\n').filter(Boolean), n = Number(d.dataset.adeln || 0);
+      if (sureTap(d, n > 1 ? `Премахни ${n}? Докоснете пак` : 'Премахни?')) removeArticles(aids);
+      return;
+    }
+    const r = e.target.closest('[data-arestore]');
+    if (r) { restoreArticle(r.dataset.arestore, r); return; }
+  }, true);
+  document.addEventListener('toggle', e => { if (e.target.id === 'nRemoved' && e.target.open) { paintRemoved(); if (!NREM.at) loadRemoved(); } }, true);
   // a Google News link the article finder hasn't seen through yet: a new tab opens at once (the tap still counts as the
   // reader's own, so the browser lets it open), the finder looks for the outlet's own address, and the tab goes there — or
   // to Google's link when it isn't found within a few seconds
