@@ -107,5 +107,48 @@ ok(r5.events.length === 2 && r5.events[0].p === 'Иван Колев' && r5.club
 // the complaint line is no team heading, with or without a colon
 const r6 = P.parse([['Подадена жалба: Отбор домакин НЕ Отбор гост НЕ', 'Отбор домакин: ДА']], null);
 ok(!r6.clubs.h && !r6.clubs.a, 'the complaint line names no club: ' + JSON.stringify(r6.clubs));
+
+// ── a .txt or pasted text that isn't the report: line by line (the names are made up)
+const T2 = { h: ['оборище'], a: ['примерово'] };
+const notes = P.parse(P.lines(`Бележки от мача Оборище – Примерово\r
+23' жълт картон Иван Колев (Оборище) – безразсъдно нарушение\r
+34 мин. Гол на Георги Минчев за Примерово 0:1\r
+45+2' Втори жълт картон за Стоян Белев (гост)\r
+52-ра минута спорна дузпа за домакините, съдията не я даде\r
+61' смяна: излиза 7 Петър Ганев, влиза 9 Мартин Димов (Оборище)\r
+70 Гол от дузпа Иван Колев 1:1\r
+78' ВАР отмени гол на Минчев заради засада\r
+85' автогол на Белев (Примерово) 2:1\r
+88' Червен картон – Тодор Ангелов, удар с лакът\r
+90' хубава атака, удар в гредата\r
+Край на мача`), null, T2);
+const ev = k => notes.events.find(e => e.min === k) || {};
+ok(notes.free && notes.events.length === 10, 'notes: read line by line, one event a line with a minute: ' + notes.events.length);
+ok(ev('23').k === 'y' && ev('23').p === 'Иван Колев' && ev('23').side === 'h' && ev('23').why === 'безразсъдно нарушение', 'a caution, its player, its team (named in brackets) and reason: ' + JSON.stringify(ev('23')));
+ok(ev('34').k === 'goal' && ev('34').side === 'a' && ev('34').s === '0-1' && ev('34').p === 'Георги Минчев', 'a goal, "34 мин.", the team named, the score: ' + JSON.stringify(ev('34')));
+ok(ev('45+2').k === 'yr' && ev('45+2').side === 'a', 'a second yellow in added time, "(гост)": ' + JSON.stringify(ev('45+2')));
+ok(ev('52').k === 'dispute' && ev('52').side === 'h' && /домакините, съдията не я даде/.test(ev('52').why), '"52-ра минута", a dispute, what was said kept: ' + JSON.stringify(ev('52')));
+ok(ev('61').k === 'sub' && ev('61').p === 'Мартин Димов' && ev('61').n === '9' && ev('61').p2 === 'Петър Ганев', 'a substitution: who comes on ("влиза"), who goes off: ' + JSON.stringify(ev('61')));
+ok(ev('70').k === 'pen' && ev('70').s === '1-1', 'a goal from the penalty spot, the minute at the start of the line: ' + JSON.stringify(ev('70')));
+ok(ev('78').k === 'void' && ev('78').why === 'заради засада', 'a goal ruled out by VAR, the reason: ' + JSON.stringify(ev('78')));
+ok(ev('85').k === 'og' && ev('85').side === 'h', 'an own goal counts for the other team: ' + JSON.stringify(ev('85')));
+ok(ev('88').k === 'r' && ev('88').p === 'Тодор Ангелов' && ev('88').why === 'удар с лакът', 'a red card: ' + JSON.stringify(ev('88')));
+ok(ev('90').k === 'other' && ev('90').why === 'хубава атака, удар в гредата' && !ev('90').p, 'a line of no known kind: a note, the line its description: ' + JSON.stringify(ev('90')));
+ok(notes.unread.join('|') === 'Бележки от мача Оборище – Примерово|Край на мача', 'the lines without a minute are listed as not read: ' + JSON.stringify(notes.unread));
+// with the match sheet: the players by surname, their numbers and teams; "Димов за Ганев" is a substitution
+const sheet2 = { h: [{ n: '9', name: 'Мартин Илиев Димов' }, { n: '11', name: 'Петър Ганев' }], a: [{ n: '10', name: 'Георги Минчев' }] };
+const withSheet = P.parse(P.lines("40' Минчев вкара 0:1\n66 Димов за Ганев"), sheet2, T2);
+ok(withSheet.events[0].p === 'Георги Минчев' && withSheet.events[0].n === '10' && withSheet.events[0].side === 'a', 'the match sheet\'s player, number and team: ' + JSON.stringify(withSheet.events[0]));
+ok(withSheet.events[1].k === 'sub' && withSheet.events[1].p === 'Мартин Илиев Димов'.split(' ').filter((w, i, a) => i === 0 || i === a.length - 1).join(' ') && withSheet.events[1].p2 === 'Петър Ганев' && withSheet.events[1].side === 'h',
+  '"Димов за Ганев": Димов comes on, for Ганев: ' + JSON.stringify(withSheet.events[1]));
+// the report's own text (copied from ebfu.net, or a .txt of it) is still read as the report
+const asText = P.parse(P.lines(page1.join('\n')), null, T2);
+ok(!asText.free && asText.events.some(e => e.k === 'yr'), 'the report as text: read as the report, not line by line');
+// a text file: UTF-8 (with or without its mark), UTF-16, or Windows-1251 as Notepad saves Bulgarian
+const cp1251 = new Uint8Array([0xC6, 0xFA, 0xEB, 0xF2, 0x20, 0xEA, 0xE0, 0xF0, 0xF2, 0xEE, 0xED]);
+const u16 = new Uint8Array([0xFF, 0xFE, ...[...'Жълт картон'].flatMap(c => [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8])]);
+ok(P.decodeText(cp1251) === 'Жълт картон' && P.decodeText(new TextEncoder().encode('\ufeffЖълт картон')) === 'Жълт картон' && P.decodeText(u16) === 'Жълт картон',
+  'a text file in Windows-1251, UTF-8 with its mark, UTF-16: ' + [P.decodeText(cp1251), P.decodeText(u16)].join(' / '));
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

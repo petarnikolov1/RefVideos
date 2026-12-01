@@ -2,14 +2,19 @@
 // (1. Предупреждения), the sendings-off (2. Отстранени от игра), the goals (3. Отбелязани голове) and each team's
 // substitutions (Смени, in the team's part: ОТБОР ДОМАКИН / ОТБОР ГОСТ), with the teams' squads to check names and numbers.
 //
-// The member gives photos or screenshots (several), a PDF or a Word file (.docx); everything is read on their device and
-// nothing is uploaded. Photos are read with Tesseract (Bulgarian), PDFs with pdf.js (a scanned page is read as a picture),
-// Word files by their own XML. The libraries come from jsdelivr the first time (window.PROTOCOL_LIBS can point elsewhere).
+// The member gives photos or screenshots (several), a PDF, a Word file (.docx), a text file (.txt) or text they paste;
+// everything is read on their device and nothing is uploaded. Photos are read with Tesseract (Bulgarian), PDFs with pdf.js
+// (a scanned page is read as a picture), Word files by their own XML, text files as they are (UTF-8, UTF-16 or
+// Windows-1251, as Notepad saves Bulgarian). The libraries come from jsdelivr the first time (window.PROTOCOL_LIBS can
+// point elsewhere). Text that isn't the report ("23' жълт картон Иван Петров", "67 гол Петров 1:0") is read line by line.
 //
 //   Protocol.read(files, onProgress)  → [[line, …], …]      the text of each file (or page), line by line
-//   Protocol.parse(pages, sheet)      → { events, squads, clubs, unread, stop }
+//   Protocol.lines(text)              → [[line, …]]          pasted text
+//   Protocol.parse(pages, sheet, teams) → { events, squads, clubs, unread, stop, free }
 //       sheet: the match sheet's squads { h: [{ n, name }], a: [...] } (to tell the teams apart and fix misread numbers)
-//       events: [{ k: 'y'|'yr'|'r'|'goal'|'pen'|'og'|'sub', min: '27', side: 'h'|'a'|'', n, p, p2, why, s }]
+//       teams: the words of the teams' names { h: ['левски'], a: ['цска'] } (for text that names a team)
+//       events: [{ k: 'y'|'yr'|'r'|'goal'|'pen'|'og'|'sub'|'miss'|'var'|'void'|'dispute'|'warn'|'other', min: '27',
+//                  side: 'h'|'a'|'', n, p, p2, why, s }]   (free: read line by line, not as the report)
 // Plain functions; parse() runs in Node too (tests/protocol.test.mjs).
 (function (root) {
   'use strict';
@@ -50,9 +55,9 @@
   // "а/ опасно атакуване в игрова обстановка" → "опасно атакуване в игрова обстановка"
   const reason = s => clean(s).replace(/^[а-яa-z0-9]{1,2}\s*\/\s*/i, '').replace(/^[-–—:\s]+/, '').trim();
 
-  function parse(pages, sheet){
+  function parse(pages, sheet, teams){
     const squads = { h: [], a: [], '': [] }, clubs = { h: '', a: '' }, raw = [], unread = [];
-    let stop = null;
+    let stop = null, report = false;   // (report: a heading of the report was seen)
     pages.forEach((lines, pi) => {
       let sec = '', team = '', pending = [];   // pending: substitutions seen before any team heading on this page
       lines.forEach(line0 => {
@@ -64,17 +69,17 @@
           const side = SIDE[th[1]];
           // a page that starts inside a team's part: its substitutions before "ОТБОР ГОСТ" are the home team's
           if (!team && side === 'a') pending.forEach(e => { if (!e.side) e.side = 'h'; });
-          team = side; sec = 'team'; pending = [];
+          team = side; sec = 'team'; pending = []; report = true;
           const club = th[2] && line.slice(line.length - th[2].length).replace(/[:]/g, ' ')
             .replace(/\s*[-–—]\s*(?:гр|с)[.\s].*$|\s+(?:гр|с)\.\s*\S.*$/i, '').replace(/[\s.,;:-]+$/, '').replace(/\s+/g, ' ').trim();
           if (club) clubs[side] = clubs[side] || club;
           return;
         }
         if (/\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}|електронно\s+първенство|ebfu\.net/.test(low)) return;   // (the page's footer: who printed it, when)
-        if (/предупреждения/.test(low)) { sec = 'y'; return; }
-        if (/отстранени/.test(low)) { sec = 'r'; return; }
-        if (/отбелязани\s+голове/.test(low)) { sec = 'goal'; return; }
-        if (/^смени(?![а-яa-z])/.test(low)) { sec = 'sub'; return; }   // (\b knows no Cyrillic)
+        if (/^\s*\d?[.)]?\s*предупреждения/.test(low)) { sec = 'y'; report = true; return; }
+        if (/^\s*\d?[.)]?\s*отстранени/.test(low)) { sec = 'r'; report = true; return; }
+        if (/отбелязани\s+голове/.test(low)) { sec = 'goal'; report = true; return; }
+        if (/^смени(?![а-яa-z])/.test(low)) { sec = 'sub'; report = true; return; }   // (\b knows no Cyrillic)
         if (/стартов\s+състав/.test(low)) { sec = 'xi'; return; }
         if (/^резерви(?![а-яa-z])/.test(low)) { sec = 'res'; return; }
         if (/време\s+продължено/.test(low)) { const d = line.match(/\d+/g); if (d && d.length >= 2) stop = [Number(d[0]), Number(d[1])]; sec = ''; return; }
@@ -144,9 +149,158 @@
       if (seen.has(key)) continue;   // (two screenshots of the same table)
       seen.add(key); events.push(e);
     }
-    const order = e => { const [m, x] = e.min.split('+').map(Number); return m * 100 + (x || 0); };
     events.sort((a, b) => order(a) - order(b));
-    return { events, squads: { h: squads.h, a: squads.a.concat(unsided.filter(p => p.side === 'a')) }, clubs, unread, stop };
+    const out = { events, squads: { h: squads.h, a: squads.a.concat(unsided.filter(p => p.side === 'a')) }, clubs, unread, stop };
+    // not the report (no heading of it): the text line by line
+    if (!events.length && !report) { const f = freeLines(pages, sheet, teams); if (f.events.length || !unread.length) Object.assign(out, f, { free: true }); }
+    return out;
+  }
+  const order = e => { const [m, x] = String(e.min).split('+').map(Number); return (m || 0) * 100 + (x || 0); };
+
+  /* ───────────── text that isn't the report, line by line ───────────── */
+  // "23' жълт картон Иван Петров (Левски) – нарушение", "67 гол Петров 1:0", "80' смяна: влиза 9 Иванов, излиза 7 Петров",
+  // "52 мин. спорна дузпа": each line with a minute is an event. Its kind comes from its words (none: "Друго", the line its
+  // description); its team from "домакин" / "гост", a team's name or the player's team; its player from the match sheet's
+  // squads, else the line's capitalised words. A line without a minute is listed as not read.
+  const LT = '[а-яёa-z]';
+  // (in Bulgarian, and the plain English words: "23' yellow card Smith", "67 goal Jones 1-1")
+  const KINDS = [
+    ['void', /отмен\S*\s+(?:\S+\s+)?(?:гол|дузп)|(?:гол|дузп)\S*\s+(?:\S+\s+)?(?:е\s+|беше\s+)?отмен|disallowed|ruled\s+out|overturned/],
+    ['yr', /втор\S*\s+жълт|(?<!\d)2\s*(?:-?р[иа])?\s*жълт|два\s+жълти|жълт\S*\s*\+\s*червен|second\s+yellow|2nd\s+yellow/],
+    ['r', /червен|изгон|отстран|(?<![a-z])red(?![a-z])|sent\s+off/],
+    ['y', /жълт|картон|yellow|booked|caution/],
+    ['miss', /(?:пропус|изпус|спаси|спасена|не\s+реализира)\S*\s+(?:\S+\s+)?дузп|дузп\S*\s+(?:в\s+)?(?:гредата|напречната|аут)|missed\s+(?:a\s+|the\s+)?penalty|penalty\s+(?:missed|saved)/],
+    ['og', /автогол|собствен\S*\s+врата|own\s+goal/],
+    ['pen', /(?:гол|отбеляза|реализира|вкара)\S*\s+(?:\S+\s+){0,2}(?:от\s+)?дузп|от\s+дузп|дузп\S*\s*[-–—:,]?\s*гол|penalty\s+goal|(?:scored|goal)\s+(?:from\s+)?(?:the\s+)?penalty|\(pen\.?\)/],
+    ['goal', new RegExp(`(?<!${LT})(?:гол|гола|голът|отбеляза\\S*|вкара\\S*|голмайстор|goal|scored|scores)(?!${LT})`)],
+    ['sub', new RegExp(`(?<!${LT})(?:смяна|смени|влиза\\S*|излиза\\S*|замени\\S*|заменен\\S*|sub|substitution|replaced|replaces)(?!${LT})|[↑↓⇄↔]`)],
+    ['var', new RegExp(`(?<!${LT})(?:вар|var)(?!${LT})`)],
+    ['dispute', /(?<![а-яё])спор(?!т)|dispute/],
+    ['warn', /устно|предупр|(?<![a-z])warn/],
+  ];
+  // the minute: "23'", "45+2'", "23 мин.", "23-та минута", "минута 23", else a number that starts the line ("23 гол …")
+  const MIN_MARK = new RegExp(`(?<![\\d+])(\\d{1,3})(?:\\s*\\+\\s*(\\d{1,2}))?\\s*(?:'|-?(?:ва|ра|ма|та|а)?\\s*мин(?:ута)?\\.?(?!${LT})|(?:st|nd|rd|th)?\\s*min(?:ute)?s?\\.?(?!${LT}))`, 'i');
+  const MIN_WORD = new RegExp(`(?<!${LT})(?:мин(?:ута)?|min(?:ute)?)\\.?\\s*(\\d{1,3})(?:\\s*\\+\\s*(\\d{1,2}))?(?!\\d)`, 'i');
+  const MIN_LEAD = /^\s*[(\[]?(\d{1,3})(?:\s*\+\s*(\d{1,2}))?[)\].:]?(?=\s|$)/;
+  // words that are not a name, though written with a capital
+  const STOP = new Set(('жълт жълти жълта жълтия червен червени червена червения картон картона картони гол гола голът голове дузпа дузпата дузпи ' +
+    'автогол смяна смени влиза излиза вар var спор спорна спорен спорно устно предупреждение предупреден минута мин домакин домакини домакините ' +
+    'гост гости гостите отбор отборът втори втора второ първи първа първо полувреме отменен отменена отменено отмени след от за на в с и при към ' +
+    'съдия съдията реферер нарушение фаул засада игра ръка резултат начало край почивка ' +
+    'yellow red card goal penalty own sub substitution on off for home away var dispute warning second minute referee foul offside the').split(' '));
+  const NAME_RE = /[A-ZА-ЯЁ](?:[a-zа-яё]+|[A-ZА-ЯЁ]{2,})(?:-[A-ZА-ЯЁ][a-zа-яё]+)?(?:\s+[A-ZА-ЯЁ](?:[a-zа-яё]+|[A-ZА-ЯЁ]{2,})(?:-[A-ZА-ЯЁ][a-zа-яё]+)?){0,2}/g;
+  const norm = s => s.toLowerCase().replace(/ё/g, 'е');
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function freeLines(pages, sheet, teams){
+    const pool = [];
+    for (const s of ['h', 'a']) for (const p of (sheet && sheet[s]) || []) { const w = words(p.name); if (w.length) pool.push({ ...p, side: s, w }); }
+    const teamW = { h: new Set((teams && teams.h) || []), a: new Set((teams && teams.a) || []) };
+    const events = [], unread = [], seen = new Set();
+    for (const lines of pages) for (const line0 of lines) {
+      const line = clean(line0);
+      if (!line || !/[a-zа-яё]/i.test(line)) continue;
+      let mm = line.match(MIN_MARK) || line.match(MIN_WORD), lead = false;
+      if (!mm) { mm = line.match(MIN_LEAD); lead = !!mm; }
+      const min = mm ? Number(mm[1]) : null, plus = mm && mm[2] ? Number(mm[2]) : 0;
+      if (min == null || min < 0 || min > 130 || plus > 20) { if (unread.length < 40 && line.length >= 3) unread.push(line); continue; }
+      const mEnd = mm.index + mm[0].length;
+      const text = (line.slice(0, mm.index) + ' ' + line.slice(mEnd)).replace(/\s+/g, ' ').trim(), low = norm(text);
+      let kind = (KINDS.find(([, re]) => re.test(low)) || ['other'])[0];
+      // the players: the match sheet's (by surname, the first name too if written), else the capitalised words
+      let cands = [];
+      for (const p of pool) {
+        const last = p.w[p.w.length - 1];
+        if (last.length < 3) continue;
+        const re = new RegExp(`(?<!${LT})${reEsc(last)}(?!${LT})`, 'g');
+        for (const x of low.matchAll(re)) {
+          const first = p.w.length > 1 ? p.w[0] : '', before = low.slice(Math.max(0, x.index - first.length - 2), x.index);
+          const withFirst = !!first && new RegExp(`(?<!${LT})${reEsc(first)}\\s*$`).test(before);
+          cands.push({ name: p.name, n: p.n || null, side: p.side, at: withFirst ? x.index - before.length + before.lastIndexOf(first) : x.index, end: x.index + last.length, score: withFirst ? 2 : 1 });
+        }
+      }
+      if (cands.length) {   // (one player for each place in the line: the better match, then the line's team's)
+        const ls = sideWords(low, teamW);
+        cands.sort((a, b) => b.score - a.score || (b.side === ls) - (a.side === ls));
+        const kept = [];
+        for (const c of cands) if (!kept.some(k => c.at < k.end && k.at < c.end)) kept.push(c);
+        cands = kept.sort((a, b) => a.at - b.at);
+      } else {
+        for (const x of text.matchAll(NAME_RE)) {
+          const ws = x[0].split(/\s+/);
+          let a = 0, b = ws.length;
+          const skip = w => STOP.has(norm(w)) || teamW.h.has(norm(w)) || teamW.a.has(norm(w));
+          while (a < b && skip(ws[a])) a++;
+          while (b > a && skip(ws[b - 1])) b--;
+          const kept = ws.slice(a, b);
+          if (!kept.length || kept.join('').length < 3) continue;
+          const at = x.index + ws.slice(0, a).join(' ').length + (a ? 1 : 0), name = nameCase(kept.join(' '));
+          cands.push({ name, n: null, side: '', at, end: at + kept.join(' ').length, score: kept.length >= 2 ? 1 : 0 });
+        }
+        // a lone capitalised word that starts the line is the sentence's capital, unless it is all there is
+        if (cands.length > 1 && cands[0].at === 0 && cands[0].score === 0) cands.shift();
+        for (const c of cands) {   // a shirt number written before the name: "7 Иван Петров", "№7 Петров"
+          const nb = text.slice(0, c.at).match(/(?:№|#)?\s*(\d{1,2})[.\s]*$/);
+          if (nb && !/[-:]\s*\d{1,2}[.\s]*$/.test(text.slice(0, c.at))) c.n = String(Number(nb[1]));
+        }
+      }
+      // two players with "за" / "вместо" / "↔" between them: a substitution ("66' Димов за Ганев")
+      if (kind === 'other' && cands.length >= 2 && /^\s*(?:за|вместо|на\s+мястото\s+на|for|[↔⇄→]|->)\s*$/i.test(text.slice(cands[0].end, cands[1].at))) kind = 'sub';
+      const e = { k: kind, min: plus ? `${min}+${plus}` : String(min), side: '' };
+      let side = sideWords(low, teamW);
+      if (kind === 'sub') {
+        // in and out: "влиза" / "↑" before a name, "излиза" / "↓"; "A за B", "A вместо B": A comes on; else the first comes on
+        const two = cands.slice(0, 2);
+        const mark = c => { const pre = norm(text.slice(Math.max(0, c.at - 14), c.at)), post = norm(text.slice(c.end, c.end + 12));
+          return /(?:излиза\S*|↓|(?<![a-z])off|(?<![a-z])out)\s*[:\-–]?\s*(?:\d{1,2}\.?\s*)?$/.test(pre) || /^\s*\(?(?:излиза|off|out)/.test(post) ? 'out'
+            : /(?:влиза\S*|↑|(?<![a-z])on|(?<![a-z])in)\s*[:\-–]?\s*(?:\d{1,2}\.?\s*)?$/.test(pre) || /^\s*\(?(?:влиза|on|in)(?![a-z])/.test(post) ? 'in' : ''; };
+        let inn = two[0], out = two[1];
+        if (two.length === 2) {
+          const m0 = mark(two[0]), m1 = mark(two[1]);
+          if (m0 === 'out' || m1 === 'in') { inn = two[1]; out = two[0]; }
+        } else if (two.length === 1 && mark(two[0]) === 'out') { inn = null; out = two[0]; }
+        if (inn) { e.p = shortName(inn.name); if (inn.n) e.n = inn.n; }
+        if (out) e.p2 = shortName(out.name);
+        side = side || (inn && inn.side) || (out && out.side) || '';
+      } else if (cands.length) {
+        const c = cands.slice().sort((a, b) => b.score - a.score || a.at - b.at)[0];
+        e.p = shortName(c.name); if (c.n) e.n = c.n;
+        side = c.side || side;
+      }
+      e.side = kind === 'og' && side ? (side === 'h' ? 'a' : 'h') : side;   // (an own goal counts for the other team)
+      // the score after a goal: "1:0", "2-1" (not the minute)
+      if (['goal', 'pen', 'og'].includes(kind)) { const sc = text.match(/(?<![\d+'])(\d{1,2})\s*[-:–]\s*(\d{1,2})(?![\d'])/); if (sc) e.s = `${Number(sc[1])}-${Number(sc[2])}`; }
+      // the description: what is left of the line once the minute, the names, the team and the kind's words are taken out
+      if (!['goal', 'pen', 'og', 'sub'].includes(kind)) {
+        let rest = text;
+        for (const c of cands.slice().sort((a, b) => b.at - a.at)) rest = rest.slice(0, c.at) + ' ' + rest.slice(c.end);
+        // (a team named in brackets is the event's tag; named outright, it is part of what a dispute or a note says)
+        const tw = [...teamW.h, ...teamW.a], tags = ['y', 'yr', 'r', 'void', 'var', 'warn', 'miss'].includes(kind);
+        const sideRe = `(?:домакин|гост)[а-яё]*|home|away${tw.length ? '|' + tw.map(reEsc).join('|') : ''}`;
+        rest = rest.replace(new RegExp(`\\(\\s*(?:${sideRe})\\s*\\)`, 'gi'), ' ').replace(/(?:№|#)\s*\d{1,2}/g, ' ');
+        if (tags) rest = rest.replace(new RegExp(`(?<!${LT})(?:${sideRe})(?!${LT})`, 'gi'), ' ');
+        // the words the kind already says
+        const said = { y: 'жълт[а-яё]*|картон[а-яё]*|yellow|card|booked', yr: 'втор[а-яё]*|два|2|жълт[а-яё]*|картон[а-яё]*|червен[а-яё]*|second|2nd|yellow|card|red',
+          r: 'червен[а-яё]*|картон[а-яё]*|изгонен[а-яё]*|отстранен[а-яё]*|red|card|sent\\s+off', void: 'вар|var|отмен[а-яё]*|гол[а-яё]*|дузп[а-яё]*|след|disallowed|ruled\\s+out|overturned|goal|penalty',
+          var: 'вар|var', warn: 'устно|предупр[а-яё]*|warning|warned', miss: 'пропус[а-яё]*|изпус[а-яё]*|дузп[а-яё]*|missed|saved|penalty' }[kind];
+        if (said) rest = rest.replace(new RegExp(`(?<!${LT})(?:${said})(?!${LT})`, 'gi'), ' ');
+        for (let i = 0; i < 3; i++) rest = rest.replace(/\(\s*\)/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s\d.,:;–—\-()+]+|[\s,:;–—\-(+]+$/g, '').replace(/\s+/g, ' ').trim()
+          .replace(/^(?:за|на|от|с|в|след|е)\s+/i, '').replace(/\s+(?:за|на|от|с|в|след|е)$/i, '');
+        if (/[a-zа-яё]{3}/i.test(rest)) e.why = rest.slice(0, 200);
+      }
+      const key = [e.k, e.min, e.p || '', e.why || ''].join('|').toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key); events.push(e);
+      if (events.length >= 200) break;
+    }
+    events.sort((a, b) => order(a) - order(b));
+    return { events, unread };
+  }
+  // the team a line names: "домакин" / "гост", or a word of one team's name (not of both)
+  function sideWords(low, teamW){
+    if (/(?<![а-яё])домакин|(?<![a-z])home(?![a-z])/.test(low)) return 'h';
+    if (/(?<![а-яё])гост|(?<![a-z])away(?![a-z])/.test(low)) return 'a';
+    const w = words(low), h = w.some(x => teamW.h.has(x)), a = w.some(x => teamW.a.has(x));
+    return h && !a ? 'h' : a && !h ? 'a' : '';
   }
 
   /* ───────────── reading the files (in the browser) ───────────── */
@@ -268,6 +422,17 @@
     walk(xml.documentElement);
     return [out];
   }
+  // a text file: UTF-8, else UTF-16 (with its mark) or Windows-1251 (Notepad's Bulgarian)
+  function decodeText(b){
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b.subarray(2));
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b.subarray(2));
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('windows-1251').decode(b); }
+  }
+  const lines = text => [String(text || '').replace(/\u00a0/g, ' ').split(/\r\n|\r|\n/)];
+  async function textLines(file){
+    if (file.size > 3e6) throw new Error('Текстовият файл е твърде голям: ' + file.name);
+    return lines(decodeText(new Uint8Array(await file.arrayBuffer())));
+  }
   // every file: its lines (a PDF: one list a page). onProgress(i, n, part 0–1, file name)
   async function read(files, onProgress){
     files = [...files];
@@ -278,16 +443,17 @@
       if (type === 'application/pdf' || name.endsWith('.pdf')) pages.push(...await pdfLines(f, say(i, f)));
       else if (name.endsWith('.docx') || type.includes('wordprocessingml')) pages.push(...await docxLines(f));
       else if (name.endsWith('.doc')) throw new Error('Старият формат .doc не се чете — запазете файла като .docx или PDF.');
+      else if (/\.(txt|text)$/.test(name) || type.startsWith('text/plain')) pages.push(...await textLines(f));
       else if (type.startsWith('image/') || /\.(png|jpe?g|webp|heic|heif|gif|bmp)$/.test(name)) {
         const im = await image(f);
         pages.push(await ocr(sharpen(im, im.naturalWidth, im.naturalHeight), say(i, f)));
-      } else throw new Error('Този файл не се чете: ' + f.name + ' (снимка, PDF или Word .docx)');
+      } else throw new Error('Този файл не се чете: ' + f.name + ' (снимка, PDF, Word .docx или текст .txt)');
       say(i, f)(1);
     }
     return pages;
   }
 
-  const api = { parse, read, pdfRows, clean, num, fullName, shortName, LIBS };
+  const api = { parse, read, lines, decodeText, pdfRows, clean, num, fullName, shortName, LIBS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.Protocol = api;
 })(typeof window !== 'undefined' ? window : null);

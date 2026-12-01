@@ -262,6 +262,21 @@ window.BGRW_EN = {
     'вече е в списъка': 'already in the list', 'Добави 1 събитие': 'Add 1 event', 'Добавяне…': 'Adding…', 'Добавено е 1 събитие от протокола.': '1 event was added from the report.',
     'Не разчетох събития. Проверете дали на снимките се виждат таблиците „Предупреждения“, „Отбелязани голове“ и „Смени“.':
       'No events were read. Check that the photos show the tables “Предупреждения”, “Отбелязани голове” and “Смени”.',
+    'Снимки на протокола от ebfu.net (може няколко), файлът му — PDF или Word (.docx) — или текст: файл .txt или поставен по-долу. От протокола се разчитат картоните, головете и смените, а от друг текст — всеки ред с минута. Проверете ги и добавете. Нищо не се качва: чете се на вашето устройство.':
+      'Photos of the report from ebfu.net (several are fine), its file — PDF or Word (.docx) — or text: a .txt file or pasted below. From the report the cards, goals and substitutions are read; from other text, each line with a minute. Check them and add them. Nothing is uploaded: it is read on your device.',
+    'Снимки, PDF, Word или текстов файл на протокола': 'Photos, a PDF, a Word or a text file of the report', 'Или поставете текст': 'Or paste text',
+    "23' жълт картон Иван Петров (домакин) – нарушение 67' гол Георги Минчев 1:1 80' смяна: влиза Иванов, излиза Колев": "23' yellow card Ivan Petrov (home) – foul\n67' goal Georgi Minchev 1-1\n80' sub: on Ivanov, off Kolev",
+    'Разчети текста': 'Read the text', 'Разчитане на текста…': 'Reading the text…',
+    "Не разчетох събития от текста. Всеки ред трябва да има минута, напр. „23' жълт картон Иван Петров“.": "No events were read from the text. Each line needs a minute, e.g. “23' yellow card Ivan Petrov”.",
+    // one's own notes, private or public
+    'публично': 'public', 'Лично. Направи го публично': 'Private. Make it public', 'Публично. Направи го лично': 'Public. Make it private',
+    'Само за вас и за тези, с които споделите. Натиснете, за да се вижда от всички': 'Only for you and those you share with. Tap to make it visible to everyone',
+    'Вижда се от всички. Натиснете, за да е само за вас': 'Visible to everyone. Tap to make it yours only',
+    'Направи всички лични публични': 'Make all private ones public', 'Направи всички публични лични': 'Make all public ones private',
+    'Само вашите бележки от този мач': 'Only your notes of this match', 'Само вашите събития от този мач': 'Only your events of this match',
+    'Направи ги публични': 'Make them public', 'Направи ги лични': 'Make them private',
+    'Личната ви бележка от този мач ще се вижда от всички.': 'Your private note of this match will be visible to everyone.',
+    'Публичното ви събитие от този мач ще се вижда само от вас и от тези, с които споделите бележките си.': 'Your public event of this match will be visible only to you and those you share your notes with.',
     'Ще се добавят като ваши лични бележки: виждат се само от вас и от тези, с които ги споделите.': 'They will be added as your private notes: seen only by you and those you share them with.',
     // the player on a phone: taps on the sides of the picture, two fingers to zoom
     'Затвори панела': 'Close the panel', 'Изход от цял екран': 'Exit full screen',
@@ -407,6 +422,9 @@ window.BGRW_EN = {
     ['проверено в (\\d{1,2}:\\d{2})', 'checked at $1'],
     ['\\+(\\d+) мин\\.', '+$1 min'], ['Събитията не се заредиха: (.+)', 'The events could not be loaded: $1'], ['Не се запази: (.+)', 'Not saved: $1'], ['Добави (\\d+) събития', 'Add $1 events'], ['(\\d+) файла', '$1 files'], ['Добавени са (\\d+) събития от протокола\\.', '$1 events were added from the report.'],
     ['Разчитане на (\\d+) от (\\d+) \\((.+)\\)… (\\d+)%', 'Reading $1 of $2 ($3)… $4%'], ['Разчитане \\((.+)\\)… (\\d+)%', 'Reading ($1)… $2%'],
+    ['Направи всички лични публични \\((\\d+)\\)', 'Make all private ones public ($1)'], ['Направи всички публични лични \\((\\d+)\\)', 'Make all public ones private ($1)'],
+    ['(\\d+) ваши лични бележки от този мач ще се виждат от всички\\.', '$1 of your private notes of this match will be visible to everyone.'],
+    ['(\\d+) ваши публични събития от този мач ще се виждат само от вас и от тези, с които споделите бележките си\\.', '$1 of your public events of this match will be visible only to you and those you share your notes with.'],
     ['Неразчетени редове \\((\\d+)\\)', 'Rows not read ($1)'], ['Разчитането не успя: (.+)', 'Reading failed: $1'], ['Не се добавиха: (.+)', 'Not added: $1'],
     ['Протоколът изглежда е за друг мач \\((.+)\\)\\. Проверете, преди да добавите\\.', 'The report looks like another match’s ($1). Check before adding.'],
     ['Добавете ги на ръка с „(.+)“\\.', 'Add them by hand with “$1”.'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)≈', 'in the recording at $1≈'], ['(.+) и още (\\d+)', '$1 and $2 more'], ['Не се сподели: (.+)', 'Not shared: $1'], ['Търсенето не успя: (.+)', 'The search failed: $1'], ['(.+) — титуляри', '$1 — starting eleven'], ['(.+) — резерви', '$1 — substitutes'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
