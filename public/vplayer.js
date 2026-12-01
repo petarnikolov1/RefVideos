@@ -23,7 +23,9 @@
 // item: { id, title, kind: 'file' | 'yt' | 'embed' | 'link', src, cors, poster, posterBig, fallback, href, host, thumbKey, ytid, msg, retry, alt,
 //         heavy (a big original: not previewed or got ready ahead on a phone's mobile data),
 //         retry (a long file from a site whose connection can drop: played again from the same moment, up to three times),
-//         alt (a second address of the same file, tried from the second try on) }
+//         alt (a second address of the same file, tried from the second try on),
+//         range ({ start, end, label }: only that stretch of the file is the clip — a moment of a match's recording; at its
+//         end the next clip follows when "play the next one" is on, and ✕ on its badge plays the whole recording) }
 //   opt.onFail(item, { why, code, t, duration, alt, tries })   a file that couldn't be played after all
 //   file   a video file the page plays itself: everything works (an uploaded clip, a Google Drive file)
 //   yt     YouTube, through its player API: speed (0.25–2×), the end of the clip, zoom
@@ -386,7 +388,7 @@
   function bindVideo(v){
     const mine = () => v === vid() && mode === 'file';
     v.addEventListener('loadedmetadata', () => {
-      if (v.dataset.id) { const d = v.duration; if (isFinite(d) && d > 0 && DUR[v.dataset.id] !== Math.round(d)) { DUR[v.dataset.id] = Math.round(d); save(K.dur, DUR); } }
+      if (v.dataset.id && !(it() && it().range)) { const d = v.duration; if (isFinite(d) && d > 0 && DUR[v.dataset.id] !== Math.round(d)) { DUR[v.dataset.id] = Math.round(d); save(K.dur, DUR); } }
       if (!mine()) return;
       if (!v.videoWidth) { fail('codec'); return; }
       ar = v.videoWidth / v.videoHeight || 16 / 9;
@@ -568,6 +570,7 @@
     drawSide();
     paint(); poke();
     media(x);
+    if (x.range) setRange(x.range);
     if (opt.onChange) try { opt.onChange(x); } catch (e) {}
   }
 
@@ -662,7 +665,11 @@
       // a cut: start at its beginning once the video can seek, and stop (or loop) at its end
       if (rng.wait && mDur()) { rng.wait = false; mSeek(rng.start); }
       else if (!rng.wait && !SEEK.classList.contains('drag') && !mPaused()) {
-        if (mTime() >= hi() - 0.03) { if (loop) mSeek(rng.start); else { mPause(); mSeek(hi()); paint(); poke(); } }
+        if (mTime() >= hi() - 0.03) {
+          if (loop) mSeek(rng.start);
+          else if (it().range && auto && nextIndex(1) >= 0) go(1, 'auto');   // (a moment of a recording: the next moment)
+          else { mPause(); mSeek(hi()); paint(); poke(); }
+        }
         else if (mTime() < rng.start - 0.3) mSeek(rng.start);
       }
     }
@@ -1054,7 +1061,7 @@
       const keep = PANE.querySelector('.vp-q') && PANE.dataset.view === 'queue' ? PANE.scrollTop : null;
       PANE.dataset.view = 'queue';
       PANE.innerHTML = `<div class="vp-auto${auto ? ' on' : ''}" role="switch" aria-checked="${auto}" tabindex="0"><span>Пускай следващото автоматично</span><span class="vp-sw"></span></div>
-        <ul class="vp-q">${items.map((x, i) => { const d = DUR[x.id];
+        <ul class="vp-q">${items.map((x, i) => { const d = x.range ? x.range.end - x.range.start : DUR[x.id];   // (a moment: its stretch's length, not the recording's)
           return `<li><button class="vp-qi${i === idx ? ' on' : ''}${playable(x) ? '' : ' skip'}" data-qi="${i}">
             <span class="n">${i === idx ? '▶' : i + 1}</span>
             <span class="th" data-th="${i}">${d ? `<i>${fmt(d)}</i>` : ''}${playable(x) ? '' : '<i>↗</i>'}</span>
@@ -1170,8 +1177,12 @@
     if (j < 0) { items = fresh; if (!items.length) return close(); show(clamp(idx, 0, items.length - 1)); return; }
     const was = it();
     items = fresh; idx = j;
-    // another file for the same video (a cut made into the video itself): play the new one
-    if (was && was.thumbKey && fresh[j].thumbKey && was.thumbKey !== fresh[j].thumbKey) { show(j); return; }
+    // another file for the same video (a cut made into the video itself), or the file of one that was waiting for it (a
+    // match's recording found): play it
+    if (was && ((was.thumbKey && fresh[j].thumbKey && was.thumbKey !== fresh[j].thumbKey) || was.kind !== fresh[j].kind)) { show(j); return; }
+    // a moment's stretch changed (its start and end moved): the new one
+    const r0 = was && was.range, r1 = fresh[j].range;
+    if (r1 && (!r0 || r0.start !== r1.start || r0.end !== r1.end) && rng) setRange(r1);
     // a new signed link for the same file: the <video> keeps the one it has
     if (was && was.kind === 'file' && items[j].kind === 'file' && was.src !== items[j].src) {
       V.forEach(v => { if (v.dataset.src === was.src) v.dataset.src = items[j].src; });
