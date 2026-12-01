@@ -165,14 +165,14 @@
   const LT = '[а-яёa-z]';
   // (in Bulgarian, and the plain English words: "23' yellow card Smith", "67 goal Jones 1-1")
   const KINDS = [
-    ['void', /отмен\S*\s+(?:\S+\s+)?(?:гол|дузп)|(?:гол|дузп)\S*\s+(?:\S+\s+)?(?:е\s+|беше\s+)?отмен|disallowed|ruled\s+out|overturned/],
+    ['void', /отмен\S*\s+(?:\S+\s+)?(?:гол|дузп|попадение)|(?:гол|дузп|попадение)\S*\s+(?:\S+\s+){0,2}(?:е\s+|беше\s+|бе\s+)?отмен|disallowed|ruled\s+out|overturned/],
     ['yr', /втор\S*\s+жълт|(?<!\d)2\s*(?:-?р[иа])?\s*жълт|два\s+жълти|жълт\S*\s*\+\s*червен|second\s+yellow|2nd\s+yellow/],
     ['r', /червен|изгон|отстран|(?<![a-z])red(?![a-z])|sent\s+off/],
     ['y', /жълт|картон|yellow|booked|caution/],
     ['miss', /(?:пропус|изпус|спаси|спасена|отрази|не\s+реализира)\S*\s+(?:\S+\s+)?дузп|дузп\S*\s+(?:в\s+)?(?:гредата|напречната|аут)|missed\s+(?:a\s+|the\s+)?penalty|penalty\s+(?:missed|saved)/],
     ['og', /автогол|собствен\S*\s+врата|own\s+goal/],
     ['pen', /(?:гол|отбеляза|реализира|вкара|бележи)\S*\s+(?:\S+\s+){0,2}(?:от\s+)?(?:дузп|бялата\s+точка|единадесетметров|наказателен\s+удар)|от\s+дузп|от\s+бялата\s+точка|дузп\S*\s*[-–—:,]?\s*гол|penalty\s+goal|(?:scored|goal)\s+(?:from\s+)?(?:the\s+)?penalty|\(pen\.?\)/],
-    ['goal', new RegExp(`(?<!${LT})(?:гол|гола|голът|попадение\\S*|отбеляза\\S*|вкара\\S*|бележи|голмайстор|изравни\\S*|удвои\\S*|утрои\\S*|намали\\S*|goal|scored|scores|equali[sz]ed)(?!${LT})|откри\\s+резултата`)],
+    ['goal', new RegExp(`(?<!${LT})(?:гол|гола|голът|попадение\\S*|отбеляза\\S*|вкара\\S*|бележи|голмайстор|изравни\\S*|удвои\\S*|утрои\\S*|намали\\S*|поведе|поведоха|разписа\\S*|пречупи\\S*|goal|scored|scores|equali[sz]ed)(?!${LT})|откри\\s+резултата|(?:във|в)\\s+(?:вратата|мрежата)|даде\\s+аванс|изведе\\s+(?:\\S+\\s+)?напред`)],
     ['sub', new RegExp(`(?<!${LT})(?:смяна|смени|влиза\\S*|излиза\\S*|замени\\S*|заменен\\S*|sub|substitution|replaced|replaces)(?!${LT})|[↑↓⇄↔]`)],
     ['var', new RegExp(`(?<!${LT})(?:вар|var)(?!${LT})`)],
     ['dispute', /(?<![а-яё])спор(?!т)|dispute/],
@@ -235,6 +235,8 @@
       // the players: the match sheet's (by surname, the first name too if written), else the capitalised words
       let cands = [];
       const skipped = name => skip.has(words(name).slice(-1)[0] || '');
+      // (named after a role that isn't the one who scored or was booked: the goalkeeper who saved, the coach, the referee)
+      const role = c => /(?:вратар|треньор|наставник|съди|рефер|арбит|президент|собственик|goalkeeper|keeper|coach|manager|referee)\S*\s*$/i.test(text.slice(Math.max(0, c.at - 16), c.at));
       for (const p of pool) {
         const last = p.w[p.w.length - 1];
         if (last.length < 3) continue;
@@ -288,10 +290,10 @@
         if (inn) { e.p = shortName(inn.name); if (inn.n) e.n = inn.n; }
         if (out) e.p2 = shortName(out.name);
         side = side || (inn && inn.side) || (out && out.side) || '';
-      } else if (cands.length) {
+      } else if (cands.length && (kind === 'other' || cands.some(c => !role(c)))) {
         // the match sheet's: the surer match, then the nearest; capitalised words: the nearest (a full name first when
-        // two are about as near)
-        const c = cands.slice().sort((a, b) => a.cap && b.cap ? (Math.abs(dist(a) - dist(b)) > 25 ? dist(a) - dist(b) : b.score - a.score || dist(a) - dist(b))
+        // two are about as near); never one named by a role that isn't the event's (the goalkeeper who saved)
+        const c = cands.filter(c => kind === 'other' || !role(c)).sort((a, b) => a.cap && b.cap ? (Math.abs(dist(a) - dist(b)) > 25 ? dist(a) - dist(b) : b.score - a.score || dist(a) - dist(b))
           : b.score - a.score || dist(a) - dist(b))[0];
         e.p = shortName(c.name); if (c.n) e.n = c.n;
         side = c.side || side;
@@ -331,6 +333,9 @@
   }
   // the team a line names: "домакин" / "гост", or a word of one team's name (not of both)
   function sideWords(low, teamW){
+    // "във вратата на домакините", "срещу гостите": the other team's
+    const vs = low.match(/(?:вратата|мрежата|срещу|защитата|наказателното\s+поле)\s+на\s+(домакин|гост)|срещу\s+(домакин|гост)/);
+    if (vs) return (vs[1] || vs[2]).startsWith('домакин') ? 'a' : 'h';
     if (/(?<![а-яё])домакин|(?<![a-z])home(?![a-z])/.test(low)) return 'h';
     if (/(?<![а-яё])гост|(?<![a-z])away(?![a-z])/.test(low)) return 'a';
     const w = words(low), h = w.some(x => teamW.h.has(x)), a = w.some(x => teamW.a.has(x));
