@@ -18,7 +18,7 @@
 
 const FEED_HOSTS = ['news.google.com', 'www.bing.com', 'bing.com'];
 const FEED_CACHE_SECONDS = 900;
-const EXTRACT_VERSION = 9;   // bump to ignore results cached by older versions (6: the article's photo; 7: Bing on the outlet's site by its name; 8: no reading times as minutes; 9: each minute's sentences, the halves)
+const EXTRACT_VERSION = 10;  // bump to ignore results cached by older versions (10: the page's own publishing date; 6: the article's photo; 7: Bing on the outlet's site by its name; 8: no reading times as minutes; 9: each minute's sentences, the halves)
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const BROWSER_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'bg-BG,bg;q=0.9,en;q=0.6' };
 // Google shows a cookie-consent page to EU servers unless consent cookies are present
@@ -118,7 +118,8 @@ async function handleExtract(request, url, ctx) {
       if (!got) throw new Error('could not find the original article behind the Google News link');
       articleUrl = got.url;
     }
-    const page = got && got.html ? { html: got.html, finalUrl: got.url } : await fetchArticle(articleUrl, diag);
+    // (direct=1: only the site itself, as the server's check of the articles' dates asks)
+    const page = got && got.html ? { html: got.html, finalUrl: got.url } : await fetchArticle(articleUrl, diag, false, url.searchParams.get('direct') === '1');
     if (!page) throw new Error('the news site did not let us open the article');
     result = { ok: true, url: page.finalUrl, ...extractFromHtml(page.html, page.finalUrl), diag };
   } catch (e) {
@@ -306,9 +307,9 @@ async function readBytes(r, max) {
   for (const p of parts) { if (o >= out.length) break; const take = p.subarray(0, out.length - o); out.set(take, o); o += take.length; }
   return out;
 }
-async function fetchArticle(articleUrl, diag, probeOnly) {
+async function fetchArticle(articleUrl, diag, probeOnly, direct) {
   let hit = await tryRoute('direct', articleUrl, { ...BROWSER_HEADERS, Accept: 'text/html,application/xhtml+xml' }, 8000, diag);
-  if (!hit) {
+  if (!hit && !direct) {
     const ctrls = RELAYS.map(() => new AbortController());
     hit = await Promise.any(RELAYS.map(([name, make, headers], i) =>
       tryRoute(name, make(articleUrl), headers, 16000, diag, ctrls[i]).then(r => r || Promise.reject()))).catch(() => null);
@@ -403,7 +404,21 @@ export function extractFromHtml(html, pageUrl) {
   }
 
   const text = htmlToText(region.slice(0, 150000)).slice(0, 100000);
-  return { title: title.slice(0, 300), videos: cands.slice(0, 10), minutes: findMinutes(text), halves: findHalves(text), image: articleImage(html, pageUrl, meta, region) };
+  return { title: title.slice(0, 300), videos: cands.slice(0, 10), minutes: findMinutes(text), halves: findHalves(text), image: articleImage(html, pageUrl, meta, region),
+    published: pageDate(html, pageUrl, meta) };
+}
+
+// when the article was first published, as the page itself says (an old article Google News shows with a new date):
+// the meta tags, the JSON-LD datePublished, the first <time datetime> in an <article>, else a date in its address
+export function pageDate(html, pageUrl, meta) {
+  const ok = v => { const t = Date.parse(v); return Number.isFinite(t) && t > Date.UTC(2000, 0, 1) && t < Date.now() + 2 * 864e5 ? new Date(t).toISOString() : null; };
+  for (const p of ['article:published_time', 'og:published_time', 'datePublished', 'pubdate', 'publishdate', 'date', 'DC.date.issued', 'sailthru.date', 'parsely-pub-date']) { const v = ok(meta(p)); if (v) return v; }
+  const ld = String(html).match(/"datePublished"\s*:\s*"([^"]{8,40})"/); if (ld && ok(ld[1])) return ok(ld[1]);
+  const ip = String(html).match(/itemprop=["']datePublished["'][^>]*(?:content|datetime)=["']([^"']{8,40})["']/i) || String(html).match(/(?:content|datetime)=["']([^"']{8,40})["'][^>]*itemprop=["']datePublished["']/i);
+  if (ip && ok(ip[1])) return ok(ip[1]);
+  const art = String(html).match(/<article[\s\S]{0,20000}?<time[^>]+datetime=["']([^"']{8,40})["']/i); if (art && ok(art[1])) return ok(art[1]);
+  const u = String(pageUrl).match(/\/(20\d\d)[\/-](0[1-9]|1[0-2])[\/-]([0-3]\d)(?:[\/-]|$)/); if (u) return ok(`${u[1]}-${u[2]}-${u[3]}T12:00:00Z`);
+  return null;
 }
 
 // The article's photo: the one it gives for sharing (og:image, twitter:image), else its structured data's, else the first

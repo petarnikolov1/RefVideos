@@ -425,6 +425,7 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
   },
   rx: [
+    ['Отложен мач от (\\d+) кръг', 'Postponed match from round $1'], ['Отложен, игран в (\\d+) кръг', 'Postponed, played in round $1'], ['Отложен, играе се в (\\d+) кръг', 'Postponed, to be played in round $1'],
     ['Не се добави: (.+)', 'Not added: $1'],
     ['Режем откъса… (\\d+)%', 'Cutting the stretch… $1%'], ['Режем видеото… (\\d+)%', 'Cutting the video… $1%'], ['Готово: видеото е изрязано \\((.+)\\)\\.', 'Done: the video is cut ($1).'], ['Не стана: (.+)', 'Did not work: $1'],
     ['Програмата за видео не се зареди: (.+)', 'The video program did not load: $1'],

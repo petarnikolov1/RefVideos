@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=760ffba2"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=f649cfdf"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1974,7 +1974,7 @@ let xActive = 0;
 // a result counts only while it came from this finder version (5: nothing from the rest of the page; 6: the article's photo;
 // 7: more ways past Google News — an article opened by 6 still counts, one it couldn't open is looked at again) and the
 // same address (a Google News link that news-links later replaced with the article's own address is looked at again)
-const XV = 7;
+const XV = 8;
 const xNow = c => c && (c.v === XV || (c.v === 6 && c.ok));
 // (mv 2: each minute with its sentences, and the events placed in a half — asked for where the minutes are used)
 const XMV = 2;
@@ -1997,7 +1997,13 @@ async function extractArticle(a){
   const minutes = (j.minutes || []).slice(0, 20).map(m => ({ m: m.m, plus: m.plus || 0, ctx: m.ctx || '', tags: m.tags || [], ...cut(m.sent, ['sent', 260]), ...cut(m.seg, ['seg', 200]), ...cut(m.prev, ['prev', 180]) }));
   const halves = (j.halves || []).slice(0, 8).map(h => ({ half: h.half === 2 ? 2 : 1, where: h.where || '', ctx: h.ctx || '', tags: h.tags || [], ...cut(h.sent, ['sent', 260]), ...cut(h.prev, ['prev', 180]) }));
   X[a.aid] = { t: Date.now(), v: XV, mv: XMV, link: a.link, ok: !!j.ok, url: j.url || '', videos: (j.videos || []).slice(0, 10), minutes, halves,
-    img: /^https?:\/\//.test(j.image || '') ? String(j.image).slice(0, 600) : '', err: j.error || '', diag: (j.diag || []).slice(0, 12) };
+    img: /^https?:\/\//.test(j.image || '') ? String(j.image).slice(0, 600) : '', err: j.error || '', diag: (j.diag || []).slice(0, 12), pub: j.published || '' };
+  // the page says it is an old article (Google News showed it with a new date): it leaves the feed here at once (the
+  // server's check takes it out for everyone)
+  if (j.published && a.date - Date.parse(j.published) > 30 * 864e5) {
+    delete S.articles[a.aid]; NEWS_GONE.add(a.aid); saveJSON('bgRefWatch.newsGone', [...NEWS_GONE].slice(-2000));
+    NEWS.count = Object.keys(S.articles).length; VER++; setTimeout(() => { renderAll(); refreshMatchNews(); }, 0);
+  }
   if (!j.ok) log(`Couldn't open "${a.title.slice(0, 50)}" (${a.src}): ${j.error}${j.diag && j.diag.length ? ' — ' + j.diag.join(' → ') : ''}`);
   saveX();
 }
@@ -3115,7 +3121,7 @@ const NREM = { at: 0, list: [], busy: false };
 async function loadRemoved(){
   if (!SB || !isAdmin() || NREM.busy) return;
   NREM.busy = true;
-  const { data, error } = await SB.from('news_removed').select('aid,title,src,removed_at').order('removed_at', { ascending: false }).limit(300);
+  const { data, error } = await SB.from('news_removed').select('aid,title,src,removed_at,reason').order('removed_at', { ascending: false }).limit(300);
   NREM.busy = false;
   if (error) { toast('Премахнатите не се заредиха: ' + error.message); return; }
   NREM.list = data || []; NREM.at = Date.now();
@@ -3129,7 +3135,7 @@ function paintRemoved(){
   const ul = box.querySelector('.nrlist');
   if (!ul || !box.open) return;
   ul.innerHTML = !NREM.at ? LOADING('Зареждаме…', true) : !NREM.list.length ? '<li class="muted">Няма премахнати статии.</li>'
-    : NREM.list.map(r => `<li><div class="m">${esc(fmtDate(Date.parse(r.removed_at)))} · ${esc(r.src || '')}</div><span>${esc(r.title || r.aid)}</span>
+    : NREM.list.map(r => `<li><div class="m">${esc(fmtDate(Date.parse(r.removed_at)))} · ${esc(r.src || '')}${r.reason ? ` · ${esc(r.reason)}` : ''}</div><span>${esc(r.title || r.aid)}</span>
       <button class="small" data-arestore="${esc(r.aid)}">Върни</button></li>`).join('');
 }
 async function restoreArticle(aid, btn){
@@ -7399,6 +7405,22 @@ function leagueBar(){
         `<button class="${FB.league === k ? 'on' : ''}" data-lg="${k}" aria-pressed="${FB.league === k}"${LG_SHORT[k] ? ` title="${esc(LEAGUES[k])}"` : ''}>${esc(LG_SHORT[k] || LEAGUES[k])}</button>`).join('')}</div>`).join('')}</div>`
       : `<div class="lgbar">${list.map(([k, l]) => `<button class="chip${FB.league === k ? ' on' : ''}" data-lg="${k}">${esc(l)}</button>`).join('')}</div>`}`;
 }
+// each round's days: those within 4 days of the middle of its matches (a match moved by weeks doesn't stretch them)
+function roundCores(ms){
+  const by = new Map(), out = new Map();
+  for (const m of ms) { const t = Date.parse(m.kickoff); if (!Number.isFinite(t) || m.status === 'postponed') continue; if (!by.has(m.round)) by.set(m.round, []); by.get(m.round).push(t); }
+  for (const [r, ts] of by) { ts.sort((a, b) => a - b); const mid = ts[Math.floor(ts.length / 2)], core = ts.filter(t => Math.abs(t - mid) <= 4 * 864e5);
+    out.set(r, { mid, t0: core[0], t1: core[core.length - 1] }); }
+  return out;
+}
+// the round a moved match is played with: the round whose days are nearest to its new date (at most 4 days away)
+function movedTo(m, cores){
+  const t = Date.parse(m.kickoff), own = cores.get(m.round);
+  if (!Number.isFinite(t) || m.status === 'postponed' || !own || Math.abs(t - own.mid) <= 4 * 864e5) return null;
+  let best = null, bd = 4 * 864e5;
+  for (const [r, c] of cores) { if (r === m.round) continue; const dd = t < c.t0 ? c.t0 - t : t > c.t1 ? t - c.t1 : 0; if (dd <= bd) { bd = dd; best = r; } }
+  return best;
+}
 function defaultRound(ms){
   const played = ms.filter(m => m.status === 'finished' || m.status === 'live');
   if (!played.length) return Math.min(...ms.map(m => m.round));
@@ -7955,11 +7977,16 @@ function renderResults(force){
   if (FB.goMatch) { const gm = ms.find(x => String(x.id) === FB.goMatch); if (gm) FB.round[lg] = gm.round; }
   if (!FB.round[lg] || !rounds.includes(FB.round[lg])) FB.round[lg] = defaultRound(ms);
   const r = FB.round[lg];
-  const list = ms.filter(m => m.round === r).sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)) || a.home_name.localeCompare(b.home_name));
+  // a match moved to another date (postponed, then played weeks later) is shown with the round played at that time
+  // too: „Отложен мач от 7 кръг“ in round 10, and „Отложен, игран в 10 кръг“ in its own round
+  const cores = roundCores(ms);
+  const list = ms.filter(m => m.round === r || movedTo(m, cores) === r).sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)) || a.home_name.localeCompare(b.home_name));
   loadMatchCoverage(lg, list);
   loadSheets(lg, list);
-  const days = list.map(m => m.kickoff).filter(Boolean).sort();
-  const span = days.length ? (() => { const a = sofiaParts(days[0]), b = sofiaParts(days[days.length - 1]); return a.d === b.d && a.m === b.m ? `${a.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`; })() : '';
+  const days = list.map(m => m.kickoff).filter(Boolean).sort(), core = cores.get(r);
+  const span = core ? spanLabel(core.t0, core.t1) : days.length ? (() => { const a = sofiaParts(days[0]), b = sofiaParts(days[days.length - 1]); return a.d === b.d && a.m === b.m ? `${a.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`; })() : '';
+  const movedTop = m => { if (m.round !== r) return `Отложен мач от ${m.round} кръг`;
+    const h = movedTo(m, cores); return h ? `Отложен, ${m.status === 'finished' ? 'игран' : 'играе се'} в ${h} кръг` : ''; };
   const withVid = list.filter(m => m.short_video || m.long_video || otherVids(m).length).length, finished = list.filter(m => m.status === 'finished').length;
   const key = [lg, r, d.ver, SHEETS.ver, [...FB.open].join(',')].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;   // keep playing videos alive across background refreshes
@@ -7972,8 +7999,8 @@ function renderResults(force){
         <select id="rndSel" aria-label="Кръг">${rounds.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>Кръг ${x}</option>`).join('')}</select></div>
       <button data-rnd="${r + 1}" ${r >= total ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
     ${roundReviewHtml(lg, r, list, d)}
-    ${list.map(m => matchCard(m)).join('')}
-    ${disciplineHtml(lg, r, list, d)}
+    ${list.map(m => matchCard(m, movedTop(m))).join('')}
+    ${disciplineHtml(lg, r, list.filter(m => m.round === r), d)}
     ${standingsHtml(lg)}
     <p class="muted">${lg === 'sw3'
       ? 'Резултати и класиране: <a href="https://bulgarian-football.com/yugozapadna-treta-liga.html" target="_blank" rel="noopener">bulgarian-football.com</a> · Наряди и наказания: <a href="https://bfu-tournaments.com/leagues/third-sw/news" target="_blank" rel="noopener">bfu-tournaments.com</a>'

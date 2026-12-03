@@ -49,6 +49,13 @@ grant execute on function public.news_remove(text[]) to authenticated;
 grant execute on function public.news_restore(text[]) to authenticated;
 
 -- the searches: an article an admin removed is not saved again
+-- a headline about an earlier season (2023/2024, 2024/25, 2024-2025: a season that ended before this one, which starts in July)
+create or replace function public.news_past_season(t text) returns boolean language sql stable set search_path = '' as $$
+  select exists (select 1 from regexp_matches(coalesce(t, ''), '(?:^|\D)(20\d\d)\s*[/–-]\s*(?:20)?(\d\d)(?!\d)', 'g') m
+    where (m[2])::int + 2000 = (m[1])::int + 1
+      and (m[1])::int < extract(year from now() - interval '6 months')::int)
+$$;
+
 create or replace function public.news_upsert(p_rows jsonb) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
@@ -67,6 +74,7 @@ begin
     from jsonb_array_elements(p_rows) r
     where coalesce(r->>'aid', '') <> '' and coalesce(r->>'title', '') <> '' and r->>'scope' in ('bg', 'world')
       and not exists (select 1 from public.news_removed x where x.aid = r->>'aid')
+      and not public.news_past_season(r->>'title')
     order by r->>'aid', (coalesce(r->>'kind', 'ref') = 'match'), (r->>'published_at')::timestamptz
   ), ins as (
     insert into public.news_articles as a (aid, title, link, descr, src, published_at, scope, divs, comps, cats, score, hinted, clubs, vh, lang, kind, match_id)
@@ -94,3 +102,26 @@ begin
   select count(*) filter (where inserted) into n from ins;
   return n;
 end; $$;
+
+-- Old articles (migration `news_old_articles`): Google News sometimes shows an article from earlier years with a new
+-- date. news-age (every 10 minutes) opens each article through the site's /extract, reads the date the page itself
+-- gives (page_at) and takes out the ones published more than 30 days before the date we have, with a reason the
+-- admins see in „Премахнати статии“ (and can bring back: a checked article is not checked again).
+alter table public.news_articles add column if not exists page_at timestamptz;
+alter table public.news_articles add column if not exists age_checked_at timestamptz;
+create index if not exists news_articles_age_todo on public.news_articles (published_at desc) where age_checked_at is null;
+alter table public.news_removed add column if not exists reason text;
+
+create or replace function public.news_remove_auto(p_aids text[], p_reason text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  insert into public.news_removed (aid, title, src, link, row, removed_by, reason)
+    select a.aid, a.title, a.src, a.link, to_jsonb(a), null, p_reason from public.news_articles a where a.aid = any(p_aids)
+    on conflict (aid) do nothing;
+  delete from public.news_articles where aid = any(p_aids);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.news_remove_auto(text[], text) from public, anon, authenticated;
+grant execute on function public.news_remove_auto(text[], text) to service_role;

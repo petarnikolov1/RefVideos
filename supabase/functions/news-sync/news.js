@@ -332,11 +332,21 @@ const FREE_KICK = new RegExp(B + '(?:(?:директно |пряко )?(?:от|�
   '|(?:страхотн|красив|майсторск|перфектн|фантастичн|невероятн|чудесн|брилянтн|прекрасн)' + W + ' фаул' + W + '|вкара' + W + ' (?:\\p{L}+ )?фаул' + W + ')', 'giu');
 
 // Is this headline (and description) about refereeing? Returns the classification, or null to leave it out.
+// a headline about an earlier season: it names a season (2023/2024, 2024/25, 2024-2025) that ended before this one
+export function pastSeason(title){
+  const now = new Date(), cur = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;   // (a season starts in July)
+  for (const m of String(title).matchAll(/(?<!\d)(20\d\d)\s*[\/–-]\s*(?:20)?(\d\d)(?!\d)/g)) {
+    const a = +m[1], b = 2000 + +m[2];
+    if (b === a + 1 && a < cur) return true;
+  }
+  return false;
+}
 export function analyze(title, desc, q) {
   title = String(title).replace(FREE_KICK, ' '); desc = String(desc || '').replace(FREE_KICK, ' ');
   const t = title + ' \n ' + (desc || ''), tl = t.replace(FOREIGN_TIER, ' ');
   const L1 = RX.league1.test(tl), L2 = RX.league2.test(tl), L3 = RX.league3.test(tl), CUP = RX.cup.test(tl);
   const anyLeague = L1 || L2 || L3 || CUP;
+  if (pastSeason(title)) return null;                                          // „…ranking for the Serie A 2023/2024“: an old season's story
   if (RX.otherSport.test(t) && !anyLeague) return null;                       // basketball, volleyball…
   const ru = RX.ruFoot.test(t);
   // the clubs the article is about (not a referee's town, a former club, a reserve team: see teamText), and any club name
