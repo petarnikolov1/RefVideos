@@ -166,7 +166,11 @@ The Edge Function **football-sync** runs on Supabase on a schedule. The site onl
 
 - **Referees and the Third League:** at :25 and :55 every hour **refs-sync** reads the Referee Committee's newest posts (bfunion.bg for efbet Лига and Втора лига, bfu-tournaments.com for the Third League) and again every post of the last 10 days, in case an appointment was changed; each appointment is matched to its match by both clubs' names (written in many ways: "ПФК Славия ||", "ФК Пирин Разлог 1941", "ПРОФЕСИОНАЛЕН ФУТБОЛЕН КЛУБ ЦСКА ЕАД"), the round and the kick-off. The same job reads the Third League's results and table from bulgarian-football.com and the punishments PDF of each new "Наказания" post.
 
-To redeploy the functions: `supabase functions deploy football-sync --no-verify-jwt` (and the same for `world-sync`, `news-sync`, `refs-sync`).
+To redeploy the functions: `supabase functions deploy football-sync --no-verify-jwt` (and the same for `world-sync`, `news-sync`, `refs-sync`, `news-age`).
+
+Old articles: `news-age` (every 10 minutes) opens each article through `/extract`, reads the date the page gives, and moves an article published more than 30 days before its Google News date to „Премахнати статии“ with the reason. Headlines about a past season ("2024/25") are never saved (`news_past_season` in `news_upsert`).
+
+Postponed matches: on Results, a match played away from its round's days shows also in the round played at that time („Отложен мач от 7 кръг“); its own round says „Отложен, игран в 10 кръг“.
 
 ## Cloudflare Pages
 

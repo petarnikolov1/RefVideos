@@ -125,3 +125,12 @@ begin
 end $$;
 revoke execute on function public.news_remove_auto(text[], text) from public, anon, authenticated;
 grant execute on function public.news_remove_auto(text[], text) to service_role;
+
+-- news-age every 10 minutes, 30 articles a run (newest first; the whole season in about 3 days, then only the new ones)
+select cron.schedule('news-age', '4-59/10 * * * *', $job$
+  select net.http_post(
+    url := 'https://zinuspouctowujhocevy.supabase.co/functions/v1/news-age',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-sync-key', (select decrypted_secret from vault.decrypted_secrets where name = 'football_sync_key')),
+    body := '{"n": 30}'::jsonb,
+    timeout_milliseconds := 150000);
+$job$);
