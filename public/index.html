@@ -5701,7 +5701,7 @@ function drawAccount(box){
     return;
   }
   const tab = ACC_TAB, blocked = tab === 'ebfu' && recentFails().length >= 2;
-  const tabs = `<div class="bar acctabs" role="tablist">${[['ebfu', 'Вход с ebfu.net'], ['eafl', 'Вход с eafl.bg'], ['login', 'Вход с имейл'], ['register', 'Регистрация']]
+  const tabs = `<div class="bar acctabs" role="tablist">${[['ebfu', 'Вход с ebfu.net'], ...(EAFL_ON ? [['eafl', 'Вход с eafl.bg']] : []), ['login', 'Вход с имейл'], ['register', 'Регистрация']]
     .map(([k, l]) => `<button class="${tab === k ? 'primary' : ''}" data-tab="${k}" role="tab" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
   const form = tab === 'ebfu' ? `<form class="form" id="ebfuLoginForm" autocomplete="off">
       <p>Влезте със същото потребителско име и парола като в ebfu.net. Не е нужно одобрение: профилът ви в сайта се създава при първия вход, а целият мач от видеоархива се отваря веднага.</p>
@@ -5710,7 +5710,7 @@ function drawAccount(box){
       <p class="muted">Паролата отива веднъж до ebfu.net за входа и не се пази никъде. ebfu.net заключва профил след 5 грешни пароли, затова сайтът спира за 30 минути след 2 неуспешни опита.</p>
       <div class="bar"><button class="primary" type="submit" ${blocked ? 'disabled' : ''}>Влез с ebfu.net</button></div>
       <div id="accMsg" class="msg${blocked ? ' err' : ''}">${blocked ? 'Два неуспешни опита за последните 30 минути. Проверете потребителското име и паролата в самия ebfu.net и опитайте по-късно.' : ''}</div>
-    </form>` : tab === 'eafl' ? `<form class="form" id="eaflLoginForm" autocomplete="off">
+    </form>` : tab === 'eafl' && EAFL_ON ? `<form class="form" id="eaflLoginForm" autocomplete="off">
       <p>За съдиите без профил в ebfu.net: влезте със същия имейл и парола като в Е-АФЛ (eafl.bg). Не е нужно одобрение: профилът ви в сайта се създава при първия вход.</p>
       <label>Имейл в eafl.bg<input type="email" name="eafl_email" required maxlength="120" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Парола за eafl.bg<input type="password" name="eafl_pass" required maxlength="200" autocomplete="current-password"></label>
@@ -5723,7 +5723,7 @@ function drawAccount(box){
       <label>Парола${tab === 'login' ? '' : ' (поне 8 знака)'}<input type="password" name="password" required ${tab === 'login' ? 'autocomplete="current-password"' : 'minlength="8" autocomplete="new-password"'}></label>
       <div class="bar"><button class="primary" type="submit">${tab === 'login' ? 'Влез' : 'Създай профил'}</button>${tab === 'login' ? '<button type="button" id="btnForgot">Забравена парола?</button>' : ''}</div>
       <div id="accMsg" class="msg"></div>
-      ${tab === 'register' ? '<p class="muted">Профил с имейл чака одобрение от администратор. С профил в ebfu.net или eafl.bg не чакате: „Вход с ebfu.net“ или „Вход с eafl.bg“.</p>' : ''}
+      ${tab === 'register' ? '<p class="muted">Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате: „Вход с ebfu.net“.</p>' : ''}
     </form>`;
   box.innerHTML = `<div class="card">${tabs}${form}
     <p class="muted">За новините не ви трябва профил. Профилите са за клиповете на членовете — гледане, качване и коментари — за целия мач от видеоархива на ebfu.net и за да пазите прочетеното на всичките си устройства.</p>
@@ -5863,7 +5863,8 @@ async function ebfuSignIn(form){
 }
 // signing in with eafl.bg (Е-АФЛ), for referees with no ebfu.net account: the eafl-auth function asks the worker to log in
 // to eafl.bg and finds or makes the member; the browser turns its token into a session
-var EAFL_FAILS = 'bgRefWatch.eaflFails';
+// (off: eafl.bg answers the site's server 403 — on again when eafl.bg lets it in)
+var EAFL_ON = false, EAFL_FAILS = 'bgRefWatch.eaflFails';
 function eaflBlocked(){ return (loadJSON('bgRefWatch.eaflFails') || []).filter(t => Date.now() - t < 30 * 60e3).length >= 2; }
 async function eaflSignIn(form){
   if (eaflBlocked()) return renderAccount(true);
