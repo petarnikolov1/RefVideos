@@ -56,3 +56,14 @@ begin
 end $$;
 revoke all on function public.ebfu_signin_nonce_take(text) from public;
 grant execute on function public.ebfu_signin_nonce_take(text) to anon, authenticated;
+
+-- Signing in with eafl.bg (Е-АФЛ; migration eafl_signin): many referees of the amateur leagues have no ebfu.net
+-- account. The eafl-auth function asks the worker (/eafl/login, with a ticket from ebfu_signin_nonces) to log in to
+-- eafl.bg; when eafl.bg accepts, the member is the site account with that address (approved the first time), or a new
+-- one, approved. The link is kept in ebfu_accounts under sha256('eafl:' + the address), the tries in ebfu_signin_attempts.
+create or replace function public.auth_user_id_by_email(p_email text) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select id from auth.users where lower(email) = lower(p_email) limit 1
+$$;
+revoke execute on function public.auth_user_id_by_email(text) from public, anon, authenticated;
+grant execute on function public.auth_user_id_by_email(text) to service_role;

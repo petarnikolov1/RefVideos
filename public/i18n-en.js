@@ -355,6 +355,11 @@ window.BGRW_EN = {
     'Докоснете два пъти вляво или вдясно: 10 секунди назад или напред, всяко следващо докосване още 10. Увеличение: с два пръста.':
       'Double-tap on the left or right: 10 seconds back or forward, each further tap 10 more. Zoom: with two fingers.',
     // signing in with ebfu.net
+    'Вход с eafl.bg': 'Log in with eafl.bg', 'Влез с eafl.bg': 'Log in with eafl.bg', 'Имейл в eafl.bg': 'eafl.bg email', 'Парола за eafl.bg': 'eafl.bg password',
+    'За съдиите без профил в ebfu.net: влезте със същия имейл и парола като в Е-АФЛ (eafl.bg). Не е нужно одобрение: профилът ви в сайта се създава при първия вход.': 'For referees with no ebfu.net account: log in with the same email and password as on Е-АФЛ (eafl.bg). No approval needed: your site account is made at the first login.',
+    'Паролата отива веднъж до eafl.bg за входа и не се пази никъде. След 2 неуспешни опита сайтът спира за 30 минути. Целият мач от видеоархива на ebfu.net иска профил в ebfu.net.': 'The password goes to eafl.bg once for the login and is kept nowhere. After 2 failed tries the site stops for 30 minutes. The whole match from the ebfu.net video archive needs an ebfu.net account.',
+    'Два неуспешни опита за последните 30 минути. Проверете имейла и паролата в самия eafl.bg и опитайте по-късно.': 'Two failed tries in the last 30 minutes. Check the email and password on eafl.bg itself and try later.',
+    'Профил с имейл чака одобрение от администратор. С профил в ebfu.net или eafl.bg не чакате: „Вход с ebfu.net“ или „Вход с eafl.bg“.': 'An email account waits for an admin\'s approval. With an ebfu.net or eafl.bg account you don\'t wait: “Log in with ebfu.net” or “Log in with eafl.bg”.',
     'Вход с ebfu.net': 'Log in with ebfu.net', 'Вход с имейл': 'Log in with email', 'Влез с ebfu.net': 'Log in with ebfu.net', 'Влизане…': 'Logging in…',
     'Влезте със същото потребителско име и парола като в ebfu.net. Не е нужно одобрение: профилът ви в сайта се създава при първия вход, а целият мач от видеоархива се отваря веднага.':
       'Log in with the same username and password as on ebfu.net. No approval needed: your account on this site is created the first time, and full matches from the video archive open straight away.',
@@ -425,6 +430,7 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
   },
   rx: [
+    ['eafl\\.bg: (.+)', 'eafl.bg: $1'], ['Входът с eafl\\.bg не успя: (.+)', 'The eafl.bg login failed: $1'],
     ['Отложен мач от (\\d+) кръг', 'Postponed match from round $1'], ['Отложен, игран в (\\d+) кръг', 'Postponed, played in round $1'], ['Отложен, играе се в (\\d+) кръг', 'Postponed, to be played in round $1'],
     ['Не се добави: (.+)', 'Not added: $1'],
     ['Режем откъса… (\\d+)%', 'Cutting the stretch… $1%'], ['Режем видеото… (\\d+)%', 'Cutting the video… $1%'], ['Готово: видеото е изрязано \\((.+)\\)\\.', 'Done: the video is cut ($1).'], ['Не стана: (.+)', 'Did not work: $1'],

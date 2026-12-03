@@ -33,6 +33,7 @@ export default {
     if (url.pathname === '/logo') return handleLogo(request, url, ctx);
     if (url.pathname === '/ebfu/file') return handleEbfuFile(request, url);
     if (url.pathname.startsWith('/ebfu/')) return handleEbfu(request, url, env);
+    if (url.pathname === '/eafl/login') return handleEafl(request, env);
     if (url.pathname === '/drive/list') return handleDrive(request, env);
     if (url.pathname === '/drive/video') return handleDriveVideo(request, url, env, ctx);
     if (url.pathname === '/config.json') {
@@ -640,6 +641,56 @@ async function handleEbfu(request, url, env) {
     if (url.pathname === '/ebfu/probe') return json(await ebfuProbe(String(body.url || ''), Number(body.at) || 0));
   } catch (e) { return json({ ok: false, error: 'ebfu.net: ' + (e.name === 'TimeoutError' ? 'no answer in time' : e.message), diag }); }
   return json({ ok: false, error: 'unknown action' }, 404);
+}
+
+/* ---------------- /eafl/login ----------------
+   Signing in to the site with an Е-АФЛ (eafl.bg) account: only the site's eafl-auth function calls this, with a one-time
+   ticket. eafl.bg's login page (a Laravel form: _token, email, password) is filled as a browser would; the answer says
+   whether eafl.bg accepted it and the name the account shows. Nothing is kept: the eafl.bg session ends here. */
+const EAFL_BASE = 'https://eafl.bg';
+async function handleEafl(request, env) {
+  if (request.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
+  const nonce = request.headers.get('X-Ebfu-Nonce') || '';
+  const t = /^[0-9a-f]{64}$/.test(nonce) ? await takeTicket(nonce, env) : { ok: false, error: 'not allowed' };
+  if (!t.ok) return json({ ok: false, error: t.error }, 401);
+  let body; try { body = await request.json(); } catch { return json({ ok: false, error: 'bad request' }, 400); }
+  const diag = [];
+  try { return json({ ...(await eaflLogin(String(body.email || '').trim(), String(body.password || ''), diag)), diag }); }
+  catch (e) { return json({ ok: false, error: 'eafl.bg: ' + (e.name === 'TimeoutError' ? 'no answer in time' : e.message), diag }); }
+}
+async function eaflFetch(href, jar, opts, diag) {
+  let u = href, method = opts.method || 'GET', body = opts.body;
+  for (let hop = 0; hop < 6; hop++) {
+    if (!/(^|\.)eafl\.bg$/i.test(new URL(u).hostname)) throw new Error('left eafl.bg');
+    const h = { ...BROWSER_HEADERS, Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+    if (jar.size) h.Cookie = jarStr(jar);
+    if (body) { h['Content-Type'] = 'application/x-www-form-urlencoded'; h.Referer = EAFL_BASE + '/login'; h.Origin = EAFL_BASE; }
+    const r = await fetch(u, { method, headers: h, body, redirect: 'manual', signal: AbortSignal.timeout(12000) });
+    absorbCookies(jar, r);
+    diag.push(`${method} ${new URL(u).pathname} → ${r.status}`);
+    const loc = r.headers.get('location');
+    if (r.status >= 300 && r.status < 400 && loc) { u = new URL(loc, u).toString(); method = 'GET'; body = undefined; continue; }
+    return { status: r.status, url: u, text: decodeBytes(await readBytes(r, 1500000), r.headers.get('content-type') || '') };
+  }
+  throw new Error('too many redirects');
+}
+async function eaflLogin(email, password, diag) {
+  if (!email || !password) return { ok: false, error: 'Enter your eafl.bg e-mail and password.' };
+  const jar = new Map();
+  const first = await eaflFetch(EAFL_BASE + '/login', jar, {}, diag);
+  const token = (first.text.match(/name=["']_token["'][^>]*value=["']([^"']+)["']/i) || first.text.match(/value=["']([^"']+)["'][^>]*name=["']_token["']/i) || [])[1];
+  if (!token) return { ok: false, error: 'The eafl.bg login page could not be read.' };
+  const f = new URLSearchParams({ _token: decodeEntities(token), email, password });
+  const res = await eaflFetch(EAFL_BASE + '/auth', jar, { method: 'POST', body: f.toString() }, diag);
+  const onLogin = /\/login\/?(\?|$)/.test(new URL(res.url).pathname + new URL(res.url).search) || /name=["']password["']/i.test(res.text);
+  if (onLogin || res.status >= 400) {
+    const raw = res.text.match(/<(?:div|span|p|strong|li)[^>]*class=["'][^"']*(?:alert|invalid-feedback|error|danger|help-block)[^"']*["'][^>]*>([\s\S]{2,300}?)<\/(?:div|span|p|strong|li)>/i);
+    const msg = raw ? stripTags(raw[1]).replace(/\s+/g, ' ').trim() : '';
+    return { ok: false, refused: true, error: msg ? 'eafl.bg says: ' + msg : 'eafl.bg did not accept the login.' };
+  }
+  const page = res.text.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, ' ');
+  const name = (page.match(/<(?:span|a|div|b|strong|h[1-6]|p)[^>]*>\s*([А-Я][а-я]+(?:\s+[А-Я][а-я]+){1,2})\s*</) || [])[1] || '';
+  return { ok: true, name, landing: new URL(res.url).pathname };
 }
 
 async function takeTicket(nonce, env) {
