@@ -918,7 +918,9 @@
   function bindSeek(){
     let wasP = true;
     const at = e => { const r = SEEK.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
-    const showTip = p => { TIP.textContent = fmt(p * span()); TIP.style.left = (p * 100) + '%'; };
+    // (a whole match's recording also says the minute of the match there: item.matchMinute(seconds) → '67′', 'Почивка'…)
+    const showTip = p => { const x = it(), mm = x && typeof x.matchMinute === 'function' ? x.matchMinute(lo() + p * span()) : '';
+      TIP.textContent = mm ? `${mm} · ${fmt(p * span())}` : fmt(p * span()); TIP.style.left = (p * 100) + '%'; };
     SEEK.addEventListener('pointermove', e => { if (!SEEK.classList.contains('drag')) showTip(at(e)); });
     SEEK.addEventListener('pointerdown', e => {
       if (!canRate() || !mDur()) return;
