@@ -4,7 +4,8 @@
 // Each match's block is paired with our match (the clubs' names, the day and time, the round) and saved in match_events.
 // A round's page is read while its matches are recent (begun in the last 4 days: the page fills in during and after the
 // match) or, for three weeks, while a finished match still has nothing.
-// Called by pg_cron every 30 minutes with the key stored in the vault as football_sync_key.
+// efbet Лига also from efbetleague.com's match page when bulgarian-football.com gives nothing (see below).
+// Called by pg_cron every 15 minutes with the key stored in the vault as football_sync_key.
 // Body (JSON, all optional): { all: false (every round of the season again), leagues: ['efbet', 'mrbit'], dry, round: n }
 import * as S from './stats.js';
 
@@ -65,6 +66,30 @@ Deno.serve(async (req) => {
         await sleep(300);
       }
       o.unmatched = o.unmatched.slice(0, 20);
+    }
+    // efbet Лига also from efbetleague.com's own match page, for a match bulgarian-football.com's page gave nothing
+    // (that site has answered our server 403 since 30 Nov 2026): live and finished matches of the last 4 days, and for
+    // three weeks a finished match with no events; a row from bulgarian-football.com (more detail) is never replaced
+    if (!only || only.has('efbet')) {
+      const src = new Map((await rest('match_events?select=match_id,source&league=eq.efbet&limit=5000')).map((r: any) => [r.match_id, r.source || '']));
+      const ms = await rest(`football_matches?select=id,round,kickoff,status&league=eq.efbet&season=eq.${encodeURIComponent(S.SEASON)}&status=in.(live,finished)&limit=1000`);
+      const now = Date.now(), age = (m: any) => now - Date.parse(m.kickoff);
+      const want = ms.filter((m: any) => age(m) > 20 * 60e3 && !/bulgarian-football/.test(src.get(m.id) || '') &&
+        (age(m) < 4 * 864e5 || (!src.has(m.id) && age(m) < 21 * 864e5)))
+        .sort((a: any, b: any) => Date.parse(b.kickoff) - Date.parse(a.kickoff)).slice(0, body.all ? 60 : 12);
+      const o: Record<string, any> = out.efbetleague = { read: 0, saved: 0, errors: [] as string[] };
+      for (const m of want) {
+        if (Date.now() - started > 110000) { o.stopped = 'time'; break; }
+        const url = S.efbetMatchUrl(m.id);
+        try {
+          const events = S.parseEfbetEvents(await page(url)); o.read++;
+          if (!events.length) continue;
+          const row = { match_id: m.id, league: 'efbet', round: m.round, source: url, events, stop: [null, null], codes: [], updated_at: new Date().toISOString() };
+          if (dry) o.sample = o.sample || row; else await upsert('match_events', 'match_id', [row]);
+          o.saved++;
+        } catch (e) { o.errors.push(`${m.id}: ${String((e as Error).message ?? e).slice(0, 80)}`); }
+        await sleep(400);
+      }
     }
   } catch (e) { out.ok = false; out.error = String((e as Error).message ?? e); }
   out.seconds = Math.round((Date.now() - started) / 100) / 10;

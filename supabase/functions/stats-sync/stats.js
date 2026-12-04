@@ -212,3 +212,44 @@ export function parseBfcStats(html) {
   }
   return out;
 }
+
+/* ───────────── efbetleague.com's match page (efbet Лига only) ─────────────
+   Used when bulgarian-football.com's statistics can't be read (its server answers ours 403 since 30 Nov 2026).
+   The page's "Събития в мача" timeline is server-rendered: one row per event, the home team's box left of the minute,
+   the away team's right; the box says what happened (Гол, Жълт картон, Смяна, …), the players' names are in the
+   pictures' alt, a substitution lists who goes off (red arrow) then who comes on (green), a goal its assist and the score.
+   Fewer details than bulgarian-football.com (no reasons for cards, no VAR reviews, no shirt numbers). */
+const EF_KIND = [[/автогол/i, 'og'], [/пропусн.*дузп|дузп.*пропусн/i, 'miss'], [/дузп/i, 'pen'], [/^гол/i, 'goal'],
+  [/втори жълт|жълт.*червен/i, 'yr'], [/червен/i, 'r'], [/жълт/i, 'y'], [/смяна/i, 'sub']];
+const efText = s => String(s || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+export function parseEfbetEvents(html) {
+  const s = String(html), start = s.indexOf('<div class="relative flex flex-col gap-4">');
+  if (start < 0) return [];
+  const end = s.indexOf('</main>', start), rows = s.slice(start, end > 0 ? end : undefined).split('<div class="relative flex items-center">').slice(1);
+  const out = [];
+  for (const row of rows) {
+    const mm = row.match(/>\s*(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s*(?:&#x27;|&#39;|')\s*</);
+    if (!mm) continue;
+    const label = efText((row.match(/uppercase[^"]*">([^<]+)</) || [])[1]);
+    const kind = (EF_KIND.find(([re]) => re.test(label)) || [])[1];
+    if (!kind) continue;
+    // the home box comes first; an empty one (`justify-end pr-4"></div>`) means the event is the away team's
+    const side = /^<div class="flex-1 flex justify-end pr-4"><\/div>/.test(row) ? 'a' : 'h';
+    let base = +mm[1], x = mm[2] ? +mm[2] : 0;
+    if (!x && base > 90 && base <= 105) { x = base - 90; base = 90; }   // "95'": the second half's added time
+    const min = x ? `${base}+${x}` : String(base);
+    const names = [...row.matchAll(/<img\b[^>]*?\salt="([^"]*)"/g)].map(m => efText(m[1])).filter(Boolean);
+    const ev = { min, m: base, x, h: base <= 45 ? 1 : base <= 90 ? 2 : 3, k: kind, side };
+    if (kind === 'sub') { if (names.length < 2) continue; Object.assign(ev, { p: names[1], p2: names[0] }); }
+    else if (names[0]) ev.p = names[0];
+    if (['goal', 'pen', 'og'].includes(kind)) {
+      const sc = row.match(/text-lg font-bold">\s*(\d+)\s*(?:<!-- -->)?\s*-\s*(?:<!-- -->)?\s*(\d+)/);
+      if (sc) ev.s = `${sc[1]}-${sc[2]}`;
+      const as = row.match(/Асистенция(?:<!-- -->)?\s*:\s*(?:<!-- -->)?\s*<span>([^<]+)</);
+      if (as) ev.p2 = efText(as[1]);
+    }
+    out.push(ev);
+  }
+  return out.sort((a, b) => a.m - b.m || a.x - b.x);
+}
+export const efbetMatchUrl = id => 'https://efbetleague.com/match/' + String(id).replace(/^efbet:/, '');

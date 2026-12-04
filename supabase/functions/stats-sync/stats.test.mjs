@@ -41,5 +41,25 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS ' 
   ok(ch.events.filter(e => e.k === 'y').map(e => e.side).join('') === 'ahhhh' && ch.events.find(e => e.k === 'sub' && e.p === 'Джулиано Бертино').side === 'a', 'so every card and substitution has its side');
   ok(fr.codes.join() === 'фра,рил' && fr.events[0].p === 'Станислав Дюлгеров' && fr.events[0].k === 'goal', 'a goal from a direct free kick: the scorer without "ПРЯК СВОБОДЕН"');
 }
+// efbetleague.com's timeline (a made-up match, the page's markup)
+{
+  const box = (inner) => `<div class="bg-muted border border-border rounded-lg p-3">${inner}</div>`;
+  const min = (m) => `<div class="relative z-10 flex flex-col items-center"><div class="w-10 h-10"><span class="text-xs font-bold text-foreground">${m}&#x27;</span></div></div>`;
+  const row = (side, m, inner) => '<div class="relative flex items-center">' + (side === 'h'
+    ? `<div class="flex-1 flex justify-end pr-4">${box(inner)}</div>${min(m)}<div class="flex-1 flex justify-start pl-4"></div></div>`
+    : `<div class="flex-1 flex justify-end pr-4"></div>${min(m)}<div class="flex-1 flex justify-start pl-4">${box(inner)}</div></div>`);
+  const html = '<main><div class="relative flex flex-col gap-4">'
+    + row('a', 95, '<span class="text-xs font-semibold text-muted-foreground uppercase">Жълт картон</span><img src="x.png" alt="Петър Петров" class="w"/>')
+    + row('h', 60, '<span class="text-xs font-semibold text-muted-foreground uppercase">Смяна</span><img src="a" alt="Иван Иванов"/><img src="b" alt="Георги Георгиев "/>')
+    + row('a', 30, '<span class="text-xs font-bold uppercase opacity-90">Гол</span><img src="c" alt="Стоян Стоянов"/><p>Асистенция<!-- -->: <span>Пею Пеев </span></p><span class="text-lg font-bold">0<!-- --> - <!-- -->1</span>')
+    + '</div></main><footer><img alt="efbet Лига"/></footer>';
+  const ev = R.parseEfbetEvents(html);
+  ok(ev.length === 3, 'efbetleague: three events');
+  ok(ev[0].k === 'goal' && ev[0].side === 'a' && ev[0].p === 'Стоян Стоянов' && ev[0].p2 === 'Пею Пеев' && ev[0].s === '0-1' && ev[0].h === 1, 'efbetleague: the goal');
+  ok(ev[1].k === 'sub' && ev[1].side === 'h' && ev[1].p === 'Георги Георгиев' && ev[1].p2 === 'Иван Иванов', 'efbetleague: the substitution (on, off)');
+  ok(ev[2].k === 'y' && ev[2].min === '90+5' && ev[2].m === 90 && ev[2].x === 5 && ev[2].side === 'a', "efbetleague: 95' is 90+5");
+  ok(R.efbetMatchUrl('efbet:fb-m-1') === 'https://efbetleague.com/match/fb-m-1', 'efbetleague: the address');
+}
+
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

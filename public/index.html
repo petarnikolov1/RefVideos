@@ -6817,7 +6817,7 @@ function eventsHtml(m){
   let hint = '';
   if (rec && rec.mk) hint = `<p class="msrc">Минутите водят до момента в записа${rec.got.v.length > 1 ? ' на ' + `<span data-noi18n>${esc(teamName(ebfuBy(m, rec.got.v[rec.i]) || m.home_name))}</span>` : ''}.</p>`;
   else if (rec && list.some(e => !(e.rec && e.t != null))) hint = `<div class="evmark"><p class="msrc">Минутите ще водят до момента в записа, щом някой отбележи в плейъра къде започва мачът.</p><button class="small" data-ebfu-mark>Отбележи в записа</button></div>`;
-  const src = stats && row ? `<p class="msrc">Източник: <a href="${esc(row.source || 'https://bulgarian-football.com')}" target="_blank" rel="noopener">bulgarian-football.com</a>${list.some(e => e.fixed || (e.uid && !e.priv)) ? ' · с поправки на сайта' : ''}</p>`
+  const src = stats && row ? `<p class="msrc">Източник: <a href="${esc(row.source || 'https://bulgarian-football.com')}" target="_blank" rel="noopener" data-noi18n>${/efbetleague\.com/.test(row.source || '') ? 'efbetleague.com' : 'bulgarian-football.com'}</a>${list.some(e => e.fixed || (e.uid && !e.priv)) ? ' · с поправки на сайта' : ''}</p>`
     : list.some(e => e.uid && !e.priv) ? '<p class="msrc">Отбелязани от членовете на сайта.</p>' : '';
   const none = !list.length && !formOpen ? `<p class="mempty">${empty}</p>` : '';
   const hist = rec && rec.i >= 0 ? markHistHtml(m, 'page', recKey(m, rec.got.v[rec.i], rec.i)) : '';
