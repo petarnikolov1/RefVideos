@@ -67,3 +67,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.auth_user_id_by_email(text) from public, anon, authenticated;
 grant execute on function public.auth_user_id_by_email(text) to service_role;
+
+-- Removed (migration eafl_signin_removed): eafl.bg blocks the site's server (Cloudflare: "Sorry, you have been blocked")
+-- and its robots.txt disallows AI agents, so signing in with eafl.bg is not offered.
+drop function if exists public.auth_user_id_by_email(text);

@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=77515383"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=4e1f51cd"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -6201,7 +6201,7 @@ function drawAccount(box){
     return;
   }
   const tab = ACC_TAB, blocked = tab === 'ebfu' && recentFails().length >= 2;
-  const tabs = `<div class="bar acctabs" role="tablist">${[['ebfu', 'Вход с ebfu.net'], ...(EAFL_ON ? [['eafl', 'Вход с eafl.bg']] : []), ['login', 'Вход с имейл'], ['register', 'Регистрация']]
+  const tabs = `<div class="bar acctabs" role="tablist">${[['ebfu', 'Вход с ebfu.net'], ['login', 'Вход с имейл'], ['register', 'Регистрация']]
     .map(([k, l]) => `<button class="${tab === k ? 'primary' : ''}" data-tab="${k}" role="tab" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
   const form = tab === 'ebfu' ? `<form class="form" id="ebfuLoginForm" autocomplete="off">
       <p>Влезте със същото потребителско име и парола като в ebfu.net. Не е нужно одобрение: профилът ви в сайта се създава при първия вход, а целият мач от видеоархива се отваря веднага.</p>
@@ -6210,13 +6210,6 @@ function drawAccount(box){
       <p class="muted">Паролата отива веднъж до ebfu.net за входа и не се пази никъде. ebfu.net заключва профил след 5 грешни пароли, затова сайтът спира за 30 минути след 2 неуспешни опита.</p>
       <div class="bar"><button class="primary" type="submit" ${blocked ? 'disabled' : ''}>Влез с ebfu.net</button></div>
       <div id="accMsg" class="msg${blocked ? ' err' : ''}">${blocked ? 'Два неуспешни опита за последните 30 минути. Проверете потребителското име и паролата в самия ebfu.net и опитайте по-късно.' : ''}</div>
-    </form>` : tab === 'eafl' && EAFL_ON ? `<form class="form" id="eaflLoginForm" autocomplete="off">
-      <p>За съдиите без профил в ebfu.net: влезте със същия имейл и парола като в Е-АФЛ (eafl.bg). Не е нужно одобрение: профилът ви в сайта се създава при първия вход.</p>
-      <label>Имейл в eafl.bg<input type="email" name="eafl_email" required maxlength="120" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-      <label>Парола за eafl.bg<input type="password" name="eafl_pass" required maxlength="200" autocomplete="current-password"></label>
-      <p class="muted">Паролата отива веднъж до eafl.bg за входа и не се пази никъде. След 2 неуспешни опита сайтът спира за 30 минути. Целият мач от видеоархива на ebfu.net иска профил в ebfu.net.</p>
-      <div class="bar"><button class="primary" type="submit" ${eaflBlocked() ? 'disabled' : ''}>Влез с eafl.bg</button></div>
-      <div id="accMsg" class="msg${eaflBlocked() ? ' err' : ''}">${eaflBlocked() ? 'Два неуспешни опита за последните 30 минути. Проверете имейла и паролата в самия eafl.bg и опитайте по-късно.' : ''}</div>
     </form>` : `<form class="form" id="${tab === 'login' ? 'loginForm' : 'regForm'}">
       ${tab === 'login' ? '' : '<label>Име, което се показва до клиповете ви<input type="text" name="name" required maxlength="60" autocomplete="nickname"></label>'}
       <label>Имейл<input type="email" name="email" required autocomplete="email"></label>
@@ -6388,34 +6381,6 @@ async function ebfuSignIn(form){
     if (error) throw error;
     if (EBFU_BACK) { const h = EBFU_BACK; EBFU_BACK = ''; location.hash = h; }
   } catch (e) { btn.disabled = false; btn.textContent = 'Влез с ebfu.net'; accSay(e.message || String(e), 'err'); }
-}
-// signing in with eafl.bg (Е-АФЛ), for referees with no ebfu.net account: the eafl-auth function asks the worker to log in
-// to eafl.bg and finds or makes the member; the browser turns its token into a session
-// (off: eafl.bg answers the site's server 403 — on again when eafl.bg lets it in)
-var EAFL_ON = false, EAFL_FAILS = 'bgRefWatch.eaflFails';
-function eaflBlocked(){ return (loadJSON('bgRefWatch.eaflFails') || []).filter(t => Date.now() - t < 30 * 60e3).length >= 2; }
-async function eaflSignIn(form){
-  if (eaflBlocked()) return renderAccount(true);
-  const f = new FormData(form), email = String(f.get('eafl_email') || '').trim(), password = String(f.get('eafl_pass') || '');
-  if (!email || !password) return;
-  const btn = form.querySelector('button[type=submit]');
-  btn.disabled = true; btn.textContent = 'Влизане…'; accSay('');
-  try {
-    let r;
-    try {
-      r = await fetch(SB_CONF.url + '/functions/v1/eafl-auth', { method: 'POST', body: JSON.stringify({ email, password }),
-        headers: { 'Content-Type': 'application/json', apikey: SB_CONF.key } });
-    } catch (e) { throw new Error('Няма връзка с услугата за вход. Опитайте пак.'); }
-    const j = await r.json().catch(() => ({ ok: false, error: 'Услугата за вход отговори ' + r.status + '.' }));
-    if (j.diag && j.diag.length) log('eafl.bg login: ' + j.diag.join(' → '));
-    if (!j.ok) {
-      if (j.refused) saveJSON(EAFL_FAILS, (loadJSON(EAFL_FAILS) || []).filter(t => Date.now() - t < 30 * 60e3).concat(Date.now()));
-      renderAccount(true); if (!eaflBlocked()) accSay(I18N.tr(String(j.error || 'Входът не успя.')).replace(/^eafl\.bg says: /, 'eafl.bg: '), 'err'); return;
-    }
-    saveJSON(EAFL_FAILS, []);
-    const { error } = await SB.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
-    if (error) throw error;
-  } catch (e) { btn.disabled = false; btn.textContent = 'Влез с eafl.bg'; accSay(e.message || String(e), 'err'); }
 }
 // ── the whole match, from ebfu.net's video archive. After a match the clubs upload their recording to ebfu.net (one or
 // both of them); the match page finds it with the member's own ebfu.net session and plays it here. A round's page in
@@ -7725,7 +7690,6 @@ const redirectTo = () => location.origin + location.pathname;
 async function onAccountSubmit(form){
   if (form.id === 'ebfuForm') return ebfuConnect(form);
   if (form.id === 'ebfuLoginForm') return ebfuSignIn(form);
-  if (form.id === 'eaflLoginForm') return eaflSignIn(form);
   const f = new FormData(form), btn = form.querySelector('button[type=submit]');
   btn.disabled = true;
   try {
