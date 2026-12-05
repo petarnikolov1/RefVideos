@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=c35a44f1"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=7c645992"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -4364,8 +4364,12 @@ function rlState(m){
 function rlBuild(){
   const by = new Map();
   for (const x of EVPOOL.list) { const id = String(x.m.id); if (!by.has(id)) by.set(id, { m: x.m, evs: [] }); by.get(id).evs.push(x); }
-  const items = [];
+  const items = [], unknown = [];
   for (const [id, g] of by) {
+    // only matches whose recording is in ebfu.net's archive (as this member's look found it); the others are looked
+    // for in the background and come in when found; the ones not uploaded stay out
+    const key = g.m.league + '|' + g.m.id;
+    if (!EBFU_V.m[key]) { if (!EBFU_V.x[key]) unknown.push(g.m); continue; }
     if (REELS.mode === 'halves' && rlState(g.m).done) continue;
     const playable = g.evs.filter(x => x.at);
     items.push({ type: 'match', id, m: g.m, n: g.evs.length, play: playable.length });
@@ -4375,8 +4379,22 @@ function rlBuild(){
     }
   }
   REELS.items = items;
+  REELS.unknown = unknown;
   REELS.i = Math.min(REELS.i, Math.max(0, items.length - 1));
+  rlLookAll();
 }
+// the rounds of the matches not known yet, looked at in the archive one after another (each at most once in 10 minutes)
+function rlLookAll(){
+  if (!momCan()) return;
+  const seen = new Set();
+  for (const m of REELS.unknown || []) {
+    const rk = m.league + '|' + m.round;
+    if (seen.has(rk)) continue;
+    seen.add(rk);
+    rlAsk(m);
+  }
+}
+const rlLooking = () => !!(EBFU_RUN || EBFU_Q.length) || (REELS.unknown || []).some(m => Date.now() - (REELS.asked.get(m.league + '|' + m.round) || 0) < 60e3 && !EBFU_ERR[m.league + '|' + m.round]);
 // the referee of each match, from its sheet (read once for the matches in the list); two names, not three
 async function rlSheets(){
   const ids = [...new Set(REELS.items.filter(x => x.type === 'match').map(x => x.id))].filter(id => !(id in REELS.sheets));
@@ -4396,7 +4414,10 @@ async function rlAsk(m){
   const rk = m.league + '|' + m.round;
   if (Date.now() - (REELS.asked.get(rk) || 0) < 10 * 60e3) return;
   REELS.asked.set(rk, Date.now());
-  if (!FB.data[m.league] || !FB.data[m.league].matches.some(y => String(y.id) === String(m.id))) await loadFootball(m.league, true);
+  if (!FB.data[m.league] || !FB.data[m.league].matches.some(y => String(y.id) === String(m.id))) {
+    const L = REELS.fbLoad = REELS.fbLoad || {};   // (one load of a league for all its matches)
+    await (L[m.league] = L[m.league] || loadFootball(m.league, true));
+  }
   if (FB.data[m.league]) ebfuLook(m.league, m.round);
 }
 const rlSrc = rec => { const r = momRecording({ ebfu_rec: rec }); return r ? r.url : ''; };
@@ -4444,8 +4465,13 @@ function rlPaint(){
   if (!REELS.open) { box.innerHTML = ''; return; }
   const scrollTop = (box.querySelector('.rlist') || {}).scrollTop;
   rlPark();   // (the recordings' players are kept, out of the slides rebuilt now)
+  const unk = (REELS.unknown || []).length;
   const empty = !EVPOOL.at ? LOADING('Зареждаме мачовете…', true)
-    : !REELS.items.length ? `<div class="rempty">${REELS.mode === 'halves' ? 'Всички мачове с отбелязани полувремена.' : 'Няма мачове със събития.'}</div>` : '';
+    : REELS.items.length ? ''
+    : unk && !momCan() ? `<div class="rempty"><p>Показват се само мачовете със запис във видеоархива на ebfu.net. Свържете ebfu.net, за да ги намерим.</p><button class="primary" data-rlpop>Свържи ebfu.net</button></div>`
+    : unk && rlLooking() ? LOADING('Търсим записите на мачовете в ebfu.net…', true)
+    : `<div class="rempty">${REELS.mode === 'halves' ? 'Всички мачове със запис са с отбелязани полувремена.' : 'Няма мачове със запис във видеоархива на ebfu.net.'}</div>`;
+  if (!REELS.items.length && unk && !momCan() && EVPOOL.at) rlNeedConnect({ league: '', id: '' });
   box.innerHTML = `<div class="rtop">
       <button class="rclose" data-rlclose aria-label="Затвори">✕</button>
       <div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${REELS.mode === 'all' ? 'on' : ''}" aria-selected="${REELS.mode === 'all'}" data-rlmode="all">Моменти</button><button role="tab" class="${REELS.mode === 'halves' ? 'on' : ''}" aria-selected="${REELS.mode === 'halves'}" data-rlmode="halves"><span class="rlg">Само </span>полувремената</button></div>
@@ -4456,7 +4482,8 @@ function rlPaint(){
     ${REELS.pop ? rlPopHtml() : ''}`;
   const list = box.querySelector('.rlist');
   if (list) {
-    if (scrollTop != null) list.scrollTop = scrollTop; else list.scrollTop = REELS.i * list.clientHeight;
+    if (scrollTop != null && !REELS.jump) list.scrollTop = scrollTop; else list.scrollTop = REELS.i * list.clientHeight;
+    REELS.jump = false;
     rlObserve(list);
   }
   rlStart();
@@ -4667,7 +4694,7 @@ async function rlPopSubmit(form){
     ebfuSession(j);
     if (j.approved) await reloadProfile();
     REELS.pop = false; REELS.asked.clear();
-    rlPaint();
+    rlBuild(); rlPaint();
     toast('ebfu.net е свързан. Търсим записите…');
   } catch (e) { REELS.popBusy = false; REELS.popMsg = { cls: 'err', text: e.message || String(e) }; rlPaint(); }
 }
@@ -4677,12 +4704,13 @@ function rlSetupOpen(id){
   if (!it) return;
   if (!canMark(it.m)) { toast('Полувремената се отбелязват от одобрени членове.'); return; }
   const st = rlState(it.m), recs = rlRecs(it.m);
-  REELS.setup = { id, m: it.m, rec: st.rec || (recs[0] && recs[0].rec) || '' };
+  // (the recording with marks, if this member's look found it; else the first one found)
+  REELS.setup = { id, m: it.m, rec: (st.rec && rlSrc(st.rec) ? st.rec : '') || (recs[0] && recs[0].rec) || st.rec || '' };
   rlAsk(it.m);
   rlPaint();
 }
 function rlSetupHtml(){
-  const s = REELS.setup, m = s.m, recs = rlRecs(m), rec = s.rec || (recs[0] && recs[0].rec) || '';
+  const s = REELS.setup, m = s.m, recs = rlRecs(m), rec = (s.rec && rlSrc(s.rec) ? s.rec : '') || (recs[0] && recs[0].rec) || s.rec || '';
   s.rec = rec;
   const mk = (rlMarks(String(m.id))[rec]) || {}, src = rec ? rlSrc(rec) : '';
   const done = RL_NEED.every(k => mk[k] != null);
@@ -4734,7 +4762,7 @@ async function rlMark(key){
 }
 function reelsOpen(mode){
   if (!approved()) { toast('Кадрите са за одобрените членове.'); return; }
-  REELS.open = true; REELS.mode = mode || REELS.mode; REELS.i = 0; REELS.setup = null; REELS.pop = false; REELS.popNo = false;
+  REELS.open = true; REELS.mode = mode || REELS.mode; REELS.i = 0; REELS.setup = null; REELS.pop = false; REELS.popNo = false; REELS.fbLoad = {};
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   rlBuild(); rlPaint();
@@ -4745,8 +4773,15 @@ function reelsClose(){ REELS.open = false; REELS.setup = null; REELS.pop = false
 // a recording found by the archive's look: the slides waiting for it play
 function reelsFound(){
   if (!REELS.open) return;
-  if (REELS.setup) { const v = $('#reels .rsetup .rvid'); if (!v) rlPaint(); }
-  else rlStart();
+  if (REELS.setup) { const v = $('#reels .rsetup .rvid'); if (!v) rlPaint(); return; }
+  const cur = REELS.items[REELS.i], sig = x => x ? x.type + ':' + x.id + ':' + (x.x ? x.x.ref : '') : '';
+  const before = REELS.items.map(sig).join('|');
+  rlBuild();
+  if (REELS.items.map(sig).join('|') === before) { rlStart(); if (!REELS.items.length) rlPaint(); return; }
+  const j = cur ? REELS.items.findIndex(x => sig(x) === sig(cur)) : -1;
+  REELS.i = j >= 0 ? j : Math.min(REELS.i, Math.max(0, REELS.items.length - 1));
+  REELS.jump = true;
+  rlPaint();
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
