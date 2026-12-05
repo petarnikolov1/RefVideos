@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=ef0f9030"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=77515383"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1254,8 +1254,11 @@
   }
 
   /* Кадри: full-screen match moments, one after another */
-  .reelsbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
-  .reelsbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--accent);color:var(--accent-ink);font:700 15px/1 var(--f-body);cursor:pointer}
+  .reelsbar{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0 4px}
+  @media (min-width:640px){.reelsbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .reelsbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:6px 18px;border-radius:24px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:700 15px/1.2 var(--f-body);text-align:center;cursor:pointer}
+  .reelsbtn.alt{background:transparent;color:var(--accent)}
+  .reelsbtn:hover{filter:brightness(1.08)} .reelsbtn.alt:hover{background:color-mix(in srgb,var(--accent) 10%,transparent);filter:none}
   html.reels-on, html.reels-on body{overflow:hidden}
   #reels{position:fixed;inset:0;z-index:1200;background:#06140e;color:#eef3ec;font-family:var(--f-body)}
   #reels .rtop{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#06140ee6,#06140e00)}
@@ -1293,6 +1296,10 @@
   #reels .revtop{order:-1;padding:6px 14px;font-size:16px;line-height:1.3}
   #reels .revtop b{font:800 24px/1 var(--f-num);margin-right:6px}
   #reels .revbot{padding:8px 14px 4px;font-size:15px;font-weight:700}
+  #reels.away{display:none}
+  #reels .revbot{display:flex;align-items:center;gap:10px}
+  #reels .revtx{flex:1;min-width:0}
+  #reels .rtrim{flex:0 0 auto;height:44px;padding:0 14px;border-radius:22px;border:2px solid #fff;background:none;color:#fff;font:700 15px var(--f-body);cursor:pointer}
   #reels .revbot .muted{color:#cfe3d6;font-weight:500;font-size:13px}
   #reels .rseek{flex:1;min-width:80px;accent-color:#3ddc84}
   #reels select{height:44px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;padding:0 8px;font:600 14px var(--f-body)}
@@ -3667,7 +3674,7 @@ function renderVideoFilters(){
     <div class="seg vsrc" role="tablist" aria-label="Какви клипове">${Object.entries(VSRC).map(([k, l]) =>
       `<button class="${VSEL.src === k ? 'on' : ''}" data-vsrc="${k}" role="tab" aria-selected="${VSEL.src === k}">${esc(l)}${n(inR.filter(v => k === 'mom' ? isMoment(v) : k === 'up' ? !isMoment(v) : true).length)}</button>`).join('')}${
       approved() ? `<button class="${VSEL.src === 'ev' ? 'on' : ''}" data-vsrc="ev" role="tab" aria-selected="${VSEL.src === 'ev'}">➕ Събития от мачовете</button>` : ''}</div>
-    ${approved() ? `<div class="reelsbar"><button class="reelsbtn" data-reels="all"><span aria-hidden="true">▶</span> Кадри: моментите един след друг</button><button class="small" data-reels="halves">Отбележи полувремената мач след мач</button></div>` : ''}
+    ${approved() ? `<div class="reelsbar"><button class="reelsbtn" data-reels="all"><span aria-hidden="true">▶</span> Кадри: моментите един след друг</button><button class="reelsbtn alt" data-reels="halves">Отбележи полувремената мач след мач</button></div>` : ''}
     <div class="seg" role="tablist" aria-label="Български или световни"${VSEL.src === 'ev' ? ' hidden' : ''}>${Object.entries(VREGION).map(([k, l]) =>
       `<button class="${VSEL.region === k ? 'on' : ''}" data-vreg="${k}" role="tab" aria-selected="${VSEL.region === k}">${esc(l)}${n(VIDEOS.filter(v => vRegion(v) === k).length)}</button>`).join('')}</div>
     <div class="chips" aria-label="Правила на играта"${VSEL.src === 'ev' ? ' hidden' : ''}>
@@ -3953,12 +3960,13 @@ function momFormHtml(f){
   const t = (n, k) => `<label>${n}<span class="cutf"><input name="cut_${k}" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0:00.0" value="${esc(fmtT(f[k]))}"><button type="button" class="small" data-momnow="${k}" title="Моментът, в който е записът сега">⌖ Сега</button>`
     + `<button type="button" class="small" data-momstep="${k}:-5" title="5 секунди по-рано">−5 с</button><button type="button" class="small" data-momstep="${k}:5" title="5 секунди по-късно">+5 с</button></span></label>`;
   return `<form class="cutform momform" id="momf-${esc(f.vid || 'new')}" novalidate>
-    <div class="cuthd"><b>${f.vid ? 'Начало и край на момента' : f.review ? 'Преглед на момента' : 'Нов момент във Видео'}</b></div>
-    ${f.review ? '<p class="vhint">Моментът още не е във Видео. Изгледайте го, преместете началото и края, ако трябва, сменете името — и го добавете.</p>' : ''}
+    <div class="cuthd"><b>${f.trim ? 'Скъсете момента' : f.vid ? 'Начало и край на момента' : f.review ? 'Преглед на момента' : 'Нов момент във Видео'}</b></div>
+    ${f.trim ? '<p class="vhint">Преместете началото и края, така че да се вижда точно събитието. „⇔ По-широко“ и „▶ Целият мач“ показват повече. След „Запази“ събитието води тук и в целия мач.</p>'
+      : f.review ? '<p class="vhint">Моментът още не е във Видео. Изгледайте го, преместете началото и края, ако трябва, сменете името — и го добавете.</p>' : ''}
     <div class="cutt">${t('Начало', 'a')}${t('Край', 'b')}<span class="cutlen" aria-live="polite">${ok ? esc(fmtLen(f.b - f.a)) : ''}</span></div>
-    ${f.vid ? '' : `<label>Име<input name="cut_title" maxlength="200" autocomplete="off" value="${esc(f.title)}" placeholder="Напр. Дузпа 67′ — контакт в наказателното поле"></label>
+    ${f.vid || f.trim ? '' : `<label>Име<input name="cut_title" maxlength="200" autocomplete="off" value="${esc(f.title)}" placeholder="Напр. Дузпа 67′ — контакт в наказателното поле"></label>
     <label>Описание (по желание)<textarea name="cut_note" maxlength="4000" rows="2" placeholder="Решението, правилото, какво да се гледа">${esc(f.note)}</textarea></label>`}
-    <div class="bar"><button class="small primary" type="submit">${f.vid ? 'Запази' : 'Добави във Видео'}</button><button class="small" type="button" data-momtry>▶ Пробвай</button><button class="small" type="button" data-momcancel>Отказ</button></div>
+    <div class="bar"><button class="small primary" type="submit">${f.vid || f.trim ? 'Запази' : 'Добави във Видео'}</button><button class="small" type="button" data-momtry>▶ Пробвай</button><button class="small" type="button" data-momcancel>Отказ</button></div>
     <div class="bar momsee"><button class="small" type="button" data-momwide title="30 секунди преди началото и след края">⇔ По-широко</button><button class="small" type="button" data-momfull title="Целият запис на мача, отбелязаният откъс на лентата">▶ Целият мач</button></div>
     <div class="msg" role="status">${esc(f.msg || '')}</div>
     <p class="vhint">Пуснете записа до мястото и натиснете „⌖ Сега“; времето може и да се напише (78:20). Не се качва нищо: моментът се пуска от записа в ebfu.net, от началото до края.</p>
@@ -3985,7 +3993,7 @@ function momInput(form){
   const f = MOM_FORM; if (!f) return;
   const val = n => (form.querySelector(`[name="${n}"]`) || {}).value || '';
   f.a = parseT(val('cut_a')); f.b = parseT(val('cut_b'));
-  if (!f.vid) { f.title = val('cut_title'); f.note = val('cut_note'); }
+  if (!f.vid && !f.trim) { f.title = val('cut_title'); f.note = val('cut_note'); }
   const len = form.querySelector('.cutlen');
   if (len) len.textContent = isFinite(f.a) && isFinite(f.b) && f.b > f.a ? fmtLen(f.b - f.a) : '';
   momMarks();
@@ -4001,13 +4009,14 @@ function momTry(form){
   if (f && isFinite(f.a) && isFinite(f.b) && f.b > f.a) VPlayer.range({ start: f.a, end: f.b, label: 'Пробва се' });
 }
 const momProblem = f => !isFinite(f.a) ? 'Изберете начало.' : !isFinite(f.b) ? 'Изберете край.' : f.b - f.a < 2 ? 'Моментът трябва да е поне 2 секунди.'
-  : f.b - f.a > 1800 ? 'Моментът може да е най-много 30 минути.' : !f.vid && f.title.trim().length < 3 ? 'Дайте име на момента (поне 3 знака).' : '';
+  : f.b - f.a > 1800 ? 'Моментът може да е най-много 30 минути.' : !f.vid && !f.trim && f.title.trim().length < 3 ? 'Дайте име на момента (поне 3 знака).' : '';
 async function momSave(form){
   const f = MOM_FORM; if (!f || !SB) return;
   momInput(form);
   const msg = form.querySelector('.msg'), btn = form.querySelector('button[type=submit]'), bad = momProblem(f);
   const say = (t, cls) => { msg.textContent = I18N.tr(t); msg.className = 'msg ' + (cls || ''); };
   if (bad) { say(bad, 'err'); return; }
+  if (f.trim) return momTrimSave(f, say, btn);
   const r1 = x => Math.round(x * 10) / 10, dup = momDup(f.rec, r1(f.a), r1(f.b), f.vid || undefined);
   if (dup) { say(`Този момент вече е във Видео: „${dup.title}“`, 'err'); return; }   // (one situation once; the database refuses it too)
   btn.disabled = true; say('Записване…');
@@ -4034,6 +4043,21 @@ async function momSave(form){
   MOM_FORM = null; momMarks(); VPlayer.range(null);
   if (reviewed && !f.inMatch) { VPlayer.close(); renderVideos(); } else { VPlayer.refreshDetails(); if (f.inMatch) eventsPaint(); }
   toast('Добавено във Видео.');
+}
+// a moment shortened from Кадри: the event's own stretch (event_moments), for everyone — Кадри, the whole match's events
+// (it leads to its start) and „➕ Момент във Видео“
+async function momTrimSave(f, say, btn){
+  const r1 = x => Math.round(x * 10) / 10, row = { event_ref: f.ref, match_id: String(f.m.id), rec: f.rec, a: r1(f.a), b: r1(f.b), set_by: USER.id, updated_at: new Date().toISOString() };
+  btn.disabled = true; say('Записване…');
+  const { error } = await SB.from('event_moments').upsert(row, { onConflict: 'event_ref' });
+  if (error) { btn.disabled = false; say('Не се запази: ' + error.message, 'err'); return; }
+  EVMOM[f.ref] = row;
+  const x = EVPOOL.list.find(y => y.ref === f.ref);
+  if (x) { x.at = { rec: row.rec, t: row.a + 5, exact: true, a: row.a, b: row.b }; Object.assign(x.e, { rec: row.rec, t: row.a + 5, mom: { a: row.a, b: row.b } }); }
+  const inMatch = f.inMatch;
+  MOM_FORM = null; momMarks();
+  toast('Моментът е скъсен. Събитието води тук и в целия мач.');
+  if (inMatch) { VPlayer.range(null); VPlayer.refreshDetails(); eventsPaint(); } else VPlayer.close();
 }
 // ▶ Целият мач: the match's own player — its events, its half marks, its side menu — at the moment (not the moment's
 // player with the whole recording in it); a moment being reviewed comes along, its form on top of the match's events.
@@ -4087,7 +4111,7 @@ function momClick(e){
 // theirs), the newest match first, each with its moment in the recording — the moment it was marked at, or its minute
 // through the recording's half marks — and ➕ to make it a moment of Videos (20 seconds before a marked moment to 40 after
 // it; a minute's: 15 seconds before it starts to 75 after)
-let EVPOOL = { at: 0, busy: false, list: [], err: '' }, EVP_HIDE = new Set();   // EVP_HIDE: the events this member dismissed
+let EVPOOL = { at: 0, busy: false, list: [], err: '' }, EVP_HIDE = new Set(), EVMOM = {};   // EVMOM: the events' shortened moments (event_moments), by event   // EVP_HIDE: the events this member dismissed
 const EVP = { kind: '', all: false, rec: false, hidden: false, n: 40 };
 const EVP_KINDS = [['', 'Всички'], ['card', 'Картони'], ['off', 'Засади'], ['pen', 'Дузпи'], ['goal', 'Голове'], ['var', 'ВАР'], ['note', 'Бележки и моменти']];
 const evpKind = e => ['y', 'yr', 'r'].includes(e.k) ? 'card' : /засад|офсайд|offside/i.test([e.why, e.what, e.txt].join(' ')) ? 'off'
@@ -4097,15 +4121,17 @@ async function loadEventPool(force){
   EVPOOL.busy = true;
   if (VIEW === 'videos') { LIST_KEY = ''; renderVideos(); }
   try {
-    const [ue, se, mk, dm] = await Promise.all([
+    const [ue, se, mk, dm, em] = await Promise.all([
       SB.from('match_user_events').select('*').order('id').limit(20000),
       SB.from('match_events').select('match_id,league,events,stop').limit(3000),
       SB.from('recording_marks').select('rec,match_id,k1,k2,e1,e2').limit(20000),
-      SB.from('moment_dismissals').select('event_ref').limit(20000)]);
+      SB.from('moment_dismissals').select('event_ref').limit(20000),
+      SB.from('event_moments').select('event_ref,rec,a,b').limit(20000)]);
     for (const r of [ue, se, mk]) if (r.error) throw r.error;
+    if (!em.error) for (const x of em.data || []) EVMOM[x.event_ref] = x;
     EVP_HIDE = new Set(dm.error ? [] : (dm.data || []).map(r => r.event_ref));
     if (!REASONS) { const r = await SB.from('event_reason_names').select('src,dst'); if (!r.error) REASONS = Object.fromEntries((r.data || []).map(x => [x.src, x.dst])); }
-    const by = new Map(), get = id => { if (!by.has(id)) by.set(id, { row: null, user: [], mk: {} }); return by.get(id); };
+    const by = new Map(), get = id => { if (!by.has(id)) by.set(id, { id, row: null, user: [], mk: {} }); return by.get(id); };
     for (const r of se.data || []) get(r.match_id).row = r;
     for (const u of ue.data || []) get(u.match_id).user.push(u);
     for (const r of mk.data || []) get(r.match_id).mk[r.rec] = r;
@@ -4125,7 +4151,7 @@ async function loadEventPool(force){
       for (const e of evMerge(st, st.mk)) {
         if (e.gone || (e.priv && !e.own) || e.k === 'sub' || e.k === 'left') continue;   // (one's own private note: theirs to make a moment of)
         let at = null;
-        if (e.rec && e.t != null) at = { rec: e.rec, t: e.t, exact: true };
+        if (e.rec && e.t != null) at = { rec: e.rec, t: e.t, exact: true, ...(e.mom || {}) };
         else if (recs.length) { const r = recTime(e, st.mk[recs[0]], stop); if (r) at = { rec: recs[0], t: r.t + 5, exact: false }; }
         list.push({ ref: e.uid ? 'u:' + e.uid : 's:' + id + ':' + e.sig, m, e, at });
       }
@@ -4265,8 +4291,9 @@ function rlEv(it, idx){
   return `<div class="rev" data-rli="${idx}">
     <div class="revtop"><b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
     <div class="rvwrap"><video class="rvid" playsinline muted preload="none"></video>${rlOver(false)}<div class="rwait" hidden></div></div>
-    <div class="revbot"><div data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</div>
-      <div class="muted">${it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div></div>`;
+    <div class="revbot"><div class="revtx"><div data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</div>
+      <div class="muted">${it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
+      <button class="rtrim" data-rltrim="${idx}" title="Скъсете момента или вижте по-широко и целия мач">✎ Редактирай</button></div></div>`;
 }
 function rlPaint(){
   const box = $('#reels');
@@ -4371,14 +4398,53 @@ function rlGo(d){
   const i = Math.max(0, Math.min(REELS.items.length - 1, REELS.i + d));
   list.children[i] && list.children[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+// ✂ Скъси: the event's moment in the player used for events (start and end to move, „⇔ По-широко“, „▶ Целият мач“);
+// Кадри step aside while it is open and come back, at the same event, when it closes
+let RL_AWAY = 0;
+function rlTrim(idx){
+  const it = REELS.items[idx];
+  if (!it || it.type !== 'ev') return;
+  const rec = momRecording({ ebfu_rec: it.x.at.rec });
+  if (!rec) { if (!momCan()) { REELS.pop = true; rlPaint(); } else toast('Търсим записа на мача в ebfu.net…'); return; }
+  const m = it.m, e = it.x.e, ref = it.x.ref, sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–';
+  document.querySelectorAll('#reels video').forEach(v => v.pause());
+  $('#reels').classList.add('away');
+  CLIP_M[m.id] = m;
+  MOM_FORM = { vid: 0, review: true, trim: true, rec: it.x.at.rec, m, ref, msg: '', a: it.a, b: it.b, title: it.title, note: '' };
+  VPlayer.open({ items: [{ id: 'trim:' + ref, title: it.title, kind: 'file', src: rec.url, alt: '/ebfu/file?u=' + encodeURIComponent(rec.url), cors: false, heavy: true, retry: true, host: 'ebfu.net' }],
+    index: 0, at: it.a, tab: 'info',
+    details: (x, box) => {
+      box.innerHTML = `<div class="vinfo"><div class="vmeta"><span>${esc(LEAGUES[m.league] || '')}</span><span>·</span><span>${esc(m.kickoff ? bgDay(Date.parse(m.kickoff)) : '')}</span></div>
+        <h3 class="finfo-t" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</h3>
+        <div class="evpe vrev">${e.min ? `<b>${esc(e.min)}'</b>` : ''}${evText(e)}</div>
+        ${MOM_FORM && MOM_FORM.trim ? momFormHtml(MOM_FORM) : ''}</div>`;
+    },
+    onClose: () => { if (MOM_FORM && MOM_FORM.trim && !MOM_FORM.inMatch) MOM_FORM = null; } });
+  VPlayer.range({ start: MOM_FORM.a, end: MOM_FORM.b, label: 'Пробва се' });
+  momMarks();
+  // (▶ Целият мач closes this player and opens the match's: Кадри wait until no player is open)
+  clearInterval(RL_AWAY);
+  RL_AWAY = setInterval(() => {
+    if (VPlayer.isOpen()) return;
+    clearInterval(RL_AWAY); RL_AWAY = 0;
+    if (MOM_FORM && MOM_FORM.trim) MOM_FORM = null;
+    const box = $('#reels'); if (box) box.classList.remove('away');
+    if (!REELS.open) return;
+    rlBuild();
+    const j = REELS.items.findIndex(y => y.type === 'ev' && y.x.ref === ref);
+    if (j >= 0) REELS.i = j;
+    const list = $('#reels .rlist'); if (list) list.scrollTop = REELS.i * list.clientHeight;
+    rlPaint();
+  }, 400);
+}
 // ── connecting ebfu.net from here: a small form over the slides ──
 function rlPopHtml(){
   const blocked = recentFails().length >= 2, msg = REELS.popMsg;
-  return `<div class="rpop" role="dialog" aria-label="Свързване с ebfu.net"><form class="rpopbox" id="rlEbfuForm" autocomplete="off">
+  return `<div class="rpop" role="dialog" aria-label="Свързване с ebfu.net"><form class="rpopbox" id="rlEbfuForm">
     <h2>Свържете ebfu.net</h2>
-    <p class="muted">Моментите се пускат от видеоархива на ebfu.net с вашия профил там. Паролата отива веднъж до ebfu.net и не се пази.</p>
-    <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-    <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="off"></label>
+    <p class="muted">Моментите се пускат от видеоархива на ebfu.net с вашия профил там. Сайтът не пази паролата. Браузърът ви може да я запази: тогава сайтът се свързва отново сам.</p>
+    <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="current-password"></label>
     <div class="bar"><button type="button" data-rlpopclose>Отказ</button><button class="primary" type="submit" ${blocked || REELS.popBusy ? 'disabled' : ''}>${REELS.popBusy ? 'Свързване…' : 'Свържи'}</button></div>
     <div class="msg ${blocked ? 'err' : msg ? msg.cls : ''}">${blocked ? 'Два неуспешни опита за последните 30 минути. Опитайте по-късно.' : msg ? esc(msg.text) : ''}</div></form></div>`;
 }
@@ -4390,7 +4456,7 @@ async function rlPopSubmit(form){
     const j = await ebfuAuth(username, password, true);
     REELS.popBusy = false;
     if (!j.ok) { REELS.popMsg = { cls: 'err', text: await ebfuFailed(j) }; rlPaint(); return; }
-    ebfuSession(j);
+    ebfuSession(j); ebfuRemember(username, password);
     if (j.approved) await reloadProfile();
     REELS.pop = false; REELS.asked.clear();
     rlPaint();
@@ -4452,6 +4518,7 @@ function reelsOpen(mode){
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   rlBuild(); rlPaint();
+  if (!momCan() && EBFU_EXPIRED) ebfuRenew().then(ok => { if (!REELS.open) return; if (!ok) REELS.pop = true; rlPaint(); });
   loadEventPool().then(() => { if (REELS.open) { rlBuild(); if (!REELS.setup) rlPaint(); rlSheets(); } });
   rlSheets();
 }
@@ -4466,7 +4533,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose]');
+  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -4478,6 +4545,7 @@ document.addEventListener('click', e => {
   else if (d.rlmark) rlMark(d.rlmark);
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
   else if ('rlpopclose' in d) { REELS.pop = false; rlPaint(); }
+  else if (d.rltrim) rlTrim(Number(d.rltrim));
   else if ('rlnext' in d) { const cur = REELS.setup.id; REELS.setup = null; rlBuild(); const nx = REELS.items.find(x => x.type === 'match' && x.id !== cur && !rlState(x.m).done); if (nx) rlSetupOpen(nx.id); else rlPaint(); }
 }, true);
 document.addEventListener('submit', e => {
@@ -4490,7 +4558,7 @@ document.addEventListener('change', e => {
   if (sel && REELS.setup) { REELS.setup.rec = sel.value; REELS.setup.keep = null; rlPaint(); }
 }, true);
 document.addEventListener('keydown', e => {
-  if (!REELS.open || REELS.pop || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
+  if (!REELS.open || REELS.pop || RL_AWAY || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
   const k = e.key;
   if (k === 'Escape') { REELS.setup ? (REELS.setup = null, rlBuild(), rlPaint()) : reelsClose(); }
   else if (REELS.setup) { if (k === ' ') rlKey('play'); else if (k === 'ArrowLeft') rlKey('back'); else if (k === 'ArrowRight') rlKey('fwd'); else return; }
@@ -4506,7 +4574,7 @@ document.addEventListener('keydown', e => {
 // to 75 after; its name (kind, player, match, minute) and description (its reason)
 function momProposal(m, e, at){
   const r1 = t => Math.round(t * 10) / 10, kind = EV_TITLE[e.k] || (EV_KIND.find(k => k[0] === e.k) || [0, 'Момент'])[1];
-  return { a: r1(Math.max(0, at.t - (at.exact ? 20 : 15))), b: r1(at.t + (at.exact ? 40 : 75)), minutes: e.min || null, note: (e.why ? reason(e.why) : '') || '',
+  return { a: at.a != null ? at.a : r1(Math.max(0, at.t - (at.exact ? 20 : 15))), b: at.b != null ? at.b : r1(at.t + (at.exact ? 40 : 75)), minutes: e.min || null, note: (e.why ? reason(e.why) : '') || '',
     title: [kind, e.p, `${teamName(m.home_name)} – ${teamName(m.away_name)}${e.min ? ' ' + e.min + "'" : ''}`].filter(Boolean).join(' · ').slice(0, 200) };
 }
 // one situation once: a moment of the same recording that is mostly (60% of the shorter) the same stretch is the same one
@@ -4515,7 +4583,7 @@ const momDup = (rec, a, b, except) => VIDEOS.find(v => v.ebfu_rec === rec && v.i
   && Math.min(v.clip_end, b) - Math.max(v.clip_start, a) >= 0.6 * Math.min(v.clip_end - v.clip_start, b - a)) || null;
 // an event's moment in this recording: the moment it was marked at, or its minute through the half marks (≈)
 function evMoment(e, rec, mk, stop){
-  if (e.rec === rec && e.t != null) return { rec, t: e.t, exact: true };
+  if (e.rec === rec && e.t != null) return { rec, t: e.t, exact: true, ...(e.mom || {}) };
   const r = mk && recTime(e, mk, stop);
   return r ? { rec, t: r.t + 5, exact: false } : null;
 }
@@ -6199,10 +6267,10 @@ function ebfuCard(){
     const blocked = recentFails().length >= 2;
     return `<div class="card" id="ebfuCard"><h2>ebfu.net</h2>
       ${approved() ? '' : '<p><b>Свържете профила си в ebfu.net и ще бъдете одобрени веднага, без да чакате администратор.</b></p>'}
-      <p class="muted">Свържете своя профил в ebfu.net, за да може сайтът да отваря видео от мачовете в архива на БФС вместо вас. Паролата се използва веднъж за вход и не се пази никъде. Пази се само сесията на ebfu.net, на това устройство.</p>
-      <form class="form" id="ebfuForm" autocomplete="off">
-        <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-        <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="off"></label>
+      <p class="muted">Свържете своя профил в ebfu.net, за да може сайтът да отваря видео от мачовете в архива на БФС вместо вас. Сайтът не пази паролата. Браузърът ви може да я запази (въпросът „Запазване на паролата?“): тогава, когато връзката изтече, сайтът се свързва отново сам.</p>
+      <form class="form" id="ebfuForm">
+        <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="current-password"></label>
         <p class="muted">ebfu.net заключва профил след 5 грешни пароли, затова сайтът спира за 30 минути след 2 неуспешни опита.</p>
         <div class="bar"><button class="primary" type="submit" ${blocked || EBFU_BUSY ? 'disabled' : ''}>${EBFU_BUSY ? 'Свързване…' : 'Свържи ebfu.net'}</button></div>
         ${blocked ? '<div class="msg err">Два неуспешни опита за последните 30 минути. Проверете потребителското име и паролата в самия ebfu.net и опитайте по-късно.</div>' : msg}
@@ -6254,6 +6322,34 @@ function ebfuSession(j){
   EBFU_EXPIRED = false;
   saveJSON(EBFU_KEY, EBFU); saveJSON(EBFU_FAILS, []);
 }
+// reconnecting by itself: the site keeps no password. After a connect the browser is asked to keep it in its own password
+// manager (Chrome, Edge, Android: the Credential Management API; Safari and iPhone fill the form instead). When ebfu.net
+// says the session has expired and the site needs the archive, the browser gives the saved password back without a
+// question (only one saved for this site, for the same username the member connected with) and the site connects again.
+// A failed try stops it until the member connects by hand: ebfu.net locks an account after 5 wrong passwords.
+const EBFU_USER = 'bgRefWatch.ebfuUser';
+let EBFU_RENEW = null, EBFU_AUTO_OFF = false;
+function ebfuRemember(username, password){
+  EBFU_AUTO_OFF = false;
+  saveJSON(EBFU_USER, username);
+  try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({ id: username, password, name: 'ebfu.net' })).catch(() => {}); } catch (e) { /* not offered */ }
+}
+function ebfuRenew(){
+  if (EBFU_RENEW) return EBFU_RENEW;
+  const user = loadJSON(EBFU_USER);
+  if (EBFU_AUTO_OFF || !USER || !approved() || !user || !window.PasswordCredential || !navigator.credentials || recentFails().length) return Promise.resolve(false);
+  return EBFU_RENEW = (async () => {
+    try {
+      const c = await navigator.credentials.get({ password: true, mediation: 'silent' });
+      if (!c || c.type !== 'password' || !c.password || c.id !== user) { EBFU_AUTO_OFF = true; return false; }   // (none saved, or not the ebfu.net login: never sent there)
+      const j = await ebfuAuth(c.id, c.password, true);
+      if (!j.ok) { EBFU_AUTO_OFF = true; await ebfuFailed(j); return false; }
+      ebfuSession(j);
+      return true;
+    } catch (e) { return false; }
+    finally { EBFU_RENEW = null; }
+  })();
+}
 async function reloadProfile(){
   if (!USER) return;
   const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').eq('id', USER.id).maybeSingle();
@@ -6269,7 +6365,7 @@ async function ebfuConnect(form){
     const j = await ebfuAuth(username, password, true);
     EBFU_BUSY = false;
     if (!j.ok) return ebfuSay(await ebfuFailed(j), 'err');
-    ebfuSession(j);
+    ebfuSession(j); ebfuRemember(username, password);
     if (j.approved) await reloadProfile();
     ebfuSay(j.approved ? 'Свързано и одобрено: вече можете да гледате, качвате и коментирате клипове, а целият мач се отваря на страницата на всеки български мач.'
       : j.other ? 'Свързано за видеоархива. Този профил в ebfu.net вече е свързан с друг профил в сайта, затова входът с ebfu.net води там.'
@@ -6287,7 +6383,7 @@ async function ebfuSignIn(form){
   try {
     const j = await ebfuAuth(username, password, false);
     if (!j.ok) { const t = await ebfuFailed(j); renderAccount(true); if (recentFails().length < 2) accSay(t, 'err'); return; }   // (two refused: the form says it stops)
-    ebfuSession(j);
+    ebfuSession(j); ebfuRemember(username, password);
     const { error } = await SB.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
     if (error) throw error;
     if (EBFU_BACK) { const h = EBFU_BACK; EBFU_BACK = ''; location.hash = h; }
@@ -6344,6 +6440,7 @@ function ebfuWants(m){
 }
 function ebfuLook(lg, round){
   const k = lg + '|' + round;
+  if (!EBFU && EBFU_EXPIRED) { ebfuRenew().then(ok => { if (ok) { renderAll(); ebfuLook(lg, round); } }); return; }
   if (!EBFU || EBFU_RUN === k || EBFU_Q.includes(k)) return;
   EBFU_Q.push(k);
   ebfuNext();
@@ -6363,7 +6460,11 @@ async function ebfuNext(){
     const j = await ebfuCall('week', { session: EBFU.session, league: lg, round, season: fresh ? EBFU.season : undefined, comp: fresh ? (EBFU.comp || {})[lg] : undefined });
     if (!EBFU) { /* disconnected meanwhile */ }
     else if (!j.ok) {
-      if (j.expired || j.relogin) { EBFU_EXPIRED = j.relogin ? 'relogin' : true; EBFU = null; saveJSON(EBFU_KEY, null); EBFU_Q = []; }
+      if (j.expired || j.relogin) {
+        const q = EBFU_Q;
+        EBFU_EXPIRED = j.relogin ? 'relogin' : true; EBFU = null; saveJSON(EBFU_KEY, null); EBFU_Q = [];
+        if (await ebfuRenew()) { EBFU_Q = [k, ...q.filter(x => x !== k)]; renderAll(); }   // (connected again by itself: the same look again)
+      }
       else EBFU_ERR[k] = ebfuErr(j.error);
     } else {
       if (j.session) EBFU.session = j.session;
@@ -6704,10 +6805,11 @@ async function loadEvents(m, again){
       STATS_LG.has(m.league) ? SB.from('match_events').select('events,stop,codes,source,updated_at').eq('match_id', id).maybeSingle() : { data: null },
       SB.from('match_user_events').select('*').eq('match_id', id).order('id'),
       who && approved() ? SB.from('match_note_shares').select('owner,to_user,created_at').eq('match_id', id) : { data: [] },
-      REASONS ? null : SB.from('event_reason_names').select('src,dst').then(r => { if (!r.error) REASONS = Object.fromEntries((r.data || []).map(x => [x.src, x.dst])); })]);
+      REASONS ? null : SB.from('event_reason_names').select('src,dst').then(r => { if (!r.error) REASONS = Object.fromEntries((r.data || []).map(x => [x.src, x.dst])); }),
+      approved() ? SB.from('event_moments').select('event_ref,rec,a,b').eq('match_id', id).then(r => { if (!r.error) for (const x of r.data || []) EVMOM[x.event_ref] = x; }) : null]);
     if (st.error) throw st.error;
     const user = us && !us.error ? us.data || [] : [], shares = sh && !sh.error ? sh.data || [] : [];
-    EVENTS[id] = { row: st.data || null, user, shares, at: Date.now(), who };
+    EVENTS[id] = { id, row: st.data || null, user, shares, at: Date.now(), who };
     await memberNames([...user.filter(u => u.private && u.created_by !== who).map(u => u.created_by), ...shares.map(x => x.owner === who ? x.to_user : x.owner)]);
   } catch (e) { EVENTS[id] = had && had.at ? had : { err: e.message, at: Date.now() }; }
   if (approved()) await loadMarks(id);
@@ -6797,6 +6899,9 @@ function evMerge(st, mk){
     if (at) { const k = halves(mk[u.rec], stop); Object.assign(e, parseMin(at), { guess: e.m == null || !!(k && (u.t >= k.k2 ? k.est.k2 : k.est.k1)) }); }
     out.push(e);
   }
+  // an event's moment shortened by a member (Кадри): its stretch; the event leads to its start (t - 5 = a)
+  const mid = st && (st.id || (user[0] && user[0].match_id));
+  if (mid) for (const e of out) { const o = EVMOM[e.uid ? 'u:' + e.uid : 's:' + mid + ':' + e.sig]; if (o) Object.assign(e, { rec: o.rec, t: o.a + 5, mom: { a: o.a, b: o.b } }); }
   const key = e => [H_ORDER[e.h] ?? 5, e.m ?? 999, e.x || 0, e.t ?? 0];
   return out.map((e, i) => [key(e), i, e]).sort((a, b) => { for (let j = 0; j < 4; j++) if (a[0][j] !== b[0][j]) return a[0][j] - b[0][j]; return a[1] - b[1]; }).map(x => x[2]);
 }
