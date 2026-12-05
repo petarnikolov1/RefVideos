@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=ee6ec461"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=17968f0d"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1349,6 +1349,11 @@
   /* the controls on the picture */
   #reels .rvwrap{position:relative;flex:1;min-height:0;background:#000}
   #reels .rvwrap .rvid{position:absolute;inset:0}
+  #reels .rvslot{position:absolute;inset:0}
+  @media (max-width:480px){ #reels .rlg{display:none} #reels .rconn ~ .rpos{display:none} }
+  #rlpool{position:fixed;left:-4px;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
+  #rlpool video{width:2px;height:2px}
+  #reels .rconn{flex:0 0 auto;height:36px;padding:0 12px;border-radius:18px;border:2px solid #fff;background:#fff;color:#0b2a1e;font:700 13px var(--f-body);cursor:pointer}
   #reels .rov{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:14px;opacity:0;transition:opacity .2s;pointer-events:none}
   #reels .paused .rov,#reels .rvwrap:hover .rov,#reels .rsvid:hover .rov,#reels .rov:focus-within{opacity:1;pointer-events:auto}
   #reels .rov button,#reels .rbar button{display:grid;place-items:center;min-width:48px;height:48px;padding:0 8px;border-radius:24px;border:0;background:#000a;color:#fff;font:700 15px var(--f-body);cursor:pointer}
@@ -4426,7 +4431,7 @@ function rlEv(it, idx){
   const st = rlState(it.m);
   return `<div class="rev" data-rli="${idx}">
     <div class="revtop"><b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
-    <div class="rvwrap"><video class="rvid" playsinline muted preload="none"></video>${rlOver(false)}<div class="rwait" hidden></div></div>
+    <div class="rvwrap"><div class="rvslot"></div>${rlOver(false)}<div class="rwait" hidden></div></div>
     <div class="revbot"><div class="revtx"><div data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</div>
       <div class="muted">${it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
       <button class="rtrim" data-rltrim="${idx}" title="Скъсете момента или вижте по-широко и целия мач">✎ Редактирай</button></div></div>`;
@@ -4438,11 +4443,13 @@ function rlPaint(){
   document.documentElement.classList.toggle('reels-on', REELS.open);
   if (!REELS.open) { box.innerHTML = ''; return; }
   const scrollTop = (box.querySelector('.rlist') || {}).scrollTop;
+  rlPark();   // (the recordings' players are kept, out of the slides rebuilt now)
   const empty = !EVPOOL.at ? LOADING('Зареждаме мачовете…', true)
     : !REELS.items.length ? `<div class="rempty">${REELS.mode === 'halves' ? 'Всички мачове с отбелязани полувремена.' : 'Няма мачове със събития.'}</div>` : '';
   box.innerHTML = `<div class="rtop">
       <button class="rclose" data-rlclose aria-label="Затвори">✕</button>
-      <div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${REELS.mode === 'all' ? 'on' : ''}" aria-selected="${REELS.mode === 'all'}" data-rlmode="all">Моменти</button><button role="tab" class="${REELS.mode === 'halves' ? 'on' : ''}" aria-selected="${REELS.mode === 'halves'}" data-rlmode="halves">Само полувремената</button></div>
+      <div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${REELS.mode === 'all' ? 'on' : ''}" aria-selected="${REELS.mode === 'all'}" data-rlmode="all">Моменти</button><button role="tab" class="${REELS.mode === 'halves' ? 'on' : ''}" aria-selected="${REELS.mode === 'halves'}" data-rlmode="halves"><span class="rlg">Само </span>полувремената</button></div>
+      ${momCan() ? '' : '<button class="rconn" data-rlpop aria-label="Свържи ebfu.net">Свържи<span class="rlg"> ebfu.net</span></button>'}
       <span class="rpos">${REELS.items.length ? `${REELS.i + 1} / ${REELS.items.length}` : ''}</span></div>
     ${empty || `<div class="rlist" tabindex="-1">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : rlEv(it, i)}</section>`).join('')}</div>`}
     ${REELS.setup ? rlSetupHtml() : ''}
@@ -4467,53 +4474,118 @@ function rlObserve(list){
   list.querySelectorAll('.rslide').forEach(s => RL_IO.observe(s));
 }
 // the slide shown plays; the two after it and the one before are made ready (loaded, at their moment, paused);
-// the others give their recording back
-function rlStart(){
-  REELS.items.slice(Math.max(0, REELS.i - 1), REELS.i + 5).forEach(x => rlAsk(x.m));
-  const list = $('#reels .rlist');
-  if (!list) return;
-  REELS.items.forEach((it, j) => {
-    if (it.type !== 'ev') return;
-    const slide = list.children[j] && list.children[j].querySelector('.rev'), v = slide && slide.querySelector('.rvid');
-    if (!v) return;
-    const near = j >= REELS.i - 1 && j <= REELS.i + 2;
-    if (!near) { if (v.dataset.src) { v.pause(); v.removeAttribute('src'); v.load(); delete v.dataset.src; } return; }
-    const src = rlSrc(it.x.at.rec), wait = slide.querySelector('.rwait');
-    if (!src) { if (j === REELS.i) { wait.hidden = false; wait.innerHTML = !momCan() ? rlConnect() : '<div class="rmsg"><p>Търсим записа на мача в ebfu.net…</p></div>'; } return; }
-    wait.hidden = true;
-    if (v.dataset.src !== src) rlWire(v, src, it.a, it.b, slide);
-    if (j === REELS.i) { if (REELS.muted === false) v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
-    else v.pause();
-  });
+// The recordings are whole matches (a file of several GB, whose index alone is tens of MB): a new <video> for each
+// moment has to read that index again before it can show anything. So Кадри keep one <video> for each recording and
+// move it into the slide shown: the next moment of the same match only jumps there. The next two recordings are
+// opened in the background, at their moment, while this one plays. At most 3 are kept; the rest are let go.
+const RL_POOL = new Map();   // the recording's address → its <video>, the latest used last
+function rlHold(){
+  let h = document.getElementById('rlpool');
+  if (!h) { h = document.createElement('div'); h.id = 'rlpool'; h.setAttribute('aria-hidden', 'true'); document.body.appendChild(h); }
+  return h;
 }
-// one <video> for a stretch: plays from a to b and again (a = b = null: the whole recording, for the marking)
-function rlWire(v, src, a, b, root){
-  let tried = false;
+function rlVid(src){
+  let v = RL_POOL.get(src);
+  if (v) { RL_POOL.delete(src); RL_POOL.set(src, v); return v; }
+  v = document.createElement('video');
+  v.className = 'rvid'; v.muted = REELS.muted !== false; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
   v.dataset.src = src;
-  v.preload = 'auto';
-  v.src = src;
+  let tried = false;
   v.addEventListener('error', () => { if (!tried && v.dataset.src) { tried = true; v.src = '/ebfu/file?u=' + encodeURIComponent(src); v.load(); } });
-  v.addEventListener('loadedmetadata', () => { if (a != null) v.currentTime = a; }, { once: true });
-  const seek = root.querySelector('.rseek'), tm = root.querySelector('.rstime');
-  const paint = () => root.classList.toggle('paused', v.paused);
-  v.addEventListener('play', paint); v.addEventListener('pause', paint); paint();
-  v.addEventListener('waiting', () => root.classList.add('loading')); v.addEventListener('playing', () => root.classList.remove('loading'));
+  v.addEventListener('loadedmetadata', () => { const t = v._rl ? v._rl.a : v._cue; if (t != null) v.currentTime = t; });
+  rlVidWire(v);
+  v.src = src;
+  rlHold().appendChild(v);
+  RL_POOL.set(src, v);
+  return v;
+}
+function rlLetGo(keep){
+  for (const [src, v] of RL_POOL) {
+    if (RL_POOL.size <= 3) break;
+    if (keep.has(src)) continue;
+    v.pause(); v.removeAttribute('src'); delete v.dataset.src; v.load(); v.remove(); RL_POOL.delete(src);
+  }
+}
+function rlPoolClear(){
+  for (const v of RL_POOL.values()) { v.pause(); v.removeAttribute('src'); delete v.dataset.src; v.load(); v.remove(); }
+  RL_POOL.clear();
+}
+const rlPark = () => { const h = rlHold(); for (const v of RL_POOL.values()) { if (v.parentNode !== h) h.appendChild(v); v._rl = null; } };
+// the listeners, once for each <video>: they act on the slide it is in now (v._rl: { a, b, root }; a = b = null: the whole recording)
+function rlVidWire(v){
+  const R = () => v._rl, paint = () => { const r = R(); if (r) r.root.classList.toggle('paused', v.paused); };
+  v.addEventListener('play', paint); v.addEventListener('pause', paint);
+  v.addEventListener('waiting', () => { const r = R(); if (r) r.root.classList.add('loading'); });
+  v.addEventListener('playing', () => { const r = R(); if (r) r.root.classList.remove('loading'); });
   v.addEventListener('timeupdate', () => {
-    if (a != null && v.currentTime >= b) { v.currentTime = a; if (!v.paused) v.play().catch(() => {}); }
+    const r = R(); if (!r) return;
+    const { a, b, root } = r, seek = root.querySelector('.rseek'), tm = root.querySelector('.rstime');
+    if (a != null && (v.currentTime >= b || v.currentTime < a - 2)) { v.currentTime = a; if (!v.paused) v.play().catch(() => {}); }
     if (seek && !seek.matches(':active')) { const lo = a ?? 0, hi = b ?? (v.duration || 1); seek.value = Math.round(((v.currentTime - lo) / Math.max(1, hi - lo)) * 1000); }
     if (tm) tm.textContent = a != null ? rlClock(v.currentTime - a) + ' / ' + rlClock(b - a) : rlClock(v.currentTime);
   });
-  if (seek) seek.addEventListener('input', () => { const lo = a ?? 0, hi = b ?? (v.duration || 0); v.currentTime = lo + (seek.value / 1000) * (hi - lo); });
-  const sp = root.querySelector('.rspeed');
-  if (sp) sp.addEventListener('change', () => { v.playbackRate = Number(sp.value); });
   // tap: pause / play; hold: double speed while held
   let held = 0, fast = false, rate = 1;
-  v.addEventListener('pointerdown', () => { held = setTimeout(() => { fast = true; rate = v.playbackRate; v.playbackRate = Math.max(2, rate * 2); root.classList.add('fast'); }, 350); });
-  const end = tap => { clearTimeout(held); if (fast) { fast = false; v.playbackRate = rate; root.classList.remove('fast'); } else if (tap) v.paused ? v.play().catch(() => {}) : v.pause(); };
+  v.addEventListener('pointerdown', () => { held = setTimeout(() => { fast = true; rate = v.playbackRate; v.playbackRate = Math.max(2, rate * 2); const r = R(); if (r) r.root.classList.add('fast'); }, 350); });
+  const end = tap => { clearTimeout(held); if (fast) { fast = false; v.playbackRate = rate; const r = R(); if (r) r.root.classList.remove('fast'); } else if (tap) v.paused ? v.play().catch(() => {}) : v.pause(); };
   v.addEventListener('pointerup', () => end(true));
   v.addEventListener('pointercancel', () => end(false));
   v.addEventListener('pointerleave', () => end(false));
   v.addEventListener('contextmenu', e => e.preventDefault());
+}
+// a recording's <video> into a slide (root has a .rvslot), at the stretch a..b
+function rlUse(v, a, b, root){
+  const slot = root.querySelector('.rvslot');
+  if (slot && v.parentNode !== slot) slot.appendChild(v);
+  v._rl = { a, b, root }; v._cue = null;
+  root.classList.toggle('paused', v.paused);
+  if (a != null && v.readyState >= 1 && (v.currentTime < a - 1 || v.currentTime > b)) v.currentTime = a;
+  const seek = root.querySelector('.rseek'), sp = root.querySelector('.rspeed');
+  if (seek) seek.oninput = () => { const lo = a ?? 0, hi = b ?? (v.duration || 0); v.currentTime = lo + (seek.value / 1000) * (hi - lo); };
+  if (sp) { sp.value = String(v.playbackRate); if (!sp.value) sp.value = '1'; sp.onchange = () => { v.playbackRate = Number(sp.value); }; }
+}
+// a recording waiting in the background: at its moment, so the start there is read too
+function rlCue(v, a){
+  if (v._rl) return;
+  v._cue = a;
+  if (v.readyState >= 1 && Math.abs(v.currentTime - a) > 1) v.currentTime = a;
+}
+const rlWaitMsg = it => {
+  const k = it.m.league + '|' + it.m.round;
+  if (!momCan()) return rlConnect();
+  if (EBFU_V.x[it.m.league + '|' + it.m.id]) return '<div class="rmsg"><p>Записът на мача не е във видеоархива на ebfu.net.</p></div>';
+  if (EBFU_ERR[k]) return `<div class="rmsg"><p>${esc(EBFU_ERR[k])}</p><button data-rlretry="${esc(k)}">Опитай пак</button></div>`;
+  return '<div class="rmsg"><p>Търсим записа на мача в ebfu.net…</p></div>';
+};
+// the slide shown plays; the next recordings get ready in the background
+function rlStart(){
+  REELS.items.slice(Math.max(0, REELS.i - 1), REELS.i + 5).forEach(x => rlAsk(x.m));
+  const list = $('#reels .rlist');
+  if (!list) return;
+  const it = REELS.items[REELS.i], keep = new Set();
+  let on = null;
+  if (it && it.type === 'ev' && !REELS.setup) {
+    const slide = list.children[REELS.i] && list.children[REELS.i].querySelector('.rev'), wait = slide && slide.querySelector('.rwait');
+    const src = rlSrc(it.x.at.rec);
+    if (slide && !src) { wait.hidden = false; wait.innerHTML = rlWaitMsg(it); }
+    else if (slide) {
+      wait.hidden = true;
+      on = rlVid(src); keep.add(src);
+      rlUse(on, it.a, it.b, slide);
+      if (REELS.muted === false) on.muted = false;
+      on.play().catch(() => { on.muted = true; on.play().catch(() => {}); });
+    }
+  }
+  for (const v of RL_POOL.values()) if (v !== on && !(REELS.setup && v._rl)) { v.pause(); if (v._rl && v._rl.root.classList.contains('rev')) { rlHold().appendChild(v); v._rl = null; } }
+  for (let j = REELS.i + 1; j < Math.min(REELS.items.length, REELS.i + 8) && keep.size < 3; j++) {
+    const x = REELS.items[j];
+    if (x.type !== 'ev') continue;
+    const s = rlSrc(x.x.at.rec);
+    if (!s || keep.has(s)) continue;
+    keep.add(s);
+    rlCue(rlVid(s), x.a);
+  }
+  rlLetGo(keep);
 }
 const rlClock = t => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 const rlVideo = () => $('#reels .rsetup .rvid') || $(`#reels [data-rli="${REELS.i}"] .rvid`);
@@ -4543,7 +4615,7 @@ function rlTrim(idx){
   const rec = momRecording({ ebfu_rec: it.x.at.rec });
   if (!rec) { if (!momCan()) { REELS.pop = true; rlPaint(); } else toast('Търсим записа на мача в ebfu.net…'); return; }
   const m = it.m, e = it.x.e, ref = it.x.ref, sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–';
-  document.querySelectorAll('#reels video').forEach(v => v.pause());
+  RL_POOL.forEach(v => v.pause());
   $('#reels').classList.add('away');
   CLIP_M[m.id] = m;
   MOM_FORM = { vid: 0, review: true, trim: true, rec: it.x.at.rec, m, ref, msg: '', a: it.a, b: it.b, title: it.title, note: '' };
@@ -4620,7 +4692,7 @@ function rlSetupHtml(){
     <div class="rstop"><button class="rclose" data-rlsetclose aria-label="Назад към мачовете">←</button>
       <b data-noi18n>${esc(teamName(m.home_name))} ${esc(m.home_score ?? '')}:${esc(m.away_score ?? '')} ${esc(teamName(m.away_name))}</b>
       ${recs.length > 1 ? `<select class="rsrec" aria-label="Запис">${recs.map(r => `<option value="${esc(r.rec)}"${r.rec === rec ? ' selected' : ''}>${r.rec.endsWith('|home') ? 'Записът на домакина' : r.rec.endsWith('|away') ? 'Записът на госта' : 'Запис'}</option>`).join('')}</select>` : ''}</div>
-    <div class="rsvid ${done ? 'ok' : 'todo'}">${src ? `<video class="rvid" playsinline preload="auto"></video>${rlOver(true)}` : why}
+    <div class="rsvid ${done ? 'ok' : 'todo'}">${src ? `<div class="rvslot"></div>${rlOver(true)}` : why}
       <div class="rsflag">${done ? '✓ Полувремената са отбелязани' : 'Отбележете началото на двете полувремена'}</div></div>
     ${done ? `<div class="rsdone">${REELS.mode === 'halves' ? '<button class="primary" data-rlnext>Следващ мач</button>' : '<button class="primary" data-rlsetclose>Към моментите</button>'}</div>` : ''}
     <div class="rsmark">${btn('k1', 'Начало на 1-вото')}${btn('k2', 'Начало на 2-рото')}</div>
@@ -4628,12 +4700,15 @@ function rlSetupHtml(){
 }
 // the recording opens where the next mark is likely: a minute before the kick-off, or after the break
 function rlSetupStart(){
-  const s = REELS.setup, root = $('#reels .rsetup .rsvid'), v = root && root.querySelector('.rvid');
-  if (!v || v.dataset.src) return;
+  const s = REELS.setup, root = $('#reels .rsetup .rsvid'), src = s && s.rec && rlSrc(s.rec);
+  if (!root || !src || !root.querySelector('.rvslot')) return;
   const mk = rlMarks(String(s.m.id))[s.rec] || {}, k = halves(mk, []);
-  const at = mk.k1 == null ? 0 : mk.k2 == null && k ? Math.max(0, k.k2 - 120) : (s.keep || 0);
-  rlWire(v, rlSrc(s.rec), null, null, root);
-  v.addEventListener('loadedmetadata', () => { v.currentTime = s.keep != null ? s.keep : at; if (!s.paused) v.play().catch(() => {}); }, { once: true });
+  const at = mk.k1 == null ? 0 : mk.k2 == null && k ? Math.max(0, k.k2 - 120) : 0;
+  const want = s.keep != null ? s.keep : at, v = rlVid(src);
+  rlUse(v, null, null, root);
+  // (the same <video> as the match's moments: the recording is already open)
+  if (s.cued !== want) { s.cued = want; if (v.readyState >= 1) v.currentTime = want; else v._cue = want, v.addEventListener('loadedmetadata', () => { v.currentTime = want; }, { once: true }); }
+  if (!s.paused) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
 }
 async function rlMark(key){
   const s = REELS.setup, v = $('#reels .rsetup .rvid');
@@ -4654,11 +4729,12 @@ function reelsOpen(mode){
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   rlBuild(); rlPaint();
-  if (!momCan() && EBFU_EXPIRED) ebfuRenew().then(ok => { if (!REELS.open) return; if (!ok) REELS.pop = true; rlPaint(); });
+  // not connected to ebfu.net: connected again by itself where the browser can, else the form opens
+  if (!momCan()) (EBFU_EXPIRED ? ebfuRenew() : Promise.resolve(false)).then(ok => { if (!REELS.open) return; if (!ok) REELS.pop = true; rlPaint(); });
   loadEventPool().then(() => { if (REELS.open) { rlBuild(); if (!REELS.setup) rlPaint(); rlSheets(); } });
   rlSheets();
 }
-function reelsClose(){ REELS.open = false; REELS.setup = null; REELS.pop = false; if (RL_IO) RL_IO.disconnect(); rlPaint(); }
+function reelsClose(){ REELS.open = false; REELS.setup = null; REELS.pop = false; if (RL_IO) RL_IO.disconnect(); rlPoolClear(); rlPaint(); }
 // a recording found by the archive's look: the slides waiting for it play
 function reelsFound(){
   if (!REELS.open) return;
@@ -4669,7 +4745,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim]');
+  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -4682,6 +4758,7 @@ document.addEventListener('click', e => {
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
   else if ('rlpopclose' in d) { REELS.pop = false; rlPaint(); }
   else if (d.rltrim) rlTrim(Number(d.rltrim));
+  else if (d.rlretry) { const [lg, r] = d.rlretry.split('|'); delete EBFU_ERR[d.rlretry]; REELS.asked.delete(d.rlretry); ebfuLook(lg, Number(r)); rlStart(); }
   else if ('rlnext' in d) { const cur = REELS.setup.id; REELS.setup = null; rlBuild(); const nx = REELS.items.find(x => x.type === 'match' && x.id !== cur && !rlState(x.m).done); if (nx) rlSetupOpen(nx.id); else rlPaint(); }
 }, true);
 document.addEventListener('submit', e => {
@@ -6565,6 +6642,7 @@ async function ebfuNext(){
         const q = EBFU_Q;
         EBFU_EXPIRED = j.relogin ? 'relogin' : true; EBFU = null; saveJSON(EBFU_KEY, null); EBFU_Q = [];
         if (await ebfuRenew()) { EBFU_Q = [k, ...q.filter(x => x !== k)]; renderAll(); }   // (connected again by itself: the same look again)
+        else if (REELS.open && !REELS.pop) { REELS.pop = true; REELS.popMsg = { cls: '', text: 'Връзката с ebfu.net изтече. Свържете се отново.' }; rlPaint(); }
       }
       else EBFU_ERR[k] = ebfuErr(j.error);
     } else {
@@ -6581,6 +6659,7 @@ async function ebfuNext(){
   } catch (e) { EBFU_ERR[k] = e.message; }
   EBFU_RUN = '';
   ebfuPaint();
+  reelsFound();   // (Кадри waiting for this round: its recordings, or why there are none)
   ebfuNext();
 }
 // at most once a day for each thing, from approved members only (the database checks it too)
