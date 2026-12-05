@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=4e1f51cd"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=ee6ec461"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1254,6 +1254,35 @@
   }
 
   /* Кадри: full-screen match moments, one after another */
+  /* the categories: square tiles with a photo under a green tint, a white frame inside, the name in white */
+  .vcats{margin-top:14px}
+  .vcathd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .vcathd h2{margin:0;font:800 21px/1 var(--f-num)}
+  .vcatall{display:flex;gap:6px;flex-wrap:wrap}.vcatall .chip{margin:0}
+  .vcatgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media (min-width:640px){.vcatgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}}
+  .vct{position:relative}
+  .vctb{position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:18px;overflow:hidden;isolation:isolate;cursor:pointer;color:#fff;text-align:left;
+    background:repeating-linear-gradient(90deg,#1a5a3c 0 34px,#1d6142 34px 68px);box-shadow:0 14px 30px -20px rgba(0,0,0,.7)}
+  .vcpic{position:absolute;transform:translate(-50%,-50%);object-fit:cover;z-index:-3;filter:blur(1.5px) saturate(.75);max-width:none;pointer-events:none;-webkit-user-select:none;user-select:none}
+  .vcchalk{position:absolute;inset:0;width:100%;height:100%;z-index:-3}
+  .vctint{position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(24,98,60,.5) 0%,rgba(10,44,30,.72) 52%,rgba(8,34,24,.95) 100%);transition:opacity .2s}
+  .vctb:hover .vctint{opacity:.85}
+  .vcframe{position:absolute;inset:8px;border:1.5px solid rgba(255,255,255,.55);border-radius:11px;pointer-events:none}
+  .vct.on .vcframe{inset:6px;border:3px solid #fff}
+  .vctb:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .vccheck{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:13px;background:#fff;color:#0b2a1e;display:grid;place-items:center}
+  .vccheck svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+  .vctx{position:absolute;left:16px;right:16px;bottom:15px;display:flex;flex-direction:column;gap:3px}
+  .vctx b{font:800 19px/1.02 var(--f-num);text-shadow:0 1px 12px rgba(0,0,0,.45)}
+  .vctx span{font:600 12px/1 var(--f-body);color:rgba(255,255,255,.82)}
+  .vcedit{position:absolute;top:12px;left:12px;width:36px;height:36px;padding:0;border-radius:18px;border:0;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .vcedit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+  .catedbg{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+  .catedbox{width:min(420px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:var(--card);color:var(--text);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+  .catedbox h2{margin:0;font:800 22px/1.1 var(--f-num)}
+  .catedsq{cursor:grab;touch-action:none}.catedsq:active{cursor:grabbing}
+  .catedz{display:flex;align-items:center;gap:10px;font-weight:600}.catedz input{flex:1}
   .reelsbar{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0 4px}
   @media (min-width:640px){.reelsbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .reelsbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:6px 18px;border-radius:24px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:700 15px/1.2 var(--f-body);text-align:center;cursor:pointer}
@@ -2419,7 +2448,7 @@ async function loadVideos(){
   if (!approved()) { VIDEOS = []; CATS_V = []; VCAT = {}; COMMENTS = {}; NOTES = {}; CUTS = {}; VID_VER++; CATV_VER++; CUT_VER++; renderAll(); return; }
   const [v, c, i] = await Promise.all([
     SB.from('videos').select('*').order('created_at', { ascending: false }).limit(1000),
-    SB.from('video_categories').select('id,name,sort').order('sort', { ascending: true }).order('name', { ascending: true }),
+    SB.from('video_categories').select('id,name,sort,photo_url,photo_zoom,photo_x,photo_y').order('sort', { ascending: true }).order('name', { ascending: true }),
     SB.from('video_category_items').select('video_id,category_id').limit(20000),
   ]);
   if (v.error) { log('Could not load videos: ' + v.error.message); return; }
@@ -3677,12 +3706,114 @@ function renderVideoFilters(){
     ${approved() ? `<div class="reelsbar"><button class="reelsbtn" data-reels="all"><span aria-hidden="true">▶</span> Кадри: моментите един след друг</button><button class="reelsbtn alt" data-reels="halves">Отбележи полувремената мач след мач</button></div>` : ''}
     <div class="seg" role="tablist" aria-label="Български или световни"${VSEL.src === 'ev' ? ' hidden' : ''}>${Object.entries(VREGION).map(([k, l]) =>
       `<button class="${VSEL.region === k ? 'on' : ''}" data-vreg="${k}" role="tab" aria-selected="${VSEL.region === k}">${esc(l)}${n(VIDEOS.filter(v => vRegion(v) === k).length)}</button>`).join('')}</div>
-    <div class="chips" aria-label="Правила на играта"${VSEL.src === 'ev' ? ' hidden' : ''}>
-      <button class="chip${!VSEL.cat ? ' on' : ''}" data-vcat="">Всички категории${n(inS.length)}</button>
-      ${CATS_V.map(c => `<button class="chip${VSEL.cat === String(c.id) ? ' on' : ''}" data-vcat="${c.id}">${esc(c.name)}${n(cnt[c.id] || 0)}</button>`).join('')}
-      ${none ? `<button class="chip${VSEL.cat === 'none' ? ' on' : ''}" data-vcat="none">Без категория${n(none)}</button>` : ''}
-    </div>`;
+    <section class="vcats" aria-label="Категории"${VSEL.src === 'ev' ? ' hidden' : ''}>
+      <div class="vcathd"><h2>Категории</h2><div class="vcatall">
+        <button class="chip${!VSEL.cat ? ' on' : ''}" data-vcat="">Всички${n(inS.length)}</button>
+        ${none ? `<button class="chip${VSEL.cat === 'none' ? ' on' : ''}" data-vcat="none">Без категория${n(none)}</button>` : ''}</div></div>
+      <div class="vcatgrid">${CATS_V.map(c => catTile(c, cnt[c.id] || 0)).join('')}</div>
+    </section>`;
 }
+// a category as a square tile: its photo (placed, zoomed and cropped by an admin) under a green tint, a white frame
+// inside, the name in white; picked: a thicker frame and ✓. Tapping a picked tile shows all the clips again.
+const CAT_BOOK = '<svg class="vcchalk" viewBox="0 0 100 100" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M50 28 V80 M50 28 Q34 20 18 26 V78 Q34 72 50 80 M50 28 Q66 20 82 26 V78 Q66 72 50 80"/></svg>';
+const catPicStyle = (z, x, y) => `width:${(z * 100).toFixed(2)}%;height:${(z * 100).toFixed(2)}%;left:calc(50% + ${(+x).toFixed(2)}%);top:calc(50% + ${(+y).toFixed(2)}%)`;
+const catPic = c => c.photo_url ? `<img class="vcpic" src="${esc(c.photo_url)}" alt="" loading="lazy" decoding="async" style="${catPicStyle(c.photo_zoom || 1, c.photo_x || 0, c.photo_y || 0)}">` : CAT_BOOK;
+function catTile(c, k){
+  const on = VSEL.cat === String(c.id);
+  return `<div class="vct${on ? ' on' : ''}">
+    <button class="vctb" data-vcat="${c.id}" aria-pressed="${on}">${catPic(c)}<span class="vctint"></span><span class="vcframe"></span>
+      ${on ? '<span class="vccheck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>' : ''}
+      <span class="vctx"><b data-noi18n>${esc(c.name)}</b><span>${k} ${k === 1 ? 'клип' : 'клипа'}</span></span></button>
+    ${isAdmin() ? `<button class="vcedit" data-vcatedit="${c.id}" aria-label="Снимка на категорията" title="Смени, приближи, отрежи или премести снимката"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>` : ''}
+  </div>`;
+}
+// ── an admin places a category's photo: another photo, zoom in or out, drag it inside the square ──
+let CATED = null;   // { id, url, z, x, y, file, blobUrl, busy, msg }
+function catEditOpen(id){
+  const c = CATS_V.find(x => x.id === Number(id));
+  if (!c || !isAdmin()) return;
+  CATED = { id: c.id, name: c.name, url: c.photo_url || '', z: c.photo_zoom || 1, x: c.photo_x || 0, y: c.photo_y || 0, file: null, blobUrl: '', busy: false, msg: '' };
+  catEditPaint();
+}
+function catEditClose(){ if (CATED && CATED.blobUrl) URL.revokeObjectURL(CATED.blobUrl); CATED = null; const d = $('#catEd'); if (d) d.remove(); }
+function catEditPaint(){
+  let d = $('#catEd');
+  if (!CATED) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'catEd'; d.className = 'catedbg'; document.body.appendChild(d); }
+  const s = CATED, src = s.blobUrl || s.url;
+  d.innerHTML = `<div class="catedbox" role="dialog" aria-modal="true" aria-labelledby="catEdT">
+    <h2 id="catEdT">Снимка: <span data-noi18n>${esc(s.name)}</span></h2>
+    <div class="catedsq vctb">${src ? `<img class="vcpic" src="${esc(src)}" alt="" draggable="false" style="${catPicStyle(s.z, s.x, s.y)}">` : CAT_BOOK}<span class="vctint"></span><span class="vcframe"></span>
+      <span class="vctx"><b data-noi18n>${esc(s.name)}</b></span></div>
+    <p class="muted">${src ? 'Плъзнете снимката, за да я преместите. Колелото на мишката или плъзгачът я приближават и отдалечават.' : 'Изберете снимка.'}</p>
+    <label class="catedz">Размер<input type="range" id="catEdZ" min="0.5" max="4" step="0.01" value="${s.z}" ${src ? '' : 'disabled'}><output id="catEdZo">${Math.round(s.z * 100)}%</output></label>
+    <div class="bar"><label class="btn small">Смени снимката<input type="file" id="catEdF" accept="image/jpeg,image/png,image/webp" hidden></label>
+      <button class="small" data-catedreset ${src ? '' : 'disabled'}>Центрирай</button>${src ? '<button class="small" data-catednone>Без снимка</button>' : ''}</div>
+    <div class="bar"><button class="primary" data-catedsave ${s.busy ? 'disabled' : ''}>${s.busy ? 'Записване…' : 'Запази'}</button><button data-catedclose>Отказ</button></div>
+    <div class="msg${s.msg && s.msgErr ? ' err' : ''}" role="status">${esc(s.msg || '')}</div></div>`;
+  catEditWire(d);
+}
+function catEditWire(d){
+  const sq = d.querySelector('.catedsq'), img = sq.querySelector('.vcpic'), z = d.querySelector('#catEdZ'), zo = d.querySelector('#catEdZo');
+  const put = () => { if (img) img.style.cssText = catPicStyle(CATED.z, CATED.x, CATED.y); if (zo) zo.textContent = Math.round(CATED.z * 100) + '%'; if (z) z.value = CATED.z; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (z) z.addEventListener('input', () => { CATED.z = Number(z.value); put(); });
+  if (img) {
+    let drag = null;
+    sq.addEventListener('pointerdown', e => { drag = { px: e.clientX, py: e.clientY, x: CATED.x, y: CATED.y, w: sq.clientWidth }; sq.setPointerCapture(e.pointerId); e.preventDefault(); });
+    sq.addEventListener('pointermove', e => { if (!drag) return; CATED.x = clamp(drag.x + (e.clientX - drag.px) / drag.w * 100, -150, 150); CATED.y = clamp(drag.y + (e.clientY - drag.py) / drag.w * 100, -150, 150); put(); });
+    const end = () => { drag = null; };
+    sq.addEventListener('pointerup', end); sq.addEventListener('pointercancel', end);
+    sq.addEventListener('wheel', e => { e.preventDefault(); CATED.z = clamp(Math.round(CATED.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06) * 100) / 100, 0.5, 4); put(); }, { passive: false });
+  }
+  d.querySelector('#catEdF').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (f.size > 25e6) { CATED.msg = 'Снимката е твърде голяма (най-много 25 MB).'; CATED.msgErr = true; catEditPaint(); return; }
+    if (CATED.blobUrl) URL.revokeObjectURL(CATED.blobUrl);
+    Object.assign(CATED, { file: f, blobUrl: URL.createObjectURL(f), z: 1, x: 0, y: 0, msg: '' });
+    catEditPaint();
+  });
+}
+// a new photo is made smaller in the browser (at most 1200 px, JPEG) and goes to the public bucket category-photos
+async function catPhotoUpload(file, id){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('Снимката не можа да се прочете.');
+  const path = `cat-${id}-${Date.now()}.jpg`;
+  const { error } = await SB.storage.from('category-photos').upload(path, blob, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return SB.storage.from('category-photos').getPublicUrl(path).data.publicUrl;
+}
+const catBucketPath = u => { const m = /\/storage\/v1\/object\/public\/category-photos\/(.+)$/.exec(u || ''); return m ? m[1] : ''; };
+async function catEditSave(){
+  const s = CATED; if (!s || s.busy) return;
+  s.busy = true; s.msg = ''; catEditPaint();
+  try {
+    const c = CATS_V.find(x => x.id === s.id), old = c && c.photo_url;
+    let url = s.url;
+    if (s.file) url = await catPhotoUpload(s.file, s.id);
+    const r2 = n => Math.round(n * 100) / 100;
+    const { error } = await SB.from('video_categories').update({ photo_url: url || null, photo_zoom: r2(s.z), photo_x: r2(s.x), photo_y: r2(s.y) }).eq('id', s.id);
+    if (error) { if (s.file && catBucketPath(url)) SB.storage.from('category-photos').remove([catBucketPath(url)]); throw error; }
+    if (old && old !== url && catBucketPath(old)) SB.storage.from('category-photos').remove([catBucketPath(old)]);   // (the replaced upload)
+    if (c) Object.assign(c, { photo_url: url || null, photo_zoom: r2(s.z), photo_x: r2(s.x), photo_y: r2(s.y) });
+    CATV_VER++; catEditClose(); renderVideos(); toast('Снимката е записана.');
+  } catch (e) { if (CATED) { CATED.busy = false; CATED.msg = 'Не се записа: ' + (e.message || e); CATED.msgErr = true; catEditPaint(); } }
+}
+document.addEventListener('click', e => {
+  const ed = e.target.closest('[data-vcatedit]');
+  if (ed) { e.preventDefault(); e.stopPropagation(); catEditOpen(ed.dataset.vcatedit); return; }
+  if (!e.target.closest('#catEd')) return;
+  if (e.target.id === 'catEd' || e.target.closest('[data-catedclose]')) { catEditClose(); return; }
+  if (e.target.closest('[data-catedsave]')) { catEditSave(); return; }
+  if (e.target.closest('[data-catedreset]')) { Object.assign(CATED, { z: 1, x: 0, y: 0 }); catEditPaint(); return; }
+  if (e.target.closest('[data-catednone]')) { if (CATED.blobUrl) URL.revokeObjectURL(CATED.blobUrl); Object.assign(CATED, { url: '', file: null, blobUrl: '', z: 1, x: 0, y: 0 }); catEditPaint(); }
+}, true);
+document.addEventListener('keydown', e => { if (CATED && e.key === 'Escape') { e.stopImmediatePropagation(); catEditClose(); } }, true);
 const catChecks = (name, checked, prefix) => CATS_V.map(c => `<label class="ck"><input type="checkbox" name="${name}" value="${c.id}"${checked.has(c.id) ? ' checked' : ''}${prefix ? ` data-vc="${prefix}:${c.id}"` : ''}>${esc(c.name)}</label>`).join('');
 /* --- the gallery and the player (public/vplayer.js) --- */
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
@@ -5137,7 +5268,7 @@ function initVideosUI(){
     const ea = e.target.closest('[data-evpadd]'); if (ea) { evpReview(ea.dataset.evpadd); return; }
     const eh = e.target.closest('[data-evphide],[data-evpshow]'); if (eh) { evpHide(eh.dataset.evphide || eh.dataset.evpshow, 'evphide' in eh.dataset); return; }
     const c = e.target.closest('[data-vcat]');
-    if (c) { VSEL.cat = VSEL.cat === c.dataset.vcat && c.classList.contains('tag') ? '' : c.dataset.vcat; saveVsel(); renderVideos(); if (c.classList.contains('tag')) $('#vFilters').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (c) { VSEL.cat = VSEL.cat === c.dataset.vcat && (c.classList.contains('tag') || c.classList.contains('vctb')) ? '' : c.dataset.vcat; saveVsel(); renderVideos(); if (c.classList.contains('tag')) $('#vFilters').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const d = e.target.closest('[data-del]'); if (d) { if (sureTap(d, 'Изтрий? Докоснете пак')) deleteVideo(d.dataset.del); return; }
     const vd = e.target.closest('[data-vdel]'); if (vd) { if (sureTap(vd, 'Изтрий?')) deleteVideo(vd.dataset.vdel); return; }
     const bd = e.target.closest('[data-bulk-del]'); if (bd) { if (sureTap(bd, `Изтрий ${VPICK.size}? Докоснете пак`)) deleteVideos([...VPICK]); return; }
