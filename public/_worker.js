@@ -642,6 +642,483 @@ async function handleEbfu(request, url, env) {
   return json({ ok: false, error: 'unknown action' }, 404);
 }
 
+async function takeTicket(nonce, env) {
+  const base = env.SUPABASE_URL || SB_URL, key = env.SUPABASE_ANON_KEY || SB_KEY;
+  try {
+    const r = await fetch(base + '/rest/v1/rpc/ebfu_signin_nonce_take', { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_nonce: nonce }), signal: AbortSignal.timeout(8000) });
+    return r.ok && (await r.json()) === true ? { ok: true } : { ok: false, error: 'The sign-in ticket is not valid.' };
+  } catch (e) { return { ok: false, error: 'Could not check the sign-in ticket: ' + e.message }; }
+}
+
+async function checkMember(auth, env) {
+  if (!/^Bearer\s+\S+/.test(auth)) return { ok: false, error: 'Log in to the site first.' };
+  const base = env.SUPABASE_URL || SB_URL, key = env.SUPABASE_ANON_KEY || SB_KEY;
+  try {
+    const u = await fetch(base + '/auth/v1/user', { headers: { apikey: key, Authorization: auth }, signal: AbortSignal.timeout(8000) });
+    if (!u.ok) return { ok: false, error: 'Your site login has expired. Log in again.' };
+    const user = await u.json();
+    const p = await fetch(base + '/rest/v1/profiles?select=approved,role&id=eq.' + encodeURIComponent(user.id), { headers: { apikey: key, Authorization: auth }, signal: AbortSignal.timeout(8000) });
+    const rows = p.ok ? await p.json() : [];
+    if (!rows[0] || !(rows[0].approved || rows[0].role === 'admin')) return { ok: false, error: 'Only members approved by the admin can connect ebfu.net.' };
+    return { ok: true, id: user.id };
+  } catch (e) { return { ok: false, error: 'Could not check your site login: ' + e.message }; }
+}
+
+// --- a tiny cookie jar, so ebfu.net sees one consistent browser session ---
+const jarFrom = str => { const m = new Map(); String(str || '').split(/;\s*/).forEach(p => { const i = p.indexOf('='); if (i > 0) m.set(p.slice(0, i), p.slice(i + 1)); }); return m; };
+const jarStr = jar => [...jar].map(([k, v]) => k + '=' + v).join('; ');
+function absorbCookies(jar, resp) {
+  const list = typeof resp.headers.getSetCookie === 'function' ? resp.headers.getSetCookie() : (resp.headers.get('set-cookie') ? [resp.headers.get('set-cookie')] : []);
+  for (const c of list) {
+    const first = c.split(';')[0], i = first.indexOf('=');
+    if (i <= 0) continue;
+    const k = first.slice(0, i).trim(), v = first.slice(i + 1).trim();
+    if (!v || /max-age=0|expires=thu, 01 jan 1970/i.test(c)) jar.delete(k); else jar.set(k, v);
+  }
+}
+// ebfu.net's start page (the login page) ends the session that opens it
+const isStartPage = u => { try { const x = new URL(u); return /(^|\.)ebfu\.net$/i.test(x.hostname) && /^\/(?:index\.php)?$/i.test(x.pathname); } catch { return false; } };
+async function ebfuFetch(href, jar, opts, diag) {
+  opts = opts || {};
+  let u = href, method = opts.method || 'GET', body = opts.body, ct = opts.contentType;
+  const notices = [];
+  for (let hop = 0; hop < 8; hop++) {
+    const target = new URL(u);
+    if (!/(^|\.)ebfu\.net$/i.test(target.hostname)) throw new Error('left ebfu.net (' + target.hostname + ')');
+    const h = { ...BROWSER_HEADERS, Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8' };
+    if (jar.size) h.Cookie = jarStr(jar);
+    if (ct) h['Content-Type'] = ct;
+    if (opts.referer) h.Referer = opts.referer;
+    if (opts.headers && hop === 0) Object.assign(h, opts.headers);
+    const r = await fetch(u, { method, headers: h, body, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    absorbCookies(jar, r);
+    diag.push(`${method} ${maskUrl(u)} → ${r.status}`);
+    const loc = r.headers.get('location');
+    if (r.status >= 300 && r.status < 400 && loc) {
+      u = new URL(loc, u).toString(); method = 'GET'; body = undefined; ct = undefined;
+      if (opts.keepSession && isStartPage(u)) return { status: r.status, url: u, text: '', type: '', notices, toIndex: true };
+      continue;
+    }
+    const bytes = await readBytes(r, 1500000);
+    const text = decodeBytes(bytes, r.headers.get('content-type') || '');
+    // ebfu.net sends visitors on with a tiny page that only runs  self.location.href = "…"  (sometimes after an alert)
+    const js = scriptRedirect(text);
+    if (js) {
+      if (js.alert) notices.push(js.alert);
+      u = new URL(js.to, u).toString(); method = 'GET'; body = undefined; ct = undefined;
+      diag.push('script redirect → ' + maskUrl(u));
+      if (opts.keepSession && isStartPage(u)) return { status: r.status, url: u, text, type: r.headers.get('content-type') || '', notices, toIndex: true };
+      continue;
+    }
+    return { status: r.status, url: u, text, type: r.headers.get('content-type') || '', notices };
+  }
+  throw new Error('too many redirects');
+}
+
+// a page that is only a script sending the browser elsewhere (no real content) → { to, alert }
+function scriptRedirect(html) {
+  if (html.length > 6000) return null;
+  const visible = stripTags(html.replace(/<(script|style|noscript|head)\b[\s\S]*?<\/\1>/gi, ' '));
+  if (visible.length > 120 || /<form\b|<input\b/i.test(html)) return null;
+  const m = html.match(/(?:self|window|top|document)?\.?location(?:\.href)?\s*=\s*["']([^"']+)["']/) || html.match(/location\.(?:replace|assign)\(\s*["']([^"']+)["']/)
+    || html.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*url=([^"'>\s]+)/i);
+  if (!m) return null;
+  const a = html.match(/alert\(\s*["']([^"']{1,200})["']/);
+  return { to: decodeEntities(m[1]), alert: a ? a[1] : '' };
+}
+
+// --- reading pages ---
+const attrOf = (s, n) => { const m = s.match(new RegExp('\\s' + n + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? decodeEntities(m[1] ?? m[2] ?? m[3] ?? '') : ''; };
+const stripTags = h => decodeEntities(String(h).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+function maskUrl(u) {
+  try {
+    const x = new URL(u);
+    x.pathname = x.pathname.replace(/\([A-Z]\([^)]{12,}\)\)/g, '(S(…))');
+    for (const [k, v] of [...x.searchParams]) if (v.length > 24 || /token|session|sid|auth|key|pass/i.test(k)) x.searchParams.set(k, '…');
+    return x.toString();
+  } catch { return String(u).slice(0, 200); }
+}
+function parseForms(html, base) {
+  return [...html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)].map(m => {
+    let action = base; try { action = new URL(attrOf(m[1], 'action') || base, base).toString(); } catch {}
+    const inputs = [...m[2].matchAll(/<(input|button|select|textarea)\b([^>]*)>/gi)].map(x => {
+      const tag = x[1].toLowerCase();
+      return { tag, name: attrOf(x[2], 'name'), id: attrOf(x[2], 'id'), value: attrOf(x[2], 'value'), checked: /\schecked\b/i.test(x[2]),
+        type: (attrOf(x[2], 'type') || (tag === 'button' ? 'submit' : tag === 'input' ? 'text' : tag)).toLowerCase() };
+    }).filter(i => i.name);
+    return { action, method: (attrOf(m[1], 'method') || 'GET').toUpperCase(), id: attrOf(m[1], 'id'), inputs, onsubmit: attrOf(m[1], 'onsubmit').slice(0, 200) };
+  });
+}
+function findLoginForm(html, base) {
+  const forms = parseForms(html, base).filter(f => f.inputs.filter(i => i.type === 'password').length === 1 && f.inputs.some(i => ['text', 'email', 'tel'].includes(i.type)));
+  if (!forms.length) return null;
+  const f = forms[0];
+  f.userField = f.inputs.find(i => ['text', 'email', 'tel'].includes(i.type) && !/search|търс/i.test(i.name));
+  f.submit = f.inputs.find(i => i.type === 'submit' && /вход|login|sign|влез|submit/i.test(i.value + ' ' + i.name)) || f.inputs.find(i => i.type === 'submit');
+  return f;
+}
+function pageLinks(html, base) {
+  return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(m => {
+    let href = ''; try { href = new URL(attrOf(m[1], 'href') || '#', base).toString(); } catch {}
+    return { text: stripTags(m[2]).slice(0, 80), href, onclick: attrOf(m[1], 'onclick').slice(0, 160), inner: m[2].slice(0, 300), cls: attrOf(m[1], 'class') };
+  });
+}
+function summarizePage(html, base) {
+  const links = pageLinks(html, base).filter(l => (l.text || l.onclick || /video|camera|play|fa-/i.test(l.inner + l.cls)) && !EBFU_SKIP.test(l.text + ' ' + l.href))
+    .map(l => ({ text: l.text, href: maskUrl(l.href), ...(l.onclick ? { onclick: l.onclick } : {}), ...(/video|camera|play|fa-|icon/i.test(l.inner + l.cls) && !l.text ? { icon: (l.cls + ' ' + (l.inner.match(/class=["']([^"']+)/) || [])[1]).trim().slice(0, 80) } : {}) }))
+    .slice(0, 90);
+  const clicks = [...html.matchAll(/<(button|div|span|i|img|td|tr|li|a)\b([^>]*\s(?:onclick|data-url|data-href|data-video|data-src|ng-click|@click|v-on:click)=["'][^"']{2,240}["'][^>]*)>/gi)]
+    .map(m => m[1] + ' ' + (m[2].match(/\s(?:onclick|data-url|data-href|data-video|data-src|ng-click|@click|v-on:click)=["'][^"']+["']/gi) || []).join(' ').slice(0, 240))
+    .filter(c => !EBFU_SKIP.test(c)).slice(0, 40);
+  const scripts = [...html.matchAll(/<script\b[^>]*\ssrc=["']([^"']+)["']/gi)].map(m => { try { return maskUrl(new URL(m[1], base).toString()); } catch { return m[1]; } }).slice(0, 30);
+  const hints = new Set();
+  for (const m of html.matchAll(/<script\b(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+    for (const k of m[1].matchAll(/\$\.(?:ajax|post|get|getJSON)|fetch\(|XMLHttpRequest|\.load\(|url\s*:|video|player|m3u8|\.mp4|hls|jwplayer|videojs|plyr|api\//gi)) {
+      hints.add(m[1].slice(Math.max(0, k.index - 100), k.index + 200).replace(/\s+/g, ' '));
+      if (hints.size >= 20) break;
+    }
+    if (hints.size >= 20) break;
+  }
+  const media = [];
+  for (const m of html.matchAll(/<(iframe|video|source|embed|object)\b[^>]*\s(?:src|data|data-src)=["']([^"']+)["']/gi)) media.push(m[1] + ' ' + maskUrl(new URL(m[2], base).toString()));
+  for (const m of html.matchAll(/https?:\\?\/\\?\/[^"'\s<>()]+?\.(?:mp4|m3u8|webm|mpd)(?:\?[^"'\s<>()]*)?/gi)) media.push('file ' + maskUrl(m[0].replace(/\\\//g, '/')));
+  return { url: maskUrl(base), title: stripTags((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').slice(0, 120), kb: Math.round(html.length / 1024),
+    headings: [...html.matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/gi)].map(m => stripTags(m[1]).slice(0, 80)).filter(Boolean).slice(0, 20),
+    forms: parseForms(html, base).map(f => ({ action: maskUrl(f.action), method: f.method, id: f.id, inputs: f.inputs.map(i => i.type + ':' + i.name), onsubmit: f.onsubmit })),
+    links, clicks, scripts, hints: [...hints], media: [...new Set(media)].slice(0, 30) };
+}
+// Everything that can be tapped, and where it leads: a real link, an address inside onclick/data-*,
+// or an ASP.NET "postback" (a form submit done by a script). Icon-only camera buttons are flagged.
+async function follow(c, page, jar, diag) {
+  if (c.how === 'get') return ebfuFetch(c.url, jar, { referer: page.url }, diag);
+  if (c.how === 'postback') {
+    const forms = parseForms(page.text, page.url);
+    const form = forms.find(f => f.inputs.some(i => i.name === '__VIEWSTATE')) || forms[0];
+    if (!form) throw new Error('postback without a form');
+    const fields = new URLSearchParams();
+    form.inputs.filter(i => i.type === 'hidden').forEach(i => fields.set(i.name, i.value));
+    fields.set('__EVENTTARGET', c.target); fields.set('__EVENTARGUMENT', c.arg || '');
+    return ebfuFetch(form.action, jar, { method: 'POST', body: fields.toString(), contentType: 'application/x-www-form-urlencoded', referer: page.url }, diag);
+  }
+  return null;
+}
+const roundNo = t => { const m = String(t).match(/кръг\D{0,6}(\d{1,2})/i) || String(t).match(/(\d{1,2})\s*$/); return m ? Number(m[1]) : 0; };
+const maskText = t => String(t).replace(/https?:\/\/[^\s"'<>\\]+/g, u => maskUrl(u)).replace(/[A-Za-z0-9_-]{40,}/g, '…');
+// the HTML around the first camera button (one match card), with long values shortened
+function cardSample(html) {
+  const i = html.search(/fa-video|fa-camera|video-camera|bi-camera|mdi-video|camera/i);
+  if (i < 0) return '';
+  return maskText(html.slice(Math.max(0, i - 1400), i + 400).replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/\s+/g, ' ')).replace(/=\s*(["'])([^"']{40,})\1/g, (m, q) => '=' + q + '…' + q);
+}
+// find a named function in the page's inline scripts and its own script files
+function findFunction(name, sources) {
+  const short = name.split('.').pop().replace(/[$]/g, '\\$');
+  const re = new RegExp(`(?:function\\s+${short}\\s*\\(|${short}\\s*[:=]\\s*(?:async\\s*)?function\\s*\\(|${short}\\s*[:=]\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>)`);
+  for (const src of sources) { const m = src.text.match(re); if (m) return { where: src.where, code: maskText(src.text.slice(m.index, m.index + 900).replace(/\s+/g, ' ')) }; }
+  return null;
+}
+
+// a login page is either a classic form or ebfu.net's script login (loginUser() → loginUser.php)
+const isLoginPage = (html, url) => !!findLoginForm(html, url) || /loginUser\s*\(|loginUser\.php/i.test(html);
+const NAME_RE = /<(?:h[1-6]|span|div|b|strong|p|td|a)[^>]*>\s*([А-Я][а-я]+ [А-Я][а-я]+)\s*</;
+
+async function ebfuLogin(username, password, diag) {
+  if (!username || !password) return { ok: false, error: 'Enter your ebfu.net username and password.' };
+  const jar = new Map();
+  const first = await ebfuFetch(EBFU_BASE, jar, {}, diag);
+  const form = findLoginForm(first.text, first.url);
+  if (!form) return scriptLogin(first, jar, username, password, diag);
+  const fields = new URLSearchParams();
+  for (const f of form.inputs) {
+    if (f.type === 'password') fields.set(f.name, password);
+    else if (f === form.userField) fields.set(f.name, username);
+    else if (f.type === 'hidden') fields.set(f.name, f.value);
+    else if (f.type === 'checkbox' && f.checked) fields.set(f.name, f.value || 'on');
+    else if (f === form.submit) fields.set(f.name, f.value);
+  }
+  const isGet = form.method === 'GET';
+  const target = isGet ? form.action + (form.action.includes('?') ? '&' : '?') + fields : form.action;
+  const res = await ebfuFetch(target, jar, { method: isGet ? 'GET' : 'POST', body: isGet ? undefined : fields.toString(),
+    contentType: isGet ? undefined : 'application/x-www-form-urlencoded', referer: first.url }, diag);
+  const text = stripTags(res.text.replace(/<head\b[\s\S]*?<\/head>/i, ' ')) + ' ' + (res.notices || []).join(' ');
+  if (findLoginForm(res.text, res.url) || res.status >= 400) {
+    const msg = (res.notices || [])[0] || (text.match(/[^.!?]{0,80}(?:грешн|невалид|неправил|заключ|блокир|опит)[^.!?]{0,80}/i) || [])[0];
+    return { ok: false, error: msg ? 'ebfu.net says: ' + msg.trim() : 'ebfu.net did not accept the login.', inspect: summarizePage(res.text, res.url) };
+  }
+  const name = (res.text.match(NAME_RE) || [])[1] || '';
+  return { ok: true, session: jarStr(jar), name, landing: maskUrl(res.url) };
+}
+
+// ---- ebfu.net's script login ----
+// The "Вход" button runs loginUser(), which posts the fields to loginUser.php in the background (jQuery.ajax).
+// Before sending anything, the site reads that function: the password is sent only if the function passes the
+// typed password on unchanged. Anything unexpected → stop, send nothing, report the function instead
+// (every wrong try counts toward ebfu.net's 5-try lock).
+const inlineScripts = html => [...html.matchAll(/<script\b(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).join('\n;\n');
+function blockFrom(code, open) {           // text from an opening "{" to its matching "}", skipping strings and comments
+  let depth = 0;
+  for (let i = open; i < code.length && i < open + 20000; i++) {
+    const c = code[i];
+    if (c === '"' || c === "'" || c === '`') { const q = c; for (i++; i < code.length && code[i] !== q; i++) if (code[i] === '\\') i++; continue; }
+    if (c === '/' && code[i + 1] === '/') { const n = code.indexOf('\n', i); i = n < 0 ? code.length : n; continue; }
+    if (c === '/' && code[i + 1] === '*') { const n = code.indexOf('*/', i + 2); i = n < 0 ? code.length : n + 1; continue; }
+    if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return code.slice(open, i + 1);
+  }
+  return null;
+}
+function splitTop(s) {                       // split "a: b, c: d(e, f)" at top-level commas
+  const out = []; let depth = 0, cur = '', q = null;
+  for (const c of s) {
+    if (q) { cur += c; if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; cur += c; continue; }
+    if ('([{'.includes(c)) depth++; if (')]}'.includes(c)) depth--;
+    if (c === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += c;
+  }
+  if (cur.trim()) out.push(cur);
+  return out.map(x => x.trim()).filter(Boolean);
+}
+function loginPlan(html) {
+  const js = inlineScripts(html);
+  const call = js.match(/(?:jQuery|\$)\.(?:ajax|post)\(\s*\{\s*url\s*:\s*['"]([^'"]*login[^'"]*)['"]/i);
+  if (!call) return { ok: false, why: 'no background login call found' };
+  // the function that contains the call
+  let fnStart = -1, fnName = '';
+  for (const m of js.slice(0, call.index).matchAll(/function\s*([\w$]*)\s*\([^)]*\)\s*\{/g)) { fnStart = m.index + m[0].length - 1; fnName = m[1]; }
+  const body = fnStart >= 0 ? blockFrom(js, fnStart) : null;
+  if (!body || !body.includes(call[0])) return { ok: false, why: 'login function not readable', code: js.slice(Math.max(0, call.index - 1500), call.index + 800) };
+  const code = 'function ' + fnName + '() ' + body;
+  const dataM = body.slice(body.indexOf(call[0])).match(/data\s*:\s*\{/);
+  const dataObj = dataM ? blockFrom(body, body.indexOf(call[0]) + dataM.index + dataM[0].length - 1) : null;
+  if (!dataObj) return { ok: false, why: 'login fields not readable', code };
+  const vars = {};
+  for (const m of body.matchAll(/(?:let|var|const)\s+([\w$]+)\s*=\s*([^;\n]+)/g)) if (!(m[1] in vars)) vars[m[1]] = m[2].trim();
+  const inputType = id => { const t = html.match(new RegExp(`<input\\b[^>]*\\bid=["']${id}["'][^>]*>`, 'i')); return t ? (attrOf(t[0], 'type') || 'text').toLowerCase() : ''; };
+  const before = body.slice(0, body.indexOf(call[0]));
+  const fields = [];
+  for (const entry of splitTop(dataObj.slice(1, -1))) {
+    const m = entry.match(/^["']?([\w$-]+)["']?\s*:\s*([\s\S]+)$/);
+    if (!m) return { ok: false, why: 'unexpected field: ' + entry.slice(0, 40), code };
+    const key = m[1], raw = m[2].trim();
+    const ident = /^[\w$]+$/.test(raw) ? raw : null;
+    const expr = ident && vars[ident] ? vars[ident] : raw;
+    const el = expr.match(/^(?:\$|jQuery)\(\s*['"]#([\w-]+)['"]\s*\)\.val\(\)(\.trim\(\))?$/);
+    if (el) {
+      // the variable must not be changed again before it is sent (e.g. pass = md5(pass))
+      if (ident && new RegExp(`(?<![\\w$.])${ident.replace(/\$/g, '\\$')}\\s*(?:[+\\-*/]?=(?!=)|\\+\\+|--)`).test(before.replace(new RegExp(`(?:let|var|const)\\s+${ident.replace(/\$/g, '\\$')}\\s*=`), ''))) return { ok: false, why: `"${key}" is changed before sending`, code };
+      fields.push({ key, kind: inputType(el[1]) === 'password' ? 'password' : 'username', trim: !!el[2] });
+    } else if (/\.width\(\)/.test(expr) || /^width$/i.test(key)) fields.push({ key, kind: 'width' });
+    else if (/^attempt/i.test(key) || /^attempt/i.test(ident || '')) fields.push({ key, kind: 'attempt', ident });
+    else if (/^-?\d+(\.\d+)?$/.test(raw) || /^(['"])[^'"]*\1$/.test(raw)) fields.push({ key, kind: 'literal', value: raw.replace(/^['"]|['"]$/g, '') });
+    else return { ok: false, why: `unknown value for "${key}": ${raw.slice(0, 40)}`, code };
+  }
+  if (fields.filter(f => f.kind === 'password').length !== 1 || fields.filter(f => f.kind === 'username').length !== 1) return { ok: false, why: 'username/password fields not recognised', code };
+  // attempt counter: its starting value, +1 if the function counts up before sending
+  const att = fields.find(f => f.kind === 'attempt');
+  if (att) {
+    const id = att.ident || att.key;
+    let n = Number((js.match(new RegExp(`(?:let|var|const)\\s+${id}\\s*=\\s*(\\d+)`)) || [])[1] || 0);
+    if (new RegExp(`${id}\\s*\\+\\+|\\+\\+\\s*${id}|${id}\\s*\\+=\\s*1|${id}\\s*=\\s*${id}\\s*\\+\\s*1`).test(before)) n++;
+    att.value = String(n);
+  }
+  const method = /type\s*:\s*['"]GET['"]/i.test(body.slice(body.indexOf(call[0]), body.indexOf(call[0]) + 600)) ? 'GET' : 'POST';
+  const jumps = [...body.matchAll(/location(?:\.href)?\s*=\s*([^;\n]+)/g)].map(m => m[1].trim());
+  return { ok: true, url: call[1], method, fields, jumps, code };
+}
+function evalJump(expr, answer) {             // "'interfaceReferees/' + result.page" → a URL, using the login answer
+  let out = '';
+  for (const part of splitTop(expr.replace(/\+/g, ','))) {
+    const lit = part.match(/^(['"])(.*)\1$/);
+    if (lit) { out += lit[2]; continue; }
+    const prop = part.match(/^[\w$]+(?:\.([\w$]+)|\[['"]([\w$]+)['"]\])$/);
+    const v = prop && answer && typeof answer === 'object' ? answer[prop[1] || prop[2]] : undefined;
+    if (typeof v === 'string' || typeof v === 'number') { out += v; continue; }
+    return null;
+  }
+  return out || null;
+}
+async function scriptLogin(first, jar, username, password, diag) {
+  const plan = loginPlan(first.text);
+  if (!plan.ok) return { ok: false, error: "Couldn't read ebfu.net's login script (" + plan.why + '). Nothing was sent to ebfu.net.',
+    inspect: { ...summarizePage(first.text, first.url), loginFunction: maskText(String(plan.code || '').slice(0, 6000)) } };
+  diag.push('login fields: ' + plan.fields.map(f => f.key + '=' + f.kind).join(', '));
+  const fields = new URLSearchParams();
+  for (const f of plan.fields) fields.set(f.key, f.kind === 'username' ? username.trim() : f.kind === 'password' ? (f.trim ? password.trim() : password) : f.kind === 'width' ? EBFU_WIDTH : f.value);
+  const target = new URL(plan.url, first.url).toString();
+  const xhr = { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json, text/javascript, */*; q=0.01', Origin: 'https://ebfu.net' };
+  const res = await ebfuFetch(plan.method === 'GET' ? target + (target.includes('?') ? '&' : '?') + fields : target, jar,
+    { method: plan.method, body: plan.method === 'GET' ? undefined : fields.toString(), contentType: plan.method === 'GET' ? undefined : 'application/x-www-form-urlencoded; charset=UTF-8', referer: first.url, headers: xhr }, diag);
+  let answer = null;
+  try { answer = JSON.parse(res.text.replace(/^﻿/, '').trim()); } catch {}
+  diag.push('login answer: ' + (answer && typeof answer === 'object' ? 'JSON keys ' + Object.keys(answer).join(',') : 'HTTP ' + res.status + ' ' + (res.text.trim().length < 40 ? JSON.stringify(res.text.trim()) : res.text.length + ' chars')));
+  // follow where the login script would send the browser on success
+  const jumps = plan.jumps.map(j => evalJump(j, answer)).filter(Boolean);
+  if (answer && typeof answer === 'object') Object.values(answer).forEach(v => { if (typeof v === 'string' && /^(?:https?:\/\/(?:www\.)?ebfu\.net\/|[\w\/.-]+\.php)/i.test(v)) jumps.push(v); });
+  let landing = null;
+  for (const j of [...new Set(jumps)].slice(0, 2)) {
+    try { const u = new URL(j, first.url).toString(); if (!/(^|\.)ebfu\.net$/i.test(new URL(u).hostname)) continue; const pg = await ebfuFetch(u, jar, { referer: first.url }, diag); if (!isLoginPage(pg.text, pg.url)) { landing = pg; break; } } catch {}
+  }
+  // the real test: a page of the logged-in site (where the login script sent us, else the video archive's menu)
+  const check = landing || await ebfuFetch(EBFU_ARCHIVE, jar, { referer: first.url }, diag);
+  if (!isLoginPage(check.text, check.url)) {
+    const name = ((landing || check).text.match(NAME_RE) || check.text.match(NAME_RE) || [])[1] || '';
+    return { ok: true, session: jarStr(jar), name, landing: maskUrl((landing || check).url), width: EBFU_WIDTH };
+  }
+  const says = [];
+  (function walk(o) { if (typeof o === 'string') { if (/[А-Яа-я]{3,}/.test(o) && o.length < 300) says.push(o); } else if (o && typeof o === 'object') Object.values(o).forEach(walk); })(answer);
+  const msg = says[0] || (res.notices || [])[0] || (stripTags(res.text).match(/[^.!?]{0,80}(?:грешн|невалид|неправил|заключ|блокир|опит)[^.!?]{0,80}/i) || [])[0];
+  const safe = t => maskText(String(t).split(password).join('•••'));
+  return { ok: false, error: msg ? 'ebfu.net says: ' + safe(msg).trim() : 'ebfu.net did not accept the login.',
+    inspect: { loginFields: plan.fields.map(f => f.key + '=' + f.kind), answer: answer ? safe(JSON.stringify(answer)).slice(0, 1500) : safe(res.text.slice(0, 800)), loginFunction: maskText(plan.code.slice(0, 4000)) } };
+}
+
+/* ---- the video archive: a round's matches and the teams' full-match videos ----
+   The menu (videoArchive.php) lists each competition's rounds as tiles: "efbet Лига КРЪГ 15", "ВПФЛ", "В ЮЗ" (the Third
+   League's groups: В ЮЗ, В СЗ, В СИ, В ЮИ), "U18"…"U15"; a tile posts showChampWeek=<competition>-<round> (the
+   competition's number changes every season). The round's page has a card per match: the round, the day and time, both
+   teams' short names, the score, the stadium, and a blue camera button for each video a club uploaded (the home team's,
+   sometimes the visitors' too), which plays https://ebfu.net/videoFile.php?stream_token=… (an MP4, any site can play it).
+   The member's page pairs the cards with its own matches. */
+export const EBFU_LABEL = { efbet: 'efbet Лига', mrbit: 'ВПФЛ', sw3: 'В ЮЗ', nw3: 'В СЗ', ne3: 'В СИ', se3: 'В ЮИ', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
+// the archive's other competitions (their names keep a league from taking another group's number)
+const EBFU_OTHER = ['Купа', 'Купа АФЛ', 'Купа на България', 'ProCup', 'WU16', 'WU17', 'WU19', 'Жени', 'U19', 'U14', 'U13'];
+// how the round's page names each league in its heading ("2026-2027, ЮгоЗападна IMPERIABET Трета Лига, 18 кръг")
+const EBFU_HEAD = { efbet: /efbet/i, mrbit: /втора\s+лига|впфл/i, sw3: /югозапад/i, nw3: /северозапад/i, ne3: /североизточ/i, se3: /югоизточ/i,
+  u18: /до\s*18|u\s*18/i, u17: /до\s*17|u\s*17/i, u16: /до\s*16|u\s*16/i, u15: /до\s*15|u\s*15/i };
+// the menu → { season (the one chosen), tiles: [{ label, comp, round }] }
+export function ebfuTiles(html) {
+  const h = String(html), tiles = [];
+  for (const m of h.matchAll(/<div class="videoChampWeek[^"]*"[^>]*\$\('#showChampWeek(\d+)-(\d+)'\)[\s\S]*?<div class="robotoDarkGreen13[^"]*">([^<]*)<\/div>/gi))
+    tiles.push({ comp: m[1], round: +m[2], label: decodeEntities(m[3]).replace(/\s+/g, ' ').trim() });
+  // another layout of the menu: every round button names showChampWeek and <competition>-<round>; the competition's name
+  // is the nearest known name before its first button
+  if (!tiles.length) {
+    const first = new Map(), labels = [...Object.values(EBFU_LABEL), ...EBFU_OTHER];
+    for (const t of h.matchAll(/<[^>]*showChampWeek[^>]*>/gi)) for (const m of t[0].matchAll(/\b(\d{3,6})-(\d{1,2})\b/g)) {
+      if (!first.has(m[1])) first.set(m[1], t.index);
+      tiles.push({ comp: m[1], round: +m[2], label: '' });
+    }
+    const name = {};
+    for (const [comp, at] of first) {
+      const before = ' ' + stripTags(h.slice(Math.max(0, at - 4000), at)).toLowerCase() + ' ';
+      let best = '', pos = -1;
+      for (const l of labels) { const i = before.lastIndexOf(' ' + l.toLowerCase() + ' '); if (i > pos || (i === pos && l.length > best.length)) { pos = i; best = l; } }
+      name[comp] = pos >= 0 ? best : '';
+    }
+    const seen = new Set();
+    for (let i = tiles.length - 1; i >= 0; i--) { const k = tiles[i].comp + '-' + tiles[i].round; if (seen.has(k)) tiles.splice(i, 1); else { seen.add(k); tiles[i].label = name[tiles[i].comp]; } }
+  }
+  const sel = h.match(/<select name="selectSeason"[\s\S]*?<\/select>/i), opt = sel && (sel[0].match(/<option value="(\d{4}-\d{4})"\s+selected/i) || sel[0].match(/<option value="(\d{4}-\d{4})"/i));
+  return { season: opt ? opt[1] : (h.match(/selectSeason[\s\S]{0,400}?(\d{4}-\d{4})/) || [])[1] || null, tiles };
+}
+// a club's full-match video: startPlayer('<title>', 'https://ebfu.net/videoFile.php?stream_token=…'). The title names the
+// teams ("ПФК Септември Сф - ФУТБОЛЕН КЛУБ ЛОКОМОТИВ СОФИЯ 1929 ЕАД"), the competition and round, and who uploaded it,
+// whatever the layout of the page around it.
+function ebfuVideos(html) {
+  // (any player function, the link absolute or not)
+  return [...String(html).matchAll(/\w+\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:https?:\/\/(?:www\.)?ebfu\.net)?(?:\.\.)?\/?videoFile\.php\?stream_token=[\w.-]+)'/g)].map(m => {
+    const raw = m[1].replace(/##/g, '"').replace(/\\'/g, "'"), t = stripTags(raw);
+    const teams = decodeEntities((raw.match(/^\s*(?:<[^>]+>\s*)*([^<]+)/) || [])[1] || t).split(/,\s/)[0].replace(/\s+/g, ' ').trim();
+    const cr = t.match(/,\s*([^,]*?)\s*-\s*(\d+)\s*кръг/i);
+    return { url: 'https://ebfu.net/videoFile.php?' + m[2].split('?')[1], by: /качено от домакина/i.test(t) ? 'home' : /качено от госта/i.test(t) ? 'away' : '', title: t.replace(/\s*Видеото е качено.*$/i, '').trim(),
+      teams, comp: cr ? cr[1].trim() : '', round: cr ? +cr[2] : null };
+  });
+}
+// "A - B - C": every way of reading it as home - away (a club's name can have " - " in it: "ФК Светкавица - 2014")
+const teamSplits = s => [...String(s).matchAll(/\s[-–]\s/g)].map(m => [s.slice(0, m.index).trim(), s.slice(m.index + m[0].length).trim()]).filter(([a, b]) => a && b);
+// a round's page → { heading ("2026-2027, efbet Лига, 15 кръг"), cards: [{ round, when: { d, mo, time }, home, away, alts: [[home, away]…],
+//   score, venue, videos: [{ url, by: 'home' | 'away' | '', title }] }], layout: 'cards' | 'titles' }
+const EBFU_MONTHS = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+export function ebfuWeek(html) {
+  const h = String(html), cards = [];
+  const heading = (stripTags((h.match(/Видео архив за сезон:([^<]*)</) || [])[1] || '')).trim();
+  const parts = h.split(/<div class="flex-col br10 p10[^"]*"[^>]*>/).slice(1);
+  for (const c of parts) {
+    const divs = [...c.matchAll(/<div(?:\s+class="([^"]*)")?[^>]*>([^<]*)<\/div>/g)].map(m => ({ cls: m[1] || '', text: decodeEntities(m[2]).replace(/\s+/g, ' ').trim() }));
+    const head = divs.find(d => /Кръг\s*$/i.test(d.text)), when = divs.find(d => /^\p{L}{2,3}\s+\d{1,2},\s*\p{L}{3}/u.test(d.text));
+    const teams = divs.filter(d => /\bfw400\b/.test(d.cls)), names = teams.map(d => d.text), score = divs.find(d => /\bfw500\b/.test(d.cls) && /^\d+\s*-\s*\d+$|^-?\s*$/.test(d.text));
+    if (names.length < 2) continue;
+    const w = when && when.text.match(/(\d{1,2}),\s*(\p{L}{3})\p{L}*\s*(?:в\s*(\d{1,2}):(\d{2}))?/u);
+    const mo = w ? EBFU_MONTHS.indexOf(w[2].toLowerCase()) : -1;
+    const sc = score && score.text.match(/^(\d+)\s*-\s*(\d+)$/);
+    const venue = divs.slice(divs.indexOf(teams[1]) + 1).find(d => d.text && !d.cls);
+    const videos = ebfuVideos(c);
+    const alts = [[names[0], names[1]], ...(videos[0] ? teamSplits(videos[0].teams) : [])];
+    cards.push({ round: head ? +((head.text.match(/(\d+)\s*Кръг/i) || [])[1] || 0) : null, when: w && mo >= 0 ? { d: +w[1], mo: mo + 1, time: w[3] ? w[3].padStart(2, '0') + ':' + w[4] : null } : null,
+      home: names[0], away: names[1], alts, score: sc ? [+sc[1], +sc[2]] : null, venue: venue ? venue.text : '', videos: videos.map(({ url, by, title }) => ({ url, by, title })) });
+  }
+  if (cards.length) return { heading, cards, layout: 'cards' };
+  // another layout: a card per match from its videos' titles (a match with no video yet has no card here, and none is needed)
+  const byTeams = new Map();
+  for (const v of ebfuVideos(h)) {
+    if (!byTeams.has(v.teams)) byTeams.set(v.teams, { round: v.round, comp: v.comp, when: null, alts: teamSplits(v.teams), score: null, venue: '', videos: [] });
+    byTeams.get(v.teams).videos.push({ url: v.url, by: v.by, title: v.title });
+  }
+  for (const c of byTeams.values()) if (c.alts.length) cards.push({ ...c, home: c.alts[0][0], away: c.alts[0][1] });
+  return { heading, cards, layout: cards.length ? 'titles' : '' };
+}
+// how a page of the archive is built, for the developer when it couldn't be read as expected: from the archive's own
+// heading on (the member's name and picture are above it), without scripts, styles, addresses or the video links
+function ebfuSketch(html, from) {
+  const h = String(html), head = h.search(/Видео архив за сезон/), at = h.search(from || /startPlayer/), i = head >= 0 ? head : Math.max(0, at - 300);
+  if (!/Видео архив за сезон|startPlayer|showChampWeek/.test(h)) return { kb: Math.round(h.length / 1024) };
+  return { kb: Math.round(h.length / 1024), html: h.slice(i).replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '').replace(/\s(?:style|src|href|srcset|alt)="[^"]*"/gi, '')
+    .replace(/stream_token=[\w.-]+/g, 'stream_token=…').replace(/\s+/g, ' ').slice(0, 24000) };
+}
+// body: { league, round, season?, comp? } → the round's cards. Never opens ebfu.net's start page: that ends the session.
+async function ebfuWeekVideos(session, body, diag) {
+  if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
+  const league = String(body.league || ''), label = EBFU_LABEL[league], round = Math.floor(Number(body.round));
+  if (!label || !(round > 0 && round < 99)) return { ok: false, error: 'unknown league or round' };
+  const jar = jarFrom(session), keep = { keepSession: true }, expired = () => ({ ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' });
+  let season = /^\d{4}-\d{4}$/.test(String(body.season || '')) ? String(body.season) : null;
+  let comp = /^\d{1,6}$/.test(String(body.comp || '')) ? String(body.comp) : null, comps = null, tried = new Set(), inspect = null;
+  const gone = pg => pg.toIndex || isLoginPage(pg.text, pg.url);
+  // the menu: the season, and the league's competition numbers (a round's tile must be there)
+  const readMenu = async () => {
+    const a = await ebfuFetch(EBFU_ARCHIVE, jar, keep, diag);
+    if (gone(a)) return null;
+    const t = ebfuTiles(a.text);
+    comps = {}; for (const x of t.tiles) if (x.label && !comps[x.label]) comps[x.label] = x.comp;
+    season = season || t.season;
+    if (!t.tiles.length || !/class="videoChampWeek/.test(a.text)) inspect = { ...inspect, menu: ebfuSketch(a.text, /showChampWeek/), tiles: t.tiles.length };
+    const mine = [...new Set(t.tiles.filter(x => x.label === label && x.round === round).map(x => x.comp))];
+    // a menu read some other way may not name every competition: then the ones with this round, nearest-named first
+    const rest = [...new Set(t.tiles.filter(x => x.round === round && !x.label).map(x => x.comp))];
+    return { cands: [...mine, ...rest], any: t.tiles.length > 0 };
+  };
+  const open = c => ebfuFetch(EBFU_ARCHIVE, jar, { ...keep, method: 'POST', body: new URLSearchParams({ selectSeason: season, showChampWeek: c + '-' + round }).toString(),
+    contentType: 'application/x-www-form-urlencoded', referer: EBFU_ARCHIVE }, diag);
+  // the right page names this league and round in its heading (or, without one, in its videos' titles)
+  const right = w => w.heading ? +((w.heading.match(/(\d+)\s*кръг\s*$/i) || [])[1] || 0) === round && EBFU_HEAD[league].test(w.heading)
+    : w.cards.length > 0 && w.cards.every(c => c.round === round && (!c.comp || EBFU_HEAD[league].test(c.comp)));
+  const tryComp = async c => {
+    tried.add(c);
+    const pg = await open(c);
+    if (pg.toIndex) {   // the round page sent us to the start page: the session ended, or the choice wasn't kept
+      const m = await ebfuFetch(EBFU_ARCHIVE, jar, keep, diag);
+      return gone(m) ? 'expired' : null;
+    }
+    if (isLoginPage(pg.text, pg.url)) return 'expired';
+    const w = ebfuWeek(pg.text);
+    if (!right(w)) { diag.push(`competition ${c}: the page is "${w.heading || '?'}"`); return null; }
+    if (w.layout !== 'cards' && (w.layout === 'titles' || /startPlayer/.test(pg.text))) inspect = { ...inspect, week: ebfuSketch(pg.text), layout: w.layout || 'none' };
+    return { comp: c, w };
+  };
+  let got = null;
+  if (comp && season) { got = await tryComp(comp); if (got === 'expired') return expired(); }
+  if (!got) {
+    const m = await readMenu();
+    if (!m) return expired();
+    if (!m.any) return { ok: false, relogin: true, error: "ebfu.net's video archive could not be read with this session. Connect again.", inspect };
+    for (const c of m.cands.filter(c => !tried.has(c)).slice(0, 3)) { got = await tryComp(c); if (got === 'expired') return expired(); if (got) break; }
+    if (!got) return { ok: true, season, comps, cards: [], none: 'round', session: jarStr(jar), inspect };
+  }
+  return { ok: true, season, comp: got.comp, comps, heading: got.w.heading, cards: got.w.cards, layout: got.w.layout, session: jarStr(jar), inspect };
+}
+
+
 /* ---------------- /drive/video: a Google Drive clip, for the page's own player ----------------
    Google Drive hands a file shared "anyone with the link" to a server, but refuses it to a page of another site (it
    turns away the requests a browser marks cross-site), and its own embedded player can't zoom, slow down or step frame
