@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=17968f0d"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=c35a44f1"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -4567,7 +4567,7 @@ function rlStart(){
   if (it && it.type === 'ev' && !REELS.setup) {
     const slide = list.children[REELS.i] && list.children[REELS.i].querySelector('.rev'), wait = slide && slide.querySelector('.rwait');
     const src = rlSrc(it.x.at.rec);
-    if (slide && !src) { wait.hidden = false; wait.innerHTML = rlWaitMsg(it); }
+    if (slide && !src) { wait.hidden = false; wait.innerHTML = rlWaitMsg(it); rlNeedConnect(it.m); }
     else if (slide) {
       wait.hidden = true;
       on = rlVid(src); keep.add(src);
@@ -4650,7 +4650,7 @@ function rlPopHtml(){
   const blocked = recentFails().length >= 2, msg = REELS.popMsg;
   return `<div class="rpop" role="dialog" aria-label="Свързване с ebfu.net"><form class="rpopbox" id="rlEbfuForm">
     <h2>Свържете ebfu.net</h2>
-    <p class="muted">Моментите се пускат от видеоархива на ebfu.net с вашия профил там. Сайтът не пази паролата. Браузърът ви може да я запази: тогава сайтът се свързва отново сам.</p>
+    <p class="muted">Моментите се пускат от видеоархива на ebfu.net с вашия профил там. Паролата отива веднъж до ebfu.net и не се пази.</p>
     <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
     <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="current-password"></label>
     <div class="bar"><button type="button" data-rlpopclose>Отказ</button><button class="primary" type="submit" ${blocked || REELS.popBusy ? 'disabled' : ''}>${REELS.popBusy ? 'Свързване…' : 'Свържи'}</button></div>
@@ -4664,7 +4664,7 @@ async function rlPopSubmit(form){
     const j = await ebfuAuth(username, password, true);
     REELS.popBusy = false;
     if (!j.ok) { REELS.popMsg = { cls: 'err', text: await ebfuFailed(j) }; rlPaint(); return; }
-    ebfuSession(j); ebfuRemember(username, password);
+    ebfuSession(j);
     if (j.approved) await reloadProfile();
     REELS.pop = false; REELS.asked.clear();
     rlPaint();
@@ -4699,8 +4699,17 @@ function rlSetupHtml(){
     <p class="rshint">Задръжте видеото за 2×. Краищата на полувремената се смятат сами.</p></div>`;
 }
 // the recording opens where the next mark is likely: a minute before the kick-off, or after the break
+// the connect form opens by itself only when it is needed: a recording is wanted now, none is known for the match, the
+// archive has it, and ebfu.net is not connected (never, or the session ran out). „Отказ“: not again while Кадри stay open.
+function rlNeedConnect(m){
+  if (momCan() || REELS.pop || REELS.popNo || !m || EBFU_V.x[m.league + '|' + m.id]) return;
+  REELS.pop = true;
+  REELS.popMsg = EBFU_EXPIRED ? { cls: '', text: 'Връзката с ebfu.net изтече. Свържете се отново.' } : null;
+  setTimeout(rlPaint, 0);
+}
 function rlSetupStart(){
   const s = REELS.setup, root = $('#reels .rsetup .rsvid'), src = s && s.rec && rlSrc(s.rec);
+  if (s && !src) rlNeedConnect(s.m);
   if (!root || !src || !root.querySelector('.rvslot')) return;
   const mk = rlMarks(String(s.m.id))[s.rec] || {}, k = halves(mk, []);
   const at = mk.k1 == null ? 0 : mk.k2 == null && k ? Math.max(0, k.k2 - 120) : 0;
@@ -4725,12 +4734,10 @@ async function rlMark(key){
 }
 function reelsOpen(mode){
   if (!approved()) { toast('Кадрите са за одобрените членове.'); return; }
-  REELS.open = true; REELS.mode = mode || REELS.mode; REELS.i = 0; REELS.setup = null; REELS.pop = false;
+  REELS.open = true; REELS.mode = mode || REELS.mode; REELS.i = 0; REELS.setup = null; REELS.pop = false; REELS.popNo = false;
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   rlBuild(); rlPaint();
-  // not connected to ebfu.net: connected again by itself where the browser can, else the form opens
-  if (!momCan()) (EBFU_EXPIRED ? ebfuRenew() : Promise.resolve(false)).then(ok => { if (!REELS.open) return; if (!ok) REELS.pop = true; rlPaint(); });
   loadEventPool().then(() => { if (REELS.open) { rlBuild(); if (!REELS.setup) rlPaint(); rlSheets(); } });
   rlSheets();
 }
@@ -4756,7 +4763,7 @@ document.addEventListener('click', e => {
   else if (d.rlk) rlKey(d.rlk);
   else if (d.rlmark) rlMark(d.rlmark);
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
-  else if ('rlpopclose' in d) { REELS.pop = false; rlPaint(); }
+  else if ('rlpopclose' in d) { REELS.pop = false; REELS.popNo = true; rlPaint(); }
   else if (d.rltrim) rlTrim(Number(d.rltrim));
   else if (d.rlretry) { const [lg, r] = d.rlretry.split('|'); delete EBFU_ERR[d.rlretry]; REELS.asked.delete(d.rlretry); ebfuLook(lg, Number(r)); rlStart(); }
   else if ('rlnext' in d) { const cur = REELS.setup.id; REELS.setup = null; rlBuild(); const nx = REELS.items.find(x => x.type === 'match' && x.id !== cur && !rlState(x.m).done); if (nx) rlSetupOpen(nx.id); else rlPaint(); }
@@ -6473,7 +6480,7 @@ function ebfuCard(){
     const blocked = recentFails().length >= 2;
     return `<div class="card" id="ebfuCard"><h2>ebfu.net</h2>
       ${approved() ? '' : '<p><b>Свържете профила си в ebfu.net и ще бъдете одобрени веднага, без да чакате администратор.</b></p>'}
-      <p class="muted">Свържете своя профил в ebfu.net, за да може сайтът да отваря видео от мачовете в архива на БФС вместо вас. Сайтът не пази паролата. Браузърът ви може да я запази (въпросът „Запазване на паролата?“): тогава, когато връзката изтече, сайтът се свързва отново сам.</p>
+      <p class="muted">Свържете своя профил в ebfu.net, за да може сайтът да отваря видео от мачовете в архива на БФС вместо вас. Паролата се използва веднъж за вход и не се пази никъде. Пази се само сесията на ebfu.net, на това устройство.</p>
       <form class="form" id="ebfuForm">
         <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
         <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="current-password"></label>
@@ -6528,34 +6535,9 @@ function ebfuSession(j){
   EBFU_EXPIRED = false;
   saveJSON(EBFU_KEY, EBFU); saveJSON(EBFU_FAILS, []);
 }
-// reconnecting by itself: the site keeps no password. After a connect the browser is asked to keep it in its own password
-// manager (Chrome, Edge, Android: the Credential Management API; Safari and iPhone fill the form instead). When ebfu.net
-// says the session has expired and the site needs the archive, the browser gives the saved password back without a
-// question (only one saved for this site, for the same username the member connected with) and the site connects again.
-// A failed try stops it until the member connects by hand: ebfu.net locks an account after 5 wrong passwords.
-const EBFU_USER = 'bgRefWatch.ebfuUser';
-let EBFU_RENEW = null, EBFU_AUTO_OFF = false;
-function ebfuRemember(username, password){
-  EBFU_AUTO_OFF = false;
-  saveJSON(EBFU_USER, username);
-  try { if (window.PasswordCredential && navigator.credentials) navigator.credentials.store(new PasswordCredential({ id: username, password, name: 'ebfu.net' })).catch(() => {}); } catch (e) { /* not offered */ }
-}
-function ebfuRenew(){
-  if (EBFU_RENEW) return EBFU_RENEW;
-  const user = loadJSON(EBFU_USER);
-  if (EBFU_AUTO_OFF || !USER || !approved() || !user || !window.PasswordCredential || !navigator.credentials || recentFails().length) return Promise.resolve(false);
-  return EBFU_RENEW = (async () => {
-    try {
-      const c = await navigator.credentials.get({ password: true, mediation: 'silent' });
-      if (!c || c.type !== 'password' || !c.password || c.id !== user) { EBFU_AUTO_OFF = true; return false; }   // (none saved, or not the ebfu.net login: never sent there)
-      const j = await ebfuAuth(c.id, c.password, true);
-      if (!j.ok) { EBFU_AUTO_OFF = true; await ebfuFailed(j); return false; }
-      ebfuSession(j);
-      return true;
-    } catch (e) { return false; }
-    finally { EBFU_RENEW = null; }
-  })();
-}
+// (the automatic reconnect with the browser's saved password was taken away: the member connects in the form, which
+// opens only when a recording is needed and the session is gone)
+try { localStorage.removeItem('bgRefWatch.ebfuUser'); } catch (e) { /* no storage */ }
 async function reloadProfile(){
   if (!USER) return;
   const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').eq('id', USER.id).maybeSingle();
@@ -6571,7 +6553,7 @@ async function ebfuConnect(form){
     const j = await ebfuAuth(username, password, true);
     EBFU_BUSY = false;
     if (!j.ok) return ebfuSay(await ebfuFailed(j), 'err');
-    ebfuSession(j); ebfuRemember(username, password);
+    ebfuSession(j);
     if (j.approved) await reloadProfile();
     ebfuSay(j.approved ? 'Свързано и одобрено: вече можете да гледате, качвате и коментирате клипове, а целият мач се отваря на страницата на всеки български мач.'
       : j.other ? 'Свързано за видеоархива. Този профил в ebfu.net вече е свързан с друг профил в сайта, затова входът с ebfu.net води там.'
@@ -6589,7 +6571,7 @@ async function ebfuSignIn(form){
   try {
     const j = await ebfuAuth(username, password, false);
     if (!j.ok) { const t = await ebfuFailed(j); renderAccount(true); if (recentFails().length < 2) accSay(t, 'err'); return; }   // (two refused: the form says it stops)
-    ebfuSession(j); ebfuRemember(username, password);
+    ebfuSession(j);
     const { error } = await SB.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
     if (error) throw error;
     if (EBFU_BACK) { const h = EBFU_BACK; EBFU_BACK = ''; location.hash = h; }
@@ -6618,7 +6600,6 @@ function ebfuWants(m){
 }
 function ebfuLook(lg, round){
   const k = lg + '|' + round;
-  if (!EBFU && EBFU_EXPIRED) { ebfuRenew().then(ok => { if (ok) { renderAll(); ebfuLook(lg, round); } }); return; }
   if (!EBFU || EBFU_RUN === k || EBFU_Q.includes(k)) return;
   EBFU_Q.push(k);
   ebfuNext();
@@ -6638,12 +6619,7 @@ async function ebfuNext(){
     const j = await ebfuCall('week', { session: EBFU.session, league: lg, round, season: fresh ? EBFU.season : undefined, comp: fresh ? (EBFU.comp || {})[lg] : undefined });
     if (!EBFU) { /* disconnected meanwhile */ }
     else if (!j.ok) {
-      if (j.expired || j.relogin) {
-        const q = EBFU_Q;
-        EBFU_EXPIRED = j.relogin ? 'relogin' : true; EBFU = null; saveJSON(EBFU_KEY, null); EBFU_Q = [];
-        if (await ebfuRenew()) { EBFU_Q = [k, ...q.filter(x => x !== k)]; renderAll(); }   // (connected again by itself: the same look again)
-        else if (REELS.open && !REELS.pop) { REELS.pop = true; REELS.popMsg = { cls: '', text: 'Връзката с ebfu.net изтече. Свържете се отново.' }; rlPaint(); }
-      }
+      if (j.expired || j.relogin) { EBFU_EXPIRED = j.relogin ? 'relogin' : true; EBFU = null; saveJSON(EBFU_KEY, null); EBFU_Q = []; }   // (Кадри: the form, if this round is needed — reelsFound below)
       else EBFU_ERR[k] = ebfuErr(j.error);
     } else {
       if (j.session) EBFU.session = j.session;
