@@ -202,3 +202,18 @@ create policy "match user events: read" on public.match_user_events for select u
 -- match_user_events_offside: an offside (Засада) as an event a member marks
 alter table public.match_user_events drop constraint if exists match_user_events_k_check;
 alter table public.match_user_events add constraint match_user_events_k_check check (k = any (array['goal','pen','og','miss','y','yr','r','sub','var','void','other','dispute','warn','off']));
+
+-- match_user_events_members_edit_public: every approved member may change or delete a public event (a member's or a fix of the
+-- statistics'); the site asks first that the change is for everyone. Nobody makes another member's event private.
+drop policy if exists "match user events: approved members add" on public.match_user_events;
+drop policy if exists "match user events: own or admin change" on public.match_user_events;
+drop policy if exists "match user events: own or admin delete" on public.match_user_events;
+drop policy if exists "match user events: own or public change" on public.match_user_events;
+drop policy if exists "match user events: own or public delete" on public.match_user_events;
+create policy "match user events: approved members add" on public.match_user_events for insert to authenticated
+  with check (private.is_approved() and created_by = (select auth.uid()) and (base_sig is null or not private));
+create policy "match user events: own or public change" on public.match_user_events for update to authenticated
+  using (created_by = (select auth.uid()) or (private.is_approved() and not private))
+  with check ((created_by = (select auth.uid()) and (base_sig is null or not private)) or (private.is_approved() and not private));
+create policy "match user events: own or public delete" on public.match_user_events for delete to authenticated
+  using (created_by = (select auth.uid()) or (private.is_approved() and not private));

@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=06042b86"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=33c14541"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -972,6 +972,7 @@
   .evedit.evdelb:hover,.evedit.evdelb:focus-visible{color:var(--err)}
   .evs .evdel-ask{display:grid;gap:8px;padding:10px 12px;margin:4px 0 6px;border:1px solid var(--err);border-radius:10px;background:var(--card)}
   .evs .evdel-ask p{margin:0;font-size:13.5px} .vinfo .evs .evdel-ask{background:transparent}
+  .evf-ok + .evf-b{display:none} .evf-ok{display:grid;gap:8px;padding:10px 12px;margin:4px 0 6px;border:1px solid var(--err);border-radius:10px} .evf-ok p{margin:0;font-size:13.5px}
   button.min.artmin{cursor:pointer;font-family:inherit;font-size:inherit;color:inherit;border:0} button.min.artmin:hover,button.min.artmin:focus-visible{background:var(--accent);color:#fff}
   .vart,.mart{margin:0 0 12px;padding:10px 12px;border:1px solid var(--accent);border-radius:10px;font-size:13.5px}
   .mart{background:color-mix(in srgb,var(--accent) 6%,var(--card))} .vinfo .vart{background:rgba(255,255,255,.04)}
@@ -7274,8 +7275,11 @@ let EV_FORM = null;   // the event being added or corrected: { mid, key: 'new' |
 let EV_DEL = null;    // the event (or the half's mark: 'half:k1', with its recording) about to be deleted: { mid, where, key, rec }
 // who may change or delete an event: the admin every one (the statistics', any member's public event, their own notes) but
 // another member's private note; a member their own notes and public events
-let EV_FIX = false;   // an admin's mode: clear buttons to fix the statistics' events
-const canEditEv = ev => approved() && !ev.gone && (ev.own || (isAdmin() && !ev.priv));
+let EV_FIX = false;   // a member's mode: clear buttons to fix the public events
+const canEditEv = ev => approved() && !ev.gone && (ev.own || !ev.priv);
+// a public event that is not one's own (a member's, or the statistics'): a change or a deletion is for everyone, so the site asks first
+const evShared = ev => !!ev && !ev.priv && !(ev.uid && ev.own);
+const EV_ALL_Q = 'Тази промяна е за всички. Променяйте само ако сте сигурни, че е правилно и че описва събитието по-добре от отбелязаното досега.';
 // a half's start or end marked in a recording: the admin, or the member who marked it last, may take it away
 const canDelMark = mk => approved() && !!mk && (isAdmin() || (USER && mk.set_by === USER.id));
 const evKey = e => e.uid ? 'uid:' + e.uid : 'sig:' + e.sig;
@@ -7331,7 +7335,7 @@ function evListHtml(m, where, row, rec){
     const approx = go && go.approx || ev.guess;
     const minute = go ? `<button class="evt" data-evt="${Math.round(go.t)}" data-evr="${go.i}">${min}${approx ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
     const auto = !ev.priv && (!ev.uid || ev.fixed);
-    const edit = canEditEv(ev) && EV_FIX && auto && isAdmin()
+    const edit = canEditEv(ev) && EV_FIX && auto
       ? `<span class="evfixb"><button class="small" data-eved="${esc(evKey(ev))}">${pencil}Промени</button><button class="small" data-evdelq="${esc(evKey(ev))}">${trash}Изтрий</button></span>`
       : canEditEv(ev) ? `<span class="evacts"><button class="evedit" data-eved="${esc(evKey(ev))}" aria-label="Промени" title="Промени">${pencil}</button><button class="evedit evdelb" data-evdelq="${esc(evKey(ev))}" aria-label="Изтрий" title="Изтрий">${trash}</button></span>` : '';
     const who = ev.priv ? (ev.own ? ' priv' : ' shared') : ev.uid ? ' mine' : ev.fixed ? ' fixed' : '';
@@ -7346,14 +7350,14 @@ function evListHtml(m, where, row, rec){
     out.push(`<li class="ev ${side} k-${esc(ev.k)}${who}">${side === 'a' ? `<div></div>${minute}${txt}` : side === 'h' ? `${txt}${minute}<div></div>` : `${minute}${txt}`}</li>`);
     if (EV_DEL && EV_DEL.mid === String(m.id) && EV_DEL.where === where && EV_DEL.key === evKey(ev)) {
       // (the statistics' event is hidden, and can be brought back; a member's is gone)
-      const q = ev.uid ? (ev.own ? 'Да изтрия ли това събитие? Изтриването е окончателно.' : 'Да изтрия ли това събитие на член? Изтриването е окончателно и важи за всички.')
-        : 'Да скрия ли това събитие от статистиката за всички? Може да го върнете по-късно с „Върни“.';
+      const q = ev.uid ? (ev.own ? 'Да изтрия ли това събитие? Изтриването е окончателно.' : 'Да изтрия ли това събитие на член? Изтриването е окончателно и важи за всички. Изтривайте само ако сте сигурни, че събитието е грешно.')
+        : 'Да скрия ли това събитие от статистиката за всички? Скривайте само ако сте сигурни, че е грешно. Може да го върнете по-късно с „Върни“.';
       out.push(`<li class="evdel-ask" role="alertdialog"><p>${q}</p><div class="evf-b"><button class="small danger" data-evdelyes>${ev.uid ? 'Изтрий' : 'Скрий'}</button><button class="small" data-evdelno>Откажи</button></div><p class="evf-err" role="status"></p></li>`);
     }
   }
   if (EV_FORM && EV_FORM.mid === String(m.id) && EV_FORM.where === where && EV_FORM.key === 'new') out.unshift(`<li class="evf">${evFormHtml(m, null)}</li>`);
-  // admins: a switch that shows clear „Промени“ / „Изтрий“ buttons on the statistics' events
-  const autos = isAdmin() && list.some(e => !e.priv && (!e.uid || e.fixed) && !e.gone);
+  // approved members: a switch that shows clear „Промени“ / „Изтрий“ buttons on the statistics' events
+  const autos = approved() && list.some(e => !e.priv && (!e.uid || e.fixed) && !e.gone);
   const fixBar = autos ? `<li class="evfixbar"><button class="small${EV_FIX ? ' on' : ''}" data-evfixmode aria-pressed="${EV_FIX}">${pencil}${EV_FIX ? 'Готово с поправките' : 'Поправи събитията от статистиката'}</button>${EV_FIX ? '<span class="evw">Промените и изтриванията се виждат от всички.</span>' : ''}</li>` : '';
   return out.length ? `<ul class="evs">${fixBar}${out.join('')}</ul>` : '';
 }
@@ -7438,7 +7442,7 @@ function evFormHtml(m, ev){
   const opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${l}</option>`;
   const at = EV_FORM.t != null ? `<span class="evw">в записа ${hms(EV_FORM.t)}</span>` : ev && ev.t != null ? `<span class="evw">в записа ${hms(ev.t)}</span>` : '';
   const sq = squadOf(m), goal = ['goal', 'pen', 'og'].includes(f.k);
-  const priv = base ? '' : canPubNote(m) && !(ev && ev.uid && !ev.own)
+  const priv = base ? '' : ev && ev.uid && !ev.own ? `<p class="evf-note">${UNLOCK}Публично: вижда се от всички.</p>` : canPubNote(m)
     ? evVisHtml(ev ? ev.priv : EV_PRIV_K.has(f.k))
     : `<input type="hidden" name="private" value="on"><p class="evf-note">${LOCK}Лична бележка: вижда се само от вас и от тези, с които я споделите.</p>`;
   return `<form class="evform" data-evform="${esc(ev ? evKey(ev) : 'new')}" autocomplete="off">
@@ -7810,6 +7814,8 @@ function evClick(e, m, where, ctx){
     return true;
   }
   if (b('[data-evcancel]')) { EV_FORM = null; eventsPaint(); return true; }
+  const okn = b('[data-evokno]');
+  if (okn) { const q = okn.closest('.evf-ok'); if (q) q.remove(); return true; }
   if (b('[data-evdel]')) { evDelete(m, b('form')); return true; }
   if (b('[data-evorig]')) { evRestore(m, evById(m, b('form').dataset.evform)); return true; }
   const back = b('[data-evback]');
@@ -7836,9 +7842,17 @@ async function evSave(m, form){
   const priv = f.has('private') ? f.get('private') === 'on' : false;
   if (row.s && !/^\d{1,2}\s*-\s*\d{1,2}$/.test(row.s)) return evSay(form, 'Резултатът се пише така: 1-0.');
   if (row.s) row.s = row.s.replace(/\s+/g, '');
-  form.querySelector('button[type=submit]').disabled = true;
+  form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = true; });
+  // a public event that is not one's own: first the question that the change is for everyone
+  if (evShared(ev) && !form.dataset.ok) {
+    if (!form.querySelector('.evf-ok')) form.querySelector('.evf-b').insertAdjacentHTML('beforebegin', `<div class="evf-ok evdel-ask" role="alertdialog"><p>${EV_ALL_Q}</p><div class="evf-b"><button type="submit" class="small primary" data-evok>Запази за всички</button><button type="button" class="small" data-evokno>Откажи</button></div></div>`);
+    form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = false; });
+    form.querySelector('[data-evok]').focus();
+    return;
+  }
+  delete form.dataset.ok;
   try {
-    if (ev && ev.sig && !ev.uid) {   // an admin's correction of the statistics' event
+    if (ev && ev.sig && !ev.uid) {   // a member's correction of the statistics' event
       if (f.get('all') && ev.srcWhy) {   // the reason's wording, for every match
         const { error } = await SB.from('event_reason_names').upsert({ src: ev.srcWhy, dst: row.why || ev.srcWhy, set_by: USER.id, updated_at: row.updated_at }, { onConflict: 'src' });
         if (error) throw error;
@@ -7871,7 +7885,7 @@ async function evSave(m, form){
     const art = !ev && EV_FORM && EV_FORM.art && ART_GO, here = art && EV_FORM.t != null;
     await evReload(m);
     if (art) artShow(m, here ? null : row, true);
-  } catch (e) { form.querySelector('button[type=submit]').disabled = false; evSay(form, 'Не се запази: ' + (e.message || e)); }
+  } catch (e) { form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = false; }); evSay(form, 'Не се запази: ' + (e.message || e)); }
 }
 async function evDelete(m, form){
   const ev = evById(m, form.dataset.evform);
@@ -9078,6 +9092,7 @@ function renderWorldResults(box, lg, d, force){
   if (SCROLL_TO === 'standings') { const el = document.getElementById('standings'); if (el) { el.scrollIntoView({ block: 'start' }); SCROLL_TO = null; } }
 }
 function initFootballUI(){
+  document.addEventListener('click', e => { const ok = e.target.closest && e.target.closest('[data-evok]'); if (ok && ok.form) ok.form.dataset.ok = '1'; }, true);
   bindStoryEvents($('#resultsBox'), refreshMatchNews);
   // the event form follows the kind and the team; the share panel's search and ticks
   const pageMatch = () => { if (!FB.match) return null; const d = FB.data[FB.match.lg]; return d && d.matches.find(x => String(x.id) === String(FB.match.id)); };
