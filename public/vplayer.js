@@ -956,10 +956,15 @@
       try { SEEK.setPointerCapture(e.pointerId); } catch (er) {}
       SEEK.classList.add('drag');
       wasP = mPaused(); if (!wasP) mPause();
+      // on an event (its icon, or the bar within 12 px of it): exactly its second, not the place the pixel stands for
+      const W = SEEK.clientWidth || 1, x = at(e) * W, hit = evList.map(ev => ({ ev, d: Math.abs(ev.p * W - x) })).filter(z => z.d <= 12).sort((a, b) => a.d - b.d)[0];
+      if (hit) { snap = { x: e.clientX }; mSeek(hit.ev.t); showTip(hit.ev.p); PLAYED.style.width = KNOB.style.left = (hit.ev.p * 100) + '%'; return; }
+      snap = null;
       const p = at(e); mSeek(lo() + p * span()); showTip(p); PLAYED.style.width = KNOB.style.left = (p * 100) + '%';
     });
     SEEK.addEventListener('pointermove', e => {
       if (!SEEK.classList.contains('drag')) return;
+      if (snap) { if (Math.abs(e.clientX - snap.x) < 6) return; snap = null; }   // (a little wobble keeps the event's second; a real drag scrubs)
       const p = at(e); mSeek(lo() + p * span()); showTip(p); PLAYED.style.width = KNOB.style.left = (p * 100) + '%';
     });
     const end = () => { if (!SEEK.classList.contains('drag')) return; SEEK.classList.remove('drag'); if (!wasP) mPlay(); idle(); };
@@ -1125,7 +1130,7 @@
     drawMarks(); paint(); poke();
   }
   // the events of a match's recording on the bar (redrawn when the item, its length or its events change)
-  let evKey = '', evList = [], evAt = 0;
+  let evKey = '', evList = [], evAt = 0, snap = null;   // snap: the bar pressed on an event (its exact second kept)
   function drawEvents(force){
     if (!R) return;
     if (!force && Date.now() - evAt < 1000) return;   // (at most once a second while it plays)
