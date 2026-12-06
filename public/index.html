@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=9ac55e09"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=8a112b6e"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1397,9 +1397,17 @@
   #reels .rpopbox .bar{display:flex;gap:10px;justify-content:flex-end}
   #reels .rpopbox .msg.err{color:#ff8a93}
   #reels .rpopbox .muted{margin:0;color:#cfe3d6;font-size:14px}
-  #reels .rsdone{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px;border-radius:14px;background:#3ddc84;color:#06140e;font:800 18px/1.2 var(--f-body)}
-  #reels .rsdone button{height:44px;padding:0 16px;border-radius:22px;border:0;background:#06140e;color:#fff;font:700 15px var(--f-body);cursor:pointer}
   #reels .rsmark{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #reels .rsdone{display:flex;justify-content:center}
+  #reels .rsnext{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px 0 28px;border-radius:26px;border:0;background:#3ddc84;color:#06140e;font:800 17px var(--f-body);cursor:pointer;box-shadow:0 10px 28px -12px #3ddc84}
+  #reels .rsnext svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  #reels .rsnext:hover{filter:brightness(1.06)}
+  #reels .rsfull{align-self:center;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:23px;border:2px solid #ffffff99;background:none;color:#fff;font:700 15px var(--f-body);cursor:pointer}
+  #reels .rsfull svg{width:18px;height:18px;fill:currentColor}
+  #reels .rsvid,#reels .rvwrap{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  #reels .rsvid{touch-action:manipulation}
+  #reels .rskip{position:absolute;top:50%;z-index:3;transform:translateY(-50%);padding:10px 16px;border-radius:22px;background:#000a;color:#fff;font:800 17px var(--f-body);opacity:0;transition:opacity .15s;pointer-events:none}
+  #reels .rskip.l{left:8%}#reels .rskip.r{right:8%}#reels .rskip.on{opacity:1}
   #reels .rslink{align-self:center;background:none;border:0;color:#cfe3d6;text-decoration:underline;font:600 14px var(--f-body);padding:8px;cursor:pointer}
   #reels .rsbefore{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;font-size:15px}
   #reels .rsbefore input{width:64px;height:40px;border-radius:10px;border:1px solid #ffffff55;background:#06140e;color:#fff;font:700 16px var(--f-num);text-align:center}
@@ -4572,14 +4580,40 @@ function rlVidWire(v){
     if (seek && !seek.matches(':active')) { const lo = a ?? 0, hi = b ?? (v.duration || 1); seek.value = Math.round(((v.currentTime - lo) / Math.max(1, hi - lo)) * 1000); }
     if (tm) tm.textContent = a != null ? rlClock(v.currentTime - a) + ' / ' + rlClock(b - a) : rlClock(v.currentTime);
   });
-  // tap: pause / play; hold: double speed while held
-  let held = 0, fast = false, rate = 1;
-  v.addEventListener('pointerdown', () => { held = setTimeout(() => { fast = true; rate = v.playbackRate; v.playbackRate = Math.max(2, rate * 2); const r = R(); if (r) r.root.classList.add('fast'); }, 350); });
-  const end = tap => { clearTimeout(held); if (fast) { fast = false; v.playbackRate = rate; const r = R(); if (r) r.root.classList.remove('fast'); } else if (tap) v.paused ? v.play().catch(() => {}) : v.pause(); };
-  v.addEventListener('pointerup', () => end(true));
+  // a tap in the middle: pause / play; on the left or the right third (a finger): back or forward (10 s while marking the
+  // halves, 5 s in a moment); held: double speed while held
+  let held = 0, downX = null;
+  v.addEventListener('pointerdown', e => { downX = { x: e.clientX, touch: e.pointerType !== 'mouse' }; held = setTimeout(() => { held = 0; rlFast(v, true); }, 350); });
+  const end = (tap, e) => {
+    const wasHeld = !held; clearTimeout(held); held = 0;
+    if (v._fast) { rlFast(v, false); return; }
+    if (!tap || wasHeld) return;
+    const r = v.getBoundingClientRect(), f = e && downX ? (downX.x - r.left) / (r.width || 1) : 0.5;
+    if (downX && downX.touch && f < 0.33) { rlKey('back'); rlSkipSay(v, -1); }
+    else if (downX && downX.touch && f > 0.67) { rlKey('fwd'); rlSkipSay(v, 1); }
+    else v.paused ? v.play().catch(() => {}) : v.pause();
+  };
+  v.addEventListener('pointerup', e => end(true, e));
   v.addEventListener('pointercancel', () => end(false));
-  v.addEventListener('pointerleave', () => end(false));
+  v.addEventListener('pointerleave', () => { if (held || v._fast) end(false); });
   v.addEventListener('contextmenu', e => e.preventDefault());
+}
+// double speed while held (a finger on the picture, or Space): the speed chosen before comes back when let go
+function rlFast(v, on){
+  const r = v && v._rl;
+  if (!v || !!v._fast === on) return;
+  if (on) { v._fast = v.playbackRate; v.playbackRate = Math.max(2, v.playbackRate * 2); if (v.paused) v.play().catch(() => {}); }
+  else { v.playbackRate = v._fast; v._fast = 0; }
+  if (r) r.root.classList.toggle('fast', on);
+}
+// „−10 с“ / „+10 с“ for a moment on the side tapped
+function rlSkipSay(v, dir){
+  const r = v._rl; if (!r) return;
+  let el = r.root.querySelector('.rskip');
+  if (!el) { el = document.createElement('div'); el.className = 'rskip'; r.root.appendChild(el); }
+  el.textContent = (dir < 0 ? '−' : '+') + (REELS.setup ? 10 : 5) + ' с';
+  el.className = 'rskip on ' + (dir < 0 ? 'l' : 'r');
+  clearTimeout(el._t); el._t = setTimeout(() => { el.className = 'rskip'; }, 600);
 }
 // a recording's <video> into a slide (root has a .rvslot), at the stretch a..b
 function rlUse(v, a, b, root){
@@ -4589,7 +4623,7 @@ function rlUse(v, a, b, root){
   root.classList.toggle('paused', v.paused);
   if (a != null && v.readyState >= 1 && (v.currentTime < a - 1 || v.currentTime > b)) v.currentTime = a;
   const seek = root.querySelector('.rseek'), sp = root.querySelector('.rspeed');
-  if (seek) seek.oninput = () => { const lo = a ?? 0, hi = b ?? (v.duration || 0); v.currentTime = lo + (seek.value / 1000) * (hi - lo); };
+  if (seek) seek.oninput = () => { const lo = a ?? 0, hi = b ?? (v.duration || 0), t = lo + (seek.value / 1000) * (hi - lo); if (a == null) rlJump(v, t); else v.currentTime = t; };
   if (sp) { sp.value = String(v.playbackRate); if (!sp.value) sp.value = '1'; sp.onchange = () => { v.playbackRate = Number(sp.value); }; }
 }
 // a recording waiting in the background: at its moment, so the start there is read too
@@ -4637,14 +4671,17 @@ function rlStart(){
 }
 const rlClock = t => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 const rlVideo = () => $('#reels .rsetup .rvid') || $(`#reels [data-rli="${REELS.i}"] .rvid`);
+// a big jump in a whole recording: to the nearest key frame where the browser can (Safari, Firefox) — it lands at once,
+// the marking then fine-tunes; elsewhere to the exact second
+const rlJump = (v, t) => { if (typeof v.fastSeek === 'function') v.fastSeek(t); else v.currentTime = t; };
 function rlKey(k){
   const v = rlVideo();
   if (!v) return;
   if (k === 'play') v.paused ? v.play().catch(() => {}) : v.pause();
   else if (k === 'back') v.currentTime = Math.max(0, v.currentTime - (REELS.setup ? 10 : 5));
   else if (k === 'fwd') v.currentTime = v.currentTime + (REELS.setup ? 10 : 5);
-  else if (k === 'back60') v.currentTime = Math.max(0, v.currentTime - 60);
-  else if (k === 'fwd60') v.currentTime = v.currentTime + 60;
+  else if (k === 'back60') rlJump(v, Math.max(0, v.currentTime - 60));
+  else if (k === 'fwd60') rlJump(v, v.currentTime + 60);
   else if (k === 'mute') { v.muted = !v.muted; REELS.muted = v.muted; }
   else if (k === 'full') { const el = v.closest('.rvwrap'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); } catch (e) { /* not offered */ } }
 }
@@ -4691,6 +4728,26 @@ function rlTrim(idx){
     if (j >= 0) REELS.i = j;
     const list = $('#reels .rlist'); if (list) list.scrollTop = REELS.i * list.clientHeight;
     rlPaint();
+  }, 400);
+}
+// „Гледай целия мач“ from the halves marking: the match's own player (its events, the halves), at the same moment;
+// Кадри step aside and come back to the marking when it closes
+function rlFull(){
+  const s = REELS.setup; if (!s) return;
+  const got = EBFU_V.m[s.m.league + '|' + s.m.id]; if (!got) return;
+  const j = Math.max(0, got.v.findIndex((v, i) => recKey(s.m, v, i) === s.rec));
+  const v = $('#reels .rsetup .rvid'), t = v ? v.currentTime : 0;
+  s.keep = t; s.cued = null; s.paused = true;
+  RL_POOL.forEach(x => x.pause());
+  $('#reels').classList.add('away');
+  if (!EVENTS[String(s.m.id)]) loadEvents(s.m).catch(() => {});
+  ebfuPlay(s.m, j, t);
+  clearInterval(RL_AWAY);
+  RL_AWAY = setInterval(() => {
+    if (VPlayer.isOpen()) return;
+    clearInterval(RL_AWAY); RL_AWAY = 0;
+    const box = $('#reels'); if (box) box.classList.remove('away');
+    if (REELS.open) { rlBuild(); rlPaint(); }
   }, 400);
 }
 // ── connecting ebfu.net from here: a small form over the slides ──
@@ -4746,10 +4803,11 @@ function rlSetupHtml(){
       ${recs.length > 1 ? `<select class="rsrec" aria-label="Запис">${recs.map(r => `<option value="${esc(r.rec)}"${r.rec === rec ? ' selected' : ''}>${r.rec.endsWith('|home') ? 'Записът на домакина' : r.rec.endsWith('|away') ? 'Записът на госта' : 'Запис'}</option>`).join('')}</select>` : ''}</div>
     <div class="rsvid ${done ? 'ok' : 'todo'}">${src ? `<div class="rvslot"></div>${rlOver(true)}` : why}
       <div class="rsflag">${done ? '✓ Полувремената са отбелязани' : 'Отбележете началото на двете полувремена'}</div></div>
-    ${done ? `<div class="rsdone">${REELS.mode === 'halves' ? '<button class="primary" data-rlnext>Следващ мач</button>' : '<button class="primary" data-rlsetclose>Към моментите</button>'}</div>` : ''}
+    ${done ? `<div class="rsdone">${REELS.mode === 'halves' ? `<button class="rsnext" data-rlnext>Следващ мач<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>` : `<button class="rsnext" data-rlsetclose>Към моментите<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>`}</div>` : ''}
     <div class="rsmark">${btn('k1', 'Начало на 1-вото')}${btn('k2', 'Начало на 2-рото')}</div>
+    ${src ? '<button class="rsfull" data-rlfull><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Гледай целия мач</button>' : ''}
     ${before}
-    <p class="rshint">Задръжте видеото за 2×. Краищата на полувремената се смятат сами.</p></div>`;
+    <p class="rshint">Задръжте видеото (или Интервал) за 2×. Докосване вляво или вдясно: 10 секунди назад или напред. Краищата на полувремената се смятат сами.</p></div>`;
 }
 // the recording opens where the next mark is likely: a minute before the kick-off, or after the break
 // the connect form opens by itself only when it is needed: a recording is wanted now, none is known for the match, the
@@ -4813,7 +4871,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno]');
+  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -4826,6 +4884,7 @@ document.addEventListener('click', e => {
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
   else if ('rlpopclose' in d) { REELS.pop = false; REELS.popNo = true; rlPaint(); }
   else if (d.rltrim) rlTrim(Number(d.rltrim));
+  else if ('rlfull' in d) rlFull();
   else if ('rlbefore' in d && REELS.setup) { const v = $('#reels .rsetup .rvid'); REELS.setup.before = true; REELS.setup.keep = v ? v.currentTime : null; REELS.setup.cued = null; REELS.setup.paused = v ? v.paused : false; rlPaint(); const i = $('#reels .rsbefore input'); if (i) i.focus(); }
   else if ('rlbfno' in d && REELS.setup) { const v = $('#reels .rsetup .rvid'); REELS.setup.before = false; REELS.setup.bfBad = false; REELS.setup.keep = v ? v.currentTime : null; REELS.setup.cued = null; rlPaint(); }
   else if (d.rlretry) { const [lg, r] = d.rlretry.split('|'); delete EBFU_ERR[d.rlretry]; REELS.asked.delete(d.rlretry); ebfuLook(lg, Number(r)); rlStart(); }
@@ -4848,14 +4907,22 @@ document.addEventListener('change', e => {
   const sel = e.target.closest('#reels .rsrec');
   if (sel && REELS.setup) { REELS.setup.rec = sel.value; REELS.setup.keep = null; rlPaint(); }
 }, true);
+// Space let go: a tap plays or pauses; after holding, the speed from before comes back
+let RL_SPACE = 0;
+document.addEventListener('keyup', e => {
+  if (e.key !== ' ' || !RL_SPACE) return;
+  const was = RL_SPACE; RL_SPACE = 0;
+  if (was === -1) rlFast(rlVideo(), false); else { clearTimeout(was); rlKey('play'); }
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
 document.addEventListener('keydown', e => {
   if (!REELS.open || REELS.pop || RL_AWAY || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
   const k = e.key;
   if (k === 'Escape') { REELS.setup ? (REELS.setup = null, rlBuild(), rlPaint()) : reelsClose(); }
-  else if (REELS.setup) { if (k === ' ') rlKey('play'); else if (k === 'ArrowLeft') rlKey('back'); else if (k === 'ArrowRight') rlKey('fwd'); else return; }
+  else if (k === ' ') { if (!e.repeat && !RL_SPACE) { RL_SPACE = setTimeout(() => { RL_SPACE = -1; rlFast(rlVideo(), true); }, 280); } }
+  else if (REELS.setup) { if (k === 'ArrowLeft') rlKey('back'); else if (k === 'ArrowRight') rlKey('fwd'); else return; }
   else if (['ArrowDown', 'Enter', 'PageDown', 'j', 'J'].includes(k)) rlGo(1);
   else if (['ArrowUp', 'PageUp', 'k', 'K'].includes(k)) rlGo(-1);
-  else if (k === ' ') rlKey('play');
   else if (k === 'ArrowLeft') rlKey('back');
   else if (k === 'ArrowRight') rlKey('fwd');
   else return;
