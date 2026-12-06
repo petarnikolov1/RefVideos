@@ -198,3 +198,7 @@ grant execute on function private.note_shared(text, uuid) to anon, authenticated
 drop policy if exists "match user events: read" on public.match_user_events;
 create policy "match user events: read" on public.match_user_events for select using (
   not private or created_by = (select auth.uid()) or private.note_shared(match_id, created_by));
+
+-- match_user_events_offside: an offside (Засада) as an event a member marks
+alter table public.match_user_events drop constraint if exists match_user_events_k_check;
+alter table public.match_user_events add constraint match_user_events_k_check check (k = any (array['goal','pen','og','miss','y','yr','r','sub','var','void','other','dispute','warn','off']));

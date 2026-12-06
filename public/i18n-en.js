@@ -387,6 +387,7 @@ window.BGRW_EN = {
     'Пипнете място в лентата на видеото — минутата се попълва сама.': 'Tap a place on the video\'s bar: the minute fills in by itself.',
     'Пипнете място в лентата на видеото — минутата и секундата се попълват сами.': 'Tap a place on the video\'s bar: the minute and the second fill in by itself.',
     'Гол от дузпа': 'Penalty goal', 'Автогол': 'Own goal', 'Пропусната дузпа': 'Missed penalty', 'Втори жълт картон': 'Second yellow card', 'Червен картон': 'Red card', 'Жълт картон': 'Yellow card', 'Смяна': 'Substitution',
+    'Добави бележка': 'Add a note', 'Бележки от мача': 'Notes from the match', 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Всяка може да е лична (за вас и тези, с които я споделите) или публична.': 'Take your notes on the match here — a dispute, a verbal warning, a moment to review. Each can be private (for you and those you share it with) or public.', 'Засада': 'Offside', 'засада': 'offside',
     'Начало на 1-вото': 'Start of the 1st half', 'Начало на 2-рото': 'Start of the 2nd half', 'при първия сигнал': 'at the first whistle',
     'Отбележете началото на двете полувремена': 'Mark the start of both halves', '✓ Полувремената са отбелязани': '✓ The halves are marked',
     'Задръжте видеото за 2×. Краищата на полувремената се смятат сами.': 'Hold the video for 2×. The ends of the halves are worked out.',

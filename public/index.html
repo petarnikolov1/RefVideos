@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=47a45d0f"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=7b60c5db"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1505,7 +1505,7 @@
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=f4b6fcec"></script>
+<script src="/vplayer.js?v=9ee5a67d"></script>
 <script>
 (() => {
 'use strict';
@@ -7017,6 +7017,7 @@ let REASONS = null;   // the admins' wording of the reasons: the statistics' tex
 const recKey = (m, v, i) => `${m.league}|${m.id}|${(v && v.by) || i}`;
 const canAddEv = m => isAdmin() || (approved() && USER_LG.has(m.league));   // a public event (the Third League's)
 const canMark = m => canAddEv(m) || canNote(m);
+const canPubNote = m => canMark(m);   // every member who can take notes in a match chooses: private or public
 async function loadEvents(m, again){
   const id = String(m.id), had = EVENTS[id], who = USER ? USER.id : '';
   if (!NOTE_LG.has(m.league) || !SB || (!EVENT_LG.has(m.league) && !approved())) return;
@@ -7153,8 +7154,9 @@ function evTarget(m, e, rec, stop){
 }
 const EV_VOID = { 'гол': 'гол', 'жк': 'жълт картон', 'чк': 'червен картон', 'дузпа': 'дузпа' };
 const EV_KIND = [['goal', 'Гол'], ['pen', 'Гол от дузпа'], ['og', 'Автогол'], ['miss', 'Пропусната дузпа'], ['y', 'Жълт картон'], ['yr', 'Втори жълт картон'],
-  ['r', 'Червен картон'], ['sub', 'Смяна'], ['var', 'ВАР проверка'], ['void', 'Отменено след ВАР'], ['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['other', 'Друго']];
+  ['r', 'Червен картон'], ['sub', 'Смяна'], ['off', 'Засада'], ['var', 'ВАР проверка'], ['void', 'Отменено след ВАР'], ['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['other', 'Друго']];
 const cardMark = k => `<span class="cd ${k}" aria-hidden="true"></span>`;
+const offMark = '<svg class="evi" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="4.8" y="2.2" width="8.4" height="6" fill="#ffd23f"/><rect x="4.8" y="2.2" width="4.2" height="3" fill="#ef3b36"/><rect x="9" y="5.2" width="4.2" height="3" fill="#ef3b36"/></svg>';
 const ballMark = '<svg class="evi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6l2.6 1.9-1 3.1H6.4l-1-3.1z" fill="currentColor"/></svg>';
 const reason = w => (REASONS && REASONS[w]) || w || '';
 // a player's shirt number for an event: the one the statistics or the member gave, else the match's team sheet
@@ -7187,6 +7189,7 @@ function evText(ev){
       : `<span class="vt">ВАР</span>${P(ev.p, n1)}<span>${why || esc(ev.txt || '')}</span>`;
     case 'void': return `<span class="vt">ВАР</span><span>отменен ${esc(EV_VOID[ev.what] || ev.what || 'момент')}</span>${ev.p ? P(ev.p, n1) : ''}${ev.why ? soft(why) : ''}`;
     case 'dispute': return `<span class="vt">Спор</span>${P(ev.p, n1)}${why ? `<span>${why}</span>` : ''}`;
+    case 'off': return `${offMark}${P(ev.p, n1)}${soft('засада')}${var1}`;
     case 'warn': return `<span class="vt">Устно предупр.</span>${P(ev.p, n1)}${why ? `<span>${why}</span>` : ''}`;
     default: return `${P(ev.p, n1)}${why ? `<span>${why}</span>` : esc(ev.txt || '')}`;
   }
@@ -7262,7 +7265,7 @@ function evListHtml(m, where, row, rec){
       : canEditEv(ev) ? `<span class="evacts"><button class="evedit" data-eved="${esc(evKey(ev))}" aria-label="Промени" title="Промени">${pencil}</button><button class="evedit evdelb" data-evdelq="${esc(evKey(ev))}" aria-label="Изтрий" title="Изтрий">${trash}</button></span>` : '';
     const who = ev.priv ? (ev.own ? ' priv' : ' shared') : ev.uid ? ' mine' : ev.fixed ? ' fixed' : '';
     // (one's own note, where public events may be added: its tag is a switch between private and public)
-    const flip = ev.uid && ev.own && !ev.gone && approved() && canAddEv(m);
+    const flip = ev.uid && ev.own && !ev.gone && approved() && canPubNote(m);
     const tag = flip ? (ev.priv ? `<button class="evtag evflip" data-evflip="${esc(ev.uid)}" title="Само за вас и за тези, с които споделите. Натиснете, за да се вижда от всички" aria-label="Лично. Направи го публично">${LOCK}лично</button>`
         : `<button class="evtag evflip pub" data-evflip="${esc(ev.uid)}" title="Вижда се от всички. Натиснете, за да е само за вас" aria-label="Публично. Направи го лично">${UNLOCK}публично</button>`)
       : ev.priv ? `<span class="evtag" title="${ev.own ? 'Вижда се само от вас и от тези, с които споделите' : 'Лична бележка, споделена с вас'}">${ev.own ? `${LOCK}лично` : `от <span data-noi18n>${esc(MEMBER_NAMES[ev.by] || 'член')}</span>`}</span>` : '';
@@ -7364,7 +7367,7 @@ function evFormHtml(m, ev){
   const opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${l}</option>`;
   const at = EV_FORM.t != null ? `<span class="evw">в записа ${hms(EV_FORM.t)}</span>` : ev && ev.t != null ? `<span class="evw">в записа ${hms(ev.t)}</span>` : '';
   const sq = squadOf(m), goal = ['goal', 'pen', 'og'].includes(f.k);
-  const priv = base ? '' : canAddEv(m) && !(ev && ev.uid && !ev.own)
+  const priv = base ? '' : canPubNote(m) && !(ev && ev.uid && !ev.own)
     ? evVisHtml(ev ? ev.priv : EV_PRIV_K.has(f.k))
     : `<input type="hidden" name="private" value="on"><p class="evf-note">${LOCK}Лична бележка: вижда се само от вас и от тези, с които я споделите.</p>`;
   return `<form class="evform" data-evform="${esc(ev ? evKey(ev) : 'new')}" autocomplete="off">
@@ -7404,8 +7407,8 @@ function repHtml(m){
   const none = !r.busy && r.done && !r.items.length ? (r.kind === 'text' ? `<p class="evf-err">Не разчетох събития от текста. Всеки ред трябва да има минута, напр. „23' жълт картон Иван Петров“.</p>`
     : '<p class="evf-err">Не разчетох събития. Проверете дали на снимките се виждат таблиците „Предупреждения“, „Отбелязани голове“ и „Смени“.</p>') : '';
   const unread = r.unread && r.unread.length ? `<details class="evrep-unread"><summary>Неразчетени редове (${r.unread.length})</summary><ul>${r.unread.map(l => `<li data-noi18n>${esc(l)}</li>`).join('')}</ul>
-      <p class="muted">Добавете ги на ръка с „${canAddEv(m) ? 'Добави събитие' : 'Добави лична бележка'}“.</p></details>` : '';
-  const priv = r.items.length ? (canAddEv(m) ? `<label class="evf-c"><input type="checkbox" data-evrep-priv${r.priv ? ' checked' : ''}><span>Само за мен — вижда се само от вас и от тези, с които споделите бележките си</span></label>`
+      <p class="muted">Добавете ги на ръка с „${canAddEv(m) ? 'Добави събитие' : 'Добави бележка'}“.</p></details>` : '';
+  const priv = r.items.length ? (canPubNote(m) ? `<label class="evf-c"><input type="checkbox" data-evrep-priv${r.priv ? ' checked' : ''}><span>Само за мен — вижда се само от вас и от тези, с които споделите бележките си</span></label>`
     : `<p class="evf-note">${LOCK}Ще се добавят като ваши лични бележки: виждат се само от вас и от тези, с които ги споделите.</p>`) : '';
   return `<div class="evrep">
     <h4>Попълване от протокола на мача</h4>
@@ -7450,7 +7453,7 @@ async function repRead(m, files, text){
 }
 async function repSave(m){
   if (!REP || REP.busy) return;
-  const id = String(m.id), at = new Date().toISOString(), priv = canAddEv(m) ? !!REP.priv : true;
+  const id = String(m.id), at = new Date().toISOString(), priv = canPubNote(m) ? !!REP.priv : true;
   const cut = (s, n) => s ? String(s).slice(0, n) : null;
   const rows = REP.items.filter(x => x.on).map(({ e }) => {
     const t = parseMin(e.min);
@@ -7486,7 +7489,7 @@ async function evPrivSet(m, ids, priv){
   eventsPaint();
 }
 function privHtml(m, where){
-  if (!approved() || !USER || !canAddEv(m)) return '';
+  if (!approved() || !USER || !canPubNote(m)) return '';
   const id = String(m.id), mine = ownNotes(m), priv = mine.filter(u => u.private).length, pub = mine.length - priv;
   const msg = EV_MSG && EV_MSG.mid === id ? `<p class="evf-err" role="status">${esc(EV_MSG.text)}</p>` : '';
   if (!mine.length) return msg;
@@ -7594,8 +7597,8 @@ function evInput(e, m){
 function eventsHtml(m){
   if (!NOTE_LG.has(m.league) || (!EVENT_LG.has(m.league) && !canNote(m))) return '';
   const id = String(m.id), st = EVENTS[id], pub = EVENT_LG.has(m.league);
-  const box = body => `<section class="msec mevents" data-mev="${esc(m.league + '|' + m.id)}"><h2>${pub ? 'Събития в мача' : 'Моите бележки от мача'}</h2>${body}</section>`;
-  const add = canMark(m) && m.status !== 'scheduled' ? `<button class="small" data-evadd>${canAddEv(m) ? 'Добави събитие' : 'Добави лична бележка'}</button><button class="small" data-evrep>От протокола</button>` : '';
+  const box = body => `<section class="msec mevents" data-mev="${esc(m.league + '|' + m.id)}"><h2>${pub ? 'Събития в мача' : 'Бележки от мача'}</h2>${body}</section>`;
+  const add = canMark(m) && m.status !== 'scheduled' ? `<button class="small" data-evadd>${canAddEv(m) ? 'Добави събитие' : 'Добави бележка'}</button><button class="small" data-evrep>От протокола</button>` : '';
   const repOpen = REP && REP.mid === id, repBox = repOpen ? repHtml(m) : '', repSaid = REP_SAID && REP_SAID.mid === id ? `<p class="msg ok evrep-said">${esc(REP_SAID.text)}</p>` : '';
   if (!st || st === 'loading') return m.status === 'scheduled' ? '' : box(LOADING('Зареждане…', true));
   if (st.err) return box(`<p class="mempty">Събитията не се заредиха: ${esc(st.err)}</p>`);
@@ -7604,7 +7607,7 @@ function eventsHtml(m){
   // (where the halves start and end in the recording, once anyone has marked a moment of it: rows of the list)
   const rec = approved() ? evRecording(m) : null, withHalves = !!(rec && rec.mk);
   const empty = stats ? (m.status === 'live' ? 'Събитията се появяват тук по време на мача.' : 'Още няма описани събития за този мач.')
-    : !pub ? 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Виждат се само от вас и от тези, с които ги споделите.'
+    : !pub ? 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Всяка може да е лична (за вас и тези, с които я споделите) или публична.'
     : `Още няма отбелязани събития.${approved() ? ' Отбележете ги, докато гледате целия мач: в детайлите на плейъра има бутони „Гол“, „Жълт картон“ и другите, които записват момента.' : ''}`;
   if (!list.length && !formOpen && !withHalves) {
     if (m.status === 'scheduled') return '';
@@ -7672,7 +7675,8 @@ const evById = (m, key) => mergedEvents(m).find(e => evKey(e) === key) || null;
 // the events' buttons, on the match page and in the player's details (where: 'page' | 'player')
 function evClick(e, m, where, ctx){
   const id = String(m.id), b = s => e.target.closest(s);
-  if (b('[data-evrep]')) { REP = { mid: id, busy: false, items: [], priv: false }; REP_SAID = null; EV_FORM = null; eventsPaint();
+  // (the report's notes: private to begin with where public events are not this member's league's)
+  if (b('[data-evrep]')) { REP = { mid: id, busy: false, items: [], priv: !canAddEv(m) }; REP_SAID = null; EV_FORM = null; eventsPaint();
     setTimeout(() => { const f = document.querySelector('[data-evrep-file]'); if (f) f.focus(); }, 50); return true; }
   if (b('[data-evrep-close]')) { REP = null; eventsPaint(); return true; }
   if (b('[data-evrep-save]')) { repSave(m); return true; }
@@ -7790,7 +7794,7 @@ async function evSave(m, form){
       // (marked in the player with the minute the marks gave: the minute follows the marks from now on)
       const auto = !!(EV_FORM && EV_FORM.rec && EV_FORM.t != null && String(f.get('min') || '').trim() === String(EV_FORM.min || '').trim());
       const vid = EV_FORM && EV_FORM.vid;
-      const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(vid ? { rec: vid.rec, t: vid.t, min_auto: false } : EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
+      const ins = { ...row, private: priv || !canPubNote(m), match_id: id, created_by: USER.id, ...(vid ? { rec: vid.rec, t: vid.t, min_auto: false } : EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
       const { error } = await SB.from('match_user_events').insert(ins); if (error) throw error;
     }
     const art = !ev && EV_FORM && EV_FORM.art && ART_GO, here = art && EV_FORM.t != null;
@@ -7937,8 +7941,8 @@ const halfGo = (key, t) => Math.round(Math.max(0, t - (key[0] === 'k' ? 3 : 8)))
 // the player's details beside a recording: a mark of this moment (who may), the events with where the halves start and end (to mark, to jump to)
 function ebfuDetailsHtml(m, v, i){
   const id = String(m.id), rec = recKey(m, v, i), mk = (MARKS[id] || {})[rec] || {}, st = EVENTS[id], row = st && st.row;
-  const quick = canMark(m) ? `<div class="vmk"><h4>Отбележи този момент</h4><div class="evq">${(canAddEv(m) ? [['goal', 'Гол'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['sub', 'Смяна'], ['var', 'ВАР'], ['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['other', 'Друго']]
-    : [['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['goal', 'Гол'], ['other', 'Друго']])
+  const quick = canMark(m) ? `<div class="vmk"><h4>Отбележи този момент</h4><div class="evq">${(canAddEv(m) ? [['goal', 'Гол'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['sub', 'Смяна'], ['off', 'Засада'], ['var', 'ВАР'], ['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['other', 'Друго']]
+    : [['dispute', 'Спор'], ['warn', 'Устно предупреждение'], ['y', 'Жълт картон'], ['r', 'Червен картон'], ['goal', 'Гол'], ['off', 'Засада'], ['other', 'Друго']])
     .map(([k, l]) => `<button class="small" data-evq="${k}">${l}</button>`).join('')}</div></div>` : '';
   const list = evListHtml(m, 'player', row, { i, mk, key: rec, got: EBFU_V.m[m.league + '|' + m.id] });
   return artBoxHtml(m, rec) + quick + `<div class="vev"><h4>Събития</h4>${list}
@@ -7975,7 +7979,7 @@ function matchMinuteLabel(m, rec, t){
 }
 // a match's events on the player's bar: where each is in this recording (marked there, else from its minute and the
 // halves: the middle of the minute), with a line for the tip („67′ Жълт картон: 4 Иван Колев“)
-const EV_BAR_NAME = { goal: 'Гол', pen: 'Гол от дузпа', og: 'Автогол', miss: 'Пропусната дузпа', y: 'Жълт картон', yr: 'Втори жълт картон', r: 'Червен картон', sub: 'Смяна', var: 'ВАР', void: 'ВАР', dispute: 'Спор', warn: 'Устно предупреждение', left: 'Напусна' };
+const EV_BAR_NAME = { off: 'Засада', goal: 'Гол', pen: 'Гол от дузпа', og: 'Автогол', miss: 'Пропусната дузпа', y: 'Жълт картон', yr: 'Втори жълт картон', r: 'Червен картон', sub: 'Смяна', var: 'ВАР', void: 'ВАР', dispute: 'Спор', warn: 'Устно предупреждение', left: 'Напусна' };
 function evBarList(m, rec){
   const id = String(m.id), st = EVENTS[id];
   if (!st || st === 'loading' || st.err) return [];
@@ -7989,7 +7993,7 @@ function evBarList(m, rec){
     if (t == null) continue;
     const n1 = e.p ? String(e.n || evNum(e.mid, e.side, e.p)) : '', n2 = e.p2 ? String(e.n2 || evNum(e.mid, e.side, e.p2)) : '';
     const what = e.k === 'sub' ? `Смяна: ↑ ${who(e.p, n1)}${e.p2 ? ' ↓ ' + who(e.p2, n2) : ''}` : `${EV_BAR_NAME[e.k] || 'Момент'}${e.p ? ': ' + who(e.p, n1) : ''}`;
-    out.push({ t, k: e.k, label: `${e.min ? e.min + '′ ' : ''}${what}` });
+    out.push({ t, k: e.k, side: e.side || '', label: `${e.min ? e.min + '′ ' : ''}${what}` });
   }
   return out;
 }

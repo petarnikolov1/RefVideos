@@ -118,15 +118,18 @@
   .vp-mk{position:absolute;top:0;bottom:0;background:rgba(238,243,236,.5);box-shadow:inset 2px 0 0 #eef3ec,inset -2px 0 0 #eef3ec;pointer-events:none}
   .vp-mk.one{width:3px !important;margin-left:-1px;background:#eef3ec;box-shadow:none}
   /* a match's events on the bar: goals, cards, substitutions (item.events() → [{ t, k, label }]) */
-  .vp-evs{position:absolute;left:0;right:0;top:0;height:22px;pointer-events:none}
-  .vp-ev{position:absolute;top:7px;transform:translateX(-50%);width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)}
-  .vp-ev.k-y{width:6px;height:9px;top:6px;border-radius:1.5px;background:#ffd400}
-  .vp-ev.k-r,.vp-ev.k-yr{width:6px;height:9px;top:6px;border-radius:1.5px;background:#e5322d}
-  .vp-ev.k-yr{background:linear-gradient(135deg,#ffd400 50%,#e5322d 50%)}
-  .vp-ev.k-sub{width:3px;height:10px;top:6px;border-radius:1px;background:#9fd8c3}
-  .vp-ev.k-var{width:7px;height:7px;top:7.5px;border-radius:1px;background:#b9a7ff;transform:translateX(-50%) rotate(45deg)}
-  .vp-ev.k-o{width:5px;height:5px;top:8.5px;background:#cfd8d3}
-  .vp-ev.near{transform:translateX(-50%) scale(1.5)}.vp-ev.k-var.near{transform:translateX(-50%) rotate(45deg) scale(1.5)}
+  /* a match's events on the bar: the home team's above it, the away team's below, each an icon on a stem */
+  .vp-seek.has-ev{height:70px}
+  .vp-seek.has-ev .vp-tr{top:32px}.vp-seek.has-ev:hover .vp-tr,.vp-seek.has-ev.drag .vp-tr{top:31px}
+  .vp-seek.has-ev .vp-knob{top:28px}
+  .vp-seek.has-ev .vp-tip{bottom:72px}
+  .vp-evs{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}
+  .vp-ev{position:absolute;top:0;bottom:0;width:0}
+  .vp-ev i{position:absolute;left:-1px;width:2px;background:rgba(255,255,255,.55)}
+  .vp-ev svg{position:absolute;left:-9px;width:18px;height:18px;transition:transform .12s;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .vp-ev.up i{top:20px;height:12px}.vp-ev.up svg{top:2px;transform-origin:50% 100%}
+  .vp-ev.dn i{top:38px;height:12px}.vp-ev.dn svg{top:50px;transform-origin:50% 0}
+  .vp-ev.near svg{transform:scale(1.35)}
   .vp-knob{position:absolute;top:5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--vpa);transform:scale(0);transition:transform .12s;box-shadow:0 0 0 3px rgba(45,212,191,.25)}
   .vp-seek:hover .vp-knob,.vp-seek.drag .vp-knob,.vp-seek:focus-visible .vp-knob{transform:scale(1)}
   .vp-seek:focus-visible{outline:none}
@@ -1122,8 +1125,31 @@
     const key = (x && x.id) + '|' + Math.round(d) + '|' + lo() + '|' + list.map(e => e.k + Math.round(e.t)).join(',');
     if (!force && key === evKey) return;
     evKey = key; evList = list.map(e => ({ ...e, p: (e.t - lo()) / d })).filter(e => e.p >= 0 && e.p <= 1);
-    box.innerHTML = evList.map((e, i) => `<span class="vp-ev k-${['goal', 'pen', 'og', 'y', 'r', 'yr', 'sub', 'var'].includes(e.k) ? (['pen', 'og'].includes(e.k) ? 'goal' : e.k) : 'o'}" data-i="${i}" style="left:${(e.p * 100).toFixed(3)}%"></span>`).join('');
+    SEEK.classList.toggle('has-ev', evList.length > 0);
+    box.innerHTML = evList.map((e, i) => `<span class="vp-ev ${e.side === 'a' ? 'dn' : 'up'}" data-i="${i}" style="left:${(e.p * 100).toFixed(3)}%"><i></i><svg viewBox="0 0 24 24" aria-hidden="true">${evIcon(e.k, i)}</svg></span>`).join('');
   }
+  // the icons: a football (shaded), a yellow / red / second yellow card, a substitution (green in, red out), an offside
+  // flag, a VAR screen, and a grey diamond for the rest
+  const BALL = (() => {
+    const P = (cx, cy, r, rot) => [0, 1, 2, 3, 4].map(i => [cx + r * Math.cos((rot + 72 * i) * Math.PI / 180), cy + r * Math.sin((rot + 72 * i) * Math.PI / 180)]);
+    const pt = L => L.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+    const inner = P(12, 12, 3.8, -90), outer = [], seams = [];
+    for (let i = 0; i < 5; i++) { const a = -90 + 72 * i, o = P(12 + 10 * Math.cos(a * Math.PI / 180), 12 + 10 * Math.sin(a * Math.PI / 180), 3.4, a + 180); outer.push(o); seams.push([inner[i], o[0]]); }
+    for (let i = 0; i < 5; i++) { seams.push([outer[i][4], outer[(i + 1) % 5][1]]); for (const v of [outer[i][2], outer[i][3]]) { const dx = v[0] - 12, dy = v[1] - 12, k = 12.6 / Math.hypot(dx, dy); seams.push([v, [12 + dx * k, 12 + dy * k]]); } }
+    const d = seams.map(([a, b]) => `M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`).join('');
+    return id => `<defs><radialGradient id="vpg${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".72" stop-color="#e6e9ec"/><stop offset="1" stop-color="#8f979f"/></radialGradient><clipPath id="vpc${id}"><circle cx="12" cy="12" r="10.6"/></clipPath></defs>`
+      + `<circle cx="12" cy="12" r="10.6" fill="url(#vpg${id})"/><g clip-path="url(#vpc${id})"><path d="${d}" stroke="#111" stroke-width=".7" fill="none" stroke-linecap="round"/>${outer.map(o => `<polygon points="${pt(o)}" fill="#111"/>`).join('')}<polygon points="${pt(inner)}" fill="#111"/></g><circle cx="12" cy="12" r="10.6" fill="none" stroke="#111" stroke-width=".8"/>`;
+  })();
+  const EV_IC = {
+    y: '<rect x="6" y="3" width="12" height="18" rx="2.2" fill="#ffd23f"/>',
+    r: '<rect x="6" y="3" width="12" height="18" rx="2.2" fill="#ef3b36"/>',
+    yr: '<rect x="4" y="2" width="11" height="16" rx="2" fill="#ffd23f"/><rect x="9" y="6" width="11" height="16" rx="2" fill="#ef3b36" stroke="#141414" stroke-width="1"/>',
+    sub: '<rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#1b1d22"/><path d="M5.5 8.5h12M14.5 5.3l3.2 3.2-3.2 3.2" stroke="#22c55e" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 15.5h-12M9.5 12.3l-3.2 3.2 3.2 3.2" stroke="#ef4444" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    off: '<path d="M6 2.5v19.5" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round"/><rect x="7" y="3" width="14" height="10" fill="#ffd23f"/><rect x="7" y="3" width="7" height="5" fill="#ef3b36"/><rect x="14" y="8" width="7" height="5" fill="#ef3b36"/>',
+    var: '<rect x="1.5" y="3.5" width="21" height="14" rx="2.5" fill="#7c6cf6"/><path d="M9 21.5h6M12 17.5v4" stroke="#7c6cf6" stroke-width="2" stroke-linecap="round"/><text x="12" y="13.4" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="7.4" fill="#fff">VAR</text>',
+    o: '<rect x="5" y="5" width="14" height="14" rx="2.5" fill="#6b7380" transform="rotate(45 12 12)"/><circle cx="8.6" cy="12" r="1.3" fill="#fff"/><circle cx="12" cy="12" r="1.3" fill="#fff"/><circle cx="15.4" cy="12" r="1.3" fill="#fff"/>'
+  };
+  const evIcon = (k, i) => ['goal', 'pen', 'og'].includes(k) ? BALL(i) : EV_IC[k === 'void' ? 'var' : k] || EV_IC.o;
   // the events near a place on the bar (within 1.2% of it, the nearest first) — for the tip
   function eventsNear(p){
     const near = evList.map((e, i) => ({ e, i, d: Math.abs(e.p - p) })).filter(z => z.d <= 0.012).sort((a, b) => a.d - b.d);
