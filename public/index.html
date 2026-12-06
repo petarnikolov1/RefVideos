@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=7719c512"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=47a45d0f"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1505,7 +1505,7 @@
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=b83d2f97"></script>
+<script src="/vplayer.js?v=f4b6fcec"></script>
 <script>
 (() => {
 'use strict';
@@ -7370,7 +7370,7 @@ function evFormHtml(m, ev){
   return `<form class="evform" data-evform="${esc(ev ? evKey(ev) : 'new')}" autocomplete="off">
     <div class="evf-r"><label>Събитие <select name="k">${EV_KIND.map(([k, l]) => opt(k, l, f.k === k)).join('')}</select></label>
       <label>Минута <input type="text" name="min" value="${esc(f.min === 'пвр' ? 'почивка' : f.min || '')}" placeholder="23, 45+2, почивка" inputmode="text" size="7"></label>${at}
-      ${evVidMinOk() ? `<button type="button" class="small evminvid${EV_FORM.follow ? ' on' : ''}" data-evminvid aria-pressed="${!!EV_FORM.follow}" title="Минутата се взима от мястото във видеото">⌖ ${EV_FORM.follow ? 'Минутата следва видеото' : 'Минутата от видеото'}</button>${EV_FORM.follow ? '<span class="evw evminh">Пипнете място в лентата на видеото — минутата се попълва сама.</span>' : ''}` : ''}</div>
+      ${evVidMinOk() ? `<button type="button" class="small evminvid${EV_FORM.follow ? ' on' : ''}" data-evminvid aria-pressed="${!!EV_FORM.follow}" title="Минутата се взима от мястото във видеото">⌖ ${EV_FORM.follow ? 'Минутата следва видеото' : 'Минутата от видеото'}</button>${EV_FORM.follow ? '<span class="evw evminh">Пипнете място в лентата на видеото — минутата и секундата се попълват сами.</span>' : ''}` : ''}</div>
     <div class="evf-r"><label>Отбор <select name="side">${opt('h', esc(teamName(m.home_name)), f.side === 'h')}${opt('a', esc(teamName(m.away_name)), f.side === 'a')}${opt('', '—', !f.side)}</select></label>
       <label data-sf${goal ? '' : ' hidden'}>Резултат след гола <input type="text" name="s" value="${esc(f.s || '')}" placeholder="1-0" size="5"></label></div>
     <div class="evf-r">${pickField(m, sq, 'p', f)}${pickField(m, sq, 'p2', f)}</div>
@@ -7621,6 +7621,7 @@ function eventsHtml(m){
   return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${none}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${hist}${privHtml(m, 'page')}${shareHtml(m, 'page')}`);
 }
 function eventsPaint(){
+  if (VPlayer.isOpen && VPlayer.isOpen() && VPlayer.refreshEvents) setTimeout(() => VPlayer.refreshEvents(), 0);   // (the events on the bar too)
   if (window.VPlayer && VPlayer.isOpen() && EBFU_PLAYING) VPlayer.refreshDetails();
   const el = document.querySelector('.mevents[data-mev]');
   if (!FB.match) return;
@@ -7650,16 +7651,18 @@ function evFollow(){
   if (!EV_FORM || !EV_FORM.follow) return;
   const tick = () => {
     if (!EV_FORM || !EV_FORM.follow || !evVidMinOk()) { clearInterval(EV_FOLLOW_T); EV_FOLLOW_T = 0; return; }
-    const t = VPlayer.time(), lab = t == null ? '' : String(VPlayer.current().matchMinute(t) || '').replace(/^≈\s*/, '').replace(/′/g, '');
-    const inp = document.querySelector('.vp-info .evform input[name="min"]');
+    const x = VPlayer.current(), t = VPlayer.time(), lab = t == null ? '' : String(x.matchMinute(t) || '').replace(/^≈\s*/, '').replace(/′/g, '');
+    const inp = document.querySelector('.vp-info .evform input[name="min"]'), hnt = document.querySelector('.vp-info .evform .evminh');
+    if (t != null && x.rec) EV_FORM.vid = { rec: x.rec, t: Math.round(t * 10) / 10 };   // (the exact moment: saved with the event)
     if (inp && document.activeElement !== inp && /^\d{1,3}(\+\d{1,2})?$/.test(lab) && inp.value !== lab) inp.value = lab;
+    if (hnt && t != null) { const c = x.matchClock ? x.matchClock(t) : ''; hnt.textContent = `⌖ ${c ? c + ' от мача · ' : ''}в записа ${hms(t)} — пипнете друго място в лентата, за да го смените.`; }
   };
   tick();
   EV_FOLLOW_T = setInterval(tick, 300);
 }
 document.addEventListener('input', e => {
   if (e.target.name === 'min' && e.target.closest('.evform') && EV_FORM && EV_FORM.follow) {
-    EV_FORM.follow = false; evFollow();
+    EV_FORM.follow = false; EV_FORM.vid = null; evFollow();
     const b = e.target.closest('.evform').querySelector('[data-evminvid]');
     if (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); b.textContent = '⌖ Минутата от видеото'; }
     const hnt = e.target.closest('.evform').querySelector('.evminh'); if (hnt) hnt.remove();
@@ -7700,8 +7703,9 @@ function evClick(e, m, where, ctx){
     btn.classList.toggle('on', EV_FORM.follow); btn.setAttribute('aria-pressed', String(EV_FORM.follow));
     btn.textContent = '⌖ ' + (EV_FORM.follow ? 'Минутата следва видеото' : 'Минутата от видеото');
     let hnt = form && form.querySelector('.evminh');
-    if (EV_FORM.follow && !hnt && form) { hnt = document.createElement('span'); hnt.className = 'evw evminh'; hnt.textContent = 'Пипнете място в лентата на видеото — минутата се попълва сама.'; btn.after(hnt); }
+    if (EV_FORM.follow && !hnt && form) { hnt = document.createElement('span'); hnt.className = 'evw evminh'; hnt.textContent = 'Пипнете място в лентата на видеото — минутата и секундата се попълват сами.'; btn.after(hnt); }
     if (!EV_FORM.follow && hnt) hnt.remove();
+    if (!EV_FORM.follow) EV_FORM.vid = null;
     evFollow();
     return true;
   }
@@ -7772,14 +7776,21 @@ async function evSave(m, form){
       if (same && !ev.fixed) { /* nothing to correct */ }
       else if (ev.fixed) { const { error } = await SB.from('match_user_events').update(row).eq('id', ev.fixed); if (error) throw error; }
       else { const { error } = await SB.from('match_user_events').insert({ ...row, match_id: id, base_sig: ev.sig, created_by: USER.id }); if (error) throw error; }
+      if (EV_FORM && EV_FORM.vid) {   // the exact moment from the video: the event leads there (event_moments)
+        const vm = { event_ref: 's:' + id + ':' + ev.sig, match_id: id, rec: EV_FORM.vid.rec, a: Math.max(0, EV_FORM.vid.t - 5), b: EV_FORM.vid.t + 25, set_by: USER.id, updated_at: new Date().toISOString() };
+        const { error } = await SB.from('event_moments').upsert(vm, { onConflict: 'event_ref' }); if (error) throw error;
+        EVMOM[vm.event_ref] = vm;
+      }
     } else if (ev && ev.uid) {
       // (a moment whose minute followed the marks keeps following them while its minute is left as it was)
       const auto = !!(ev.rec && ev.t != null && ev.auto && String(f.get('min') || '').trim() === String(ev.min === 'пвр' ? 'почивка' : ev.min || '').trim());
-      const { error } = await SB.from('match_user_events').update({ ...row, ...(ev.own ? { private: priv } : {}), ...(ev.rec && ev.t != null ? { min_auto: auto } : {}) }).eq('id', ev.uid); if (error) throw error;
+      const vid = EV_FORM && EV_FORM.vid;   // (the exact moment from the video)
+      const { error } = await SB.from('match_user_events').update({ ...row, ...(ev.own ? { private: priv } : {}), ...(vid ? { rec: vid.rec, t: vid.t, min_auto: false } : ev.rec && ev.t != null ? { min_auto: auto } : {}) }).eq('id', ev.uid); if (error) throw error;
     } else {
       // (marked in the player with the minute the marks gave: the minute follows the marks from now on)
       const auto = !!(EV_FORM && EV_FORM.rec && EV_FORM.t != null && String(f.get('min') || '').trim() === String(EV_FORM.min || '').trim());
-      const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
+      const vid = EV_FORM && EV_FORM.vid;
+      const ins = { ...row, private: priv || !canAddEv(m), match_id: id, created_by: USER.id, ...(vid ? { rec: vid.rec, t: vid.t, min_auto: false } : EV_FORM && EV_FORM.rec ? { rec: EV_FORM.rec, t: EV_FORM.t, min_auto: auto } : {}) };
       const { error } = await SB.from('match_user_events').insert(ins); if (error) throw error;
     }
     const art = !ev && EV_FORM && EV_FORM.art && ART_GO, here = art && EV_FORM.t != null;
@@ -7938,6 +7949,17 @@ function ebfuDetailsHtml(m, v, i){
 // hovering the whole match's time bar: the minute of the match at that moment of the recording, from the half marks
 // („Преди мача“, „67′“, „45+2′“, „Почивка“ once the first half's end and the second's start are both marked, „След мача“
 // once the second half's end is); ≈ where a half's start is worked out rather than marked
+// the match's clock at a moment of the recording, to the second: '66:23', '45+1:20', '90+2:05' ('' outside the halves)
+function matchClockAt(m, rec, t){
+  const id = String(m.id), mk = (MARKS[id] || {})[rec], st = EVENTS[id], stop = (st && st.row && st.row.stop) || [];
+  const k = halves(mk, stop);
+  if (!k || t == null || t < k.k1) return '';
+  const ms = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  if (t >= k.k2) { const s = t - k.k2; return s > 45 * 60 ? '90+' + ms(s - 45 * 60) : ms(45 * 60 + s); }
+  if (!k.est.e1 && t >= k.e1) return '';
+  const s = t - k.k1;
+  return s > 45 * 60 ? '45+' + ms(s - 45 * 60) : ms(s);
+}
 function matchMinuteLabel(m, rec, t){
   const id = String(m.id), mk = (MARKS[id] || {})[rec], st = EVENTS[id], stop = (st && st.row && st.row.stop) || [];
   const k = halves(mk, stop);
@@ -7951,6 +7973,26 @@ function matchMinuteLabel(m, rec, t){
   const n = Math.floor((t - k.k1) / 60) + 1;
   return ap('k1') + (n > 45 ? `45+${n - 45}′` : `${n}′`);
 }
+// a match's events on the player's bar: where each is in this recording (marked there, else from its minute and the
+// halves: the middle of the minute), with a line for the tip („67′ Жълт картон: 4 Иван Колев“)
+const EV_BAR_NAME = { goal: 'Гол', pen: 'Гол от дузпа', og: 'Автогол', miss: 'Пропусната дузпа', y: 'Жълт картон', yr: 'Втори жълт картон', r: 'Червен картон', sub: 'Смяна', var: 'ВАР', void: 'ВАР', dispute: 'Спор', warn: 'Устно предупреждение', left: 'Напусна' };
+function evBarList(m, rec){
+  const id = String(m.id), st = EVENTS[id];
+  if (!st || st === 'loading' || st.err) return [];
+  const mk = (MARKS[id] || {})[rec], stop = (st.row && st.row.stop) || [], out = [];
+  const who = (p, n) => p ? (n ? n + ' ' : '') + p : '';
+  for (const e of mergedEvents(m)) {
+    if (e.gone || e.half) continue;
+    let t = null;
+    if (e.rec === rec && e.t != null) t = e.t;
+    else { const r = recTime(e, mk, stop); if (r) t = r.t + 5 + 30; }
+    if (t == null) continue;
+    const n1 = e.p ? String(e.n || evNum(e.mid, e.side, e.p)) : '', n2 = e.p2 ? String(e.n2 || evNum(e.mid, e.side, e.p2)) : '';
+    const what = e.k === 'sub' ? `Смяна: ↑ ${who(e.p, n1)}${e.p2 ? ' ↓ ' + who(e.p2, n2) : ''}` : `${EV_BAR_NAME[e.k] || 'Момент'}${e.p ? ': ' + who(e.p, n1) : ''}`;
+    out.push({ t, k: e.k, label: `${e.min ? e.min + '′ ' : ''}${what}` });
+  }
+  return out;
+}
 function ebfuPlay(m, i, at){
   const got = EBFU_V.m[m.league + '|' + m.id];
   if (!got || !got.v.length) return;
@@ -7958,7 +8000,7 @@ function ebfuPlay(m, i, at){
   const items = got.v.map((v, j) => { const by = ebfuBy(m, v);
     return { id: `ebfu:${m.league}:${m.id}:${j}`, title: `${teamName(m.home_name)} ${sc} ${teamName(m.away_name)}${two && by ? ` · запис на ${teamName(by)}` : ''}`,
       kind: 'file', src: v.url, alt: '/ebfu/file?u=' + encodeURIComponent(v.url), cors: false, heavy: true, retry: true, host: 'ebfu.net', href: v.url,
-      matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t) }; });
+      matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t), matchClock: t => matchClockAt(m, recKey(m, v, j), t), rec: recKey(m, v, j), events: () => evBarList(m, recKey(m, v, j)) }; });
   const h = matchHref(m) + '/full';
   if (location.hash !== h) { history.pushState({ vp: 1 }, '', h); EBFU_PUSHED = true; } else EBFU_PUSHED = false;
   EBFU_PLAYING = true;

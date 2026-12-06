@@ -17,6 +17,7 @@
 //   VPlayer.getRange()               the stretch being played, or null
 //                                     (update() with another file for the video on screen — another thumbKey — plays it)
 //   VPlayer.marks({ a, b })          the start and end being chosen for a new cut, shown on the bar; marks(null) clears
+//   VPlayer.refreshEvents()          draws again the item's events on the bar (item.events() → [{ t, k, label }])
 //   VPlayer.time(), seek(t)          the position in the video on screen, in seconds (time() is null when the player
 //                                     can't tell: another site's player); canCut() says whether it can
 //
@@ -116,6 +117,16 @@
   .vp-buf{background:rgba(255,255,255,.32)} .vp-played{background:var(--vpa)}
   .vp-mk{position:absolute;top:0;bottom:0;background:rgba(238,243,236,.5);box-shadow:inset 2px 0 0 #eef3ec,inset -2px 0 0 #eef3ec;pointer-events:none}
   .vp-mk.one{width:3px !important;margin-left:-1px;background:#eef3ec;box-shadow:none}
+  /* a match's events on the bar: goals, cards, substitutions (item.events() → [{ t, k, label }]) */
+  .vp-evs{position:absolute;left:0;right:0;top:0;height:22px;pointer-events:none}
+  .vp-ev{position:absolute;top:7px;transform:translateX(-50%);width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)}
+  .vp-ev.k-y{width:6px;height:9px;top:6px;border-radius:1.5px;background:#ffd400}
+  .vp-ev.k-r,.vp-ev.k-yr{width:6px;height:9px;top:6px;border-radius:1.5px;background:#e5322d}
+  .vp-ev.k-yr{background:linear-gradient(135deg,#ffd400 50%,#e5322d 50%)}
+  .vp-ev.k-sub{width:3px;height:10px;top:6px;border-radius:1px;background:#9fd8c3}
+  .vp-ev.k-var{width:7px;height:7px;top:7.5px;border-radius:1px;background:#b9a7ff;transform:translateX(-50%) rotate(45deg)}
+  .vp-ev.k-o{width:5px;height:5px;top:8.5px;background:#cfd8d3}
+  .vp-ev.near{transform:translateX(-50%) scale(1.5)}.vp-ev.k-var.near{transform:translateX(-50%) rotate(45deg) scale(1.5)}
   .vp-knob{position:absolute;top:5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--vpa);transform:scale(0);transition:transform .12s;box-shadow:0 0 0 3px rgba(45,212,191,.25)}
   .vp-seek:hover .vp-knob,.vp-seek.drag .vp-knob,.vp-seek:focus-visible .vp-knob{transform:scale(1)}
   .vp-seek:focus-visible{outline:none}
@@ -285,7 +296,7 @@
           <button class="vp-btn" data-a="side" aria-label="Списък" title="Списък">${IC.list}</button>
         </div>
         <div class="vp-ctrl">
-          <div class="vp-seek" role="slider" tabindex="0" aria-label="Позиция" aria-valuemin="0"><div class="vp-tr"><div class="vp-buf"></div><div class="vp-played"></div><div class="vp-mk" hidden></div></div><div class="vp-knob"></div><div class="vp-tip"></div></div>
+          <div class="vp-seek" role="slider" tabindex="0" aria-label="Позиция" aria-valuemin="0"><div class="vp-tr"><div class="vp-buf"></div><div class="vp-played"></div><div class="vp-mk" hidden></div></div><div class="vp-evs" aria-hidden="true"></div><div class="vp-knob"></div><div class="vp-tip"></div></div>
           <div class="vp-row">
             <button class="vp-btn" data-a="toggle" aria-label="Пусни / спри" title="Пусни / спри (интервал)">${IC.play}</button>
             <button class="vp-btn when-paused" data-a="fback" aria-label="Кадър назад" title="Кадър назад (,)">${IC.fback}</button>
@@ -674,6 +685,7 @@
       }
     }
     if (mk) drawMarks();
+    drawEvents();
     const d = span(), t = clamp(mTime() - lo(), 0, d || 0);
     if (!SEEK.classList.contains('drag')) {
       const p = d ? t / d : 0;
@@ -920,7 +932,12 @@
     const at = e => { const r = SEEK.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
     // (a whole match's recording also says the minute of the match there: item.matchMinute(seconds) → '67′', 'Почивка'…)
     const showTip = p => { const x = it(), mm = x && typeof x.matchMinute === 'function' ? x.matchMinute(lo() + p * span()) : '';
-      TIP.textContent = mm ? `${mm} · ${fmt(p * span())}` : fmt(p * span()); TIP.style.left = (p * 100) + '%'; };
+      const evs = eventsNear(p);
+      TIP.textContent = (mm ? `${mm} · ${fmt(p * span())}` : fmt(p * span())) + (evs.length ? ' — ' + evs.slice(0, 3).join(' · ') : '');
+      // (kept inside the bar at its ends: a long tip with events would go off the screen)
+      const W = SEEK.clientWidth, w = TIP.offsetWidth || 0;
+      TIP.style.left = (W && w ? clamp(p * W, w / 2, Math.max(w / 2, W - w / 2)) + 'px' : (p * 100) + '%'); };
+    SEEK.addEventListener('pointerleave', () => R.querySelectorAll('.vp-ev.near').forEach(el => el.classList.remove('near')));
     SEEK.addEventListener('pointermove', e => { if (!SEEK.classList.contains('drag')) showTip(at(e)); });
     SEEK.addEventListener('pointerdown', e => {
       if (!canRate() || !mDur()) return;
@@ -1093,6 +1110,26 @@
     if (rng && !rng.wait) mSeek(rng.start);
     if (rng) { R.classList.remove('stepping'); mPlay(); }
     drawMarks(); paint(); poke();
+  }
+  // the events of a match's recording on the bar (redrawn when the item, its length or its events change)
+  let evKey = '', evList = [], evAt = 0;
+  function drawEvents(force){
+    if (!R) return;
+    if (!force && Date.now() - evAt < 1000) return;   // (at most once a second while it plays)
+    evAt = Date.now();
+    const box = R.querySelector('.vp-evs'), x = it(), d = span();
+    const list = d && x && typeof x.events === 'function' ? (x.events() || []).filter(e => e && isFinite(e.t)) : [];
+    const key = (x && x.id) + '|' + Math.round(d) + '|' + lo() + '|' + list.map(e => e.k + Math.round(e.t)).join(',');
+    if (!force && key === evKey) return;
+    evKey = key; evList = list.map(e => ({ ...e, p: (e.t - lo()) / d })).filter(e => e.p >= 0 && e.p <= 1);
+    box.innerHTML = evList.map((e, i) => `<span class="vp-ev k-${['goal', 'pen', 'og', 'y', 'r', 'yr', 'sub', 'var'].includes(e.k) ? (['pen', 'og'].includes(e.k) ? 'goal' : e.k) : 'o'}" data-i="${i}" style="left:${(e.p * 100).toFixed(3)}%"></span>`).join('');
+  }
+  // the events near a place on the bar (within 1.2% of it, the nearest first) — for the tip
+  function eventsNear(p){
+    const near = evList.map((e, i) => ({ e, i, d: Math.abs(e.p - p) })).filter(z => z.d <= 0.012).sort((a, b) => a.d - b.d);
+    R.querySelectorAll('.vp-ev.near').forEach(el => el.classList.remove('near'));
+    near.forEach(z => { const el = R.querySelector(`.vp-ev[data-i="${z.i}"]`); if (el) el.classList.add('near'); });
+    return near.map(z => z.e.label).filter(Boolean);
   }
   function drawMarks(){
     if (!R) return;
@@ -1324,6 +1361,7 @@
     range: r => setRange(r),
     getRange: () => (rng ? { start: rng.start, end: rng.end, label: rng.label } : null),
     marks: m => { mk = m && (isFinite(m.a) || isFinite(m.b)) ? { a: m.a, b: m.b } : null; drawMarks(); },
+    refreshEvents: () => drawEvents(true),
     time: () => (R && !R.hidden && canRate() ? mTime() : null),
     seek: t => { if (R && !R.hidden && canRate()) { mPause(); seekIn(t); paint(); } },
     jump: t => { if (R && !R.hidden) startAt(Math.max(0, t), it()); },
