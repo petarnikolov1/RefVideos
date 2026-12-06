@@ -944,7 +944,8 @@
     // (a whole match's recording also says the minute of the match there: item.matchMinute(seconds) → '67′', 'Почивка'…)
     const showTip = p => { const x = it(), mm = x && typeof x.matchMinute === 'function' ? x.matchMinute(lo() + p * span()) : '';
       const evs = eventsNear(p);
-      TIP.textContent = (mm ? `${mm} · ${fmt(p * span())}` : fmt(p * span())) + (evs.length ? ' — ' + evs.slice(0, 3).join(' · ') : '');
+      // (on an event: only what it is — its minute, its player and number; elsewhere: the match's minute and the time)
+      TIP.textContent = evs.length ? evs.slice(0, 3).join(' · ') : mm ? `${mm} · ${fmt(p * span())}` : fmt(p * span());
       // (kept inside the bar at its ends: a long tip with events would go off the screen)
       const W = SEEK.clientWidth, w = TIP.offsetWidth || 0;
       TIP.style.left = (W && w ? clamp(p * W, w / 2, Math.max(w / 2, W - w / 2)) + 'px' : (p * 100) + '%'); };
