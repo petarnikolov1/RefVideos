@@ -130,6 +130,7 @@
   .vp-ev.up i{top:20px;height:12px}.vp-ev.up svg{top:2px;transform-origin:50% 100%}
   .vp-ev.dn i{top:38px;height:12px}.vp-ev.dn svg{top:50px;transform-origin:50% 0}
   .vp-ev.near svg{transform:scale(1.35)}
+  .vp-ev.mid i{top:24px;height:22px;background:#fff}.vp-ev.mid svg{top:6px;width:16px;height:16px;left:-8px;transform-origin:50% 100%}
   .vp-knob{position:absolute;top:5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--vpa);transform:scale(0);transition:transform .12s;box-shadow:0 0 0 3px rgba(45,212,191,.25)}
   .vp-seek:hover .vp-knob,.vp-seek.drag .vp-knob,.vp-seek:focus-visible .vp-knob{transform:scale(1)}
   .vp-seek:focus-visible{outline:none}
@@ -1135,7 +1136,7 @@
     if (!force && key === evKey) return;
     evKey = key; evList = list.map(e => ({ ...e, p: (e.t - lo()) / d })).filter(e => e.p >= 0 && e.p <= 1);
     SEEK.classList.toggle('has-ev', evList.length > 0);
-    box.innerHTML = evList.map((e, i) => `<span class="vp-ev ${e.side === 'a' ? 'dn' : 'up'}" data-i="${i}" style="left:${(e.p * 100).toFixed(3)}%"><i></i><svg viewBox="0 0 24 24" aria-hidden="true">${evIcon(e.k, i)}</svg></span>`).join('');
+    box.innerHTML = evList.map((e, i) => `<span class="vp-ev ${e.side === 'mid' ? 'mid' : e.side === 'a' ? 'dn' : 'up'}" data-i="${i}" style="left:${(e.p * 100).toFixed(3)}%"><i></i><svg viewBox="0 0 24 24" aria-hidden="true">${evIcon(e.k, i)}</svg></span>`).join('');
   }
   // the icons: a football (shaded), a yellow / red / second yellow card, a substitution (green in, red out), an offside
   // flag, a VAR screen, and a grey diamond for the rest
@@ -1156,6 +1157,7 @@
     sub: '<rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#1b1d22"/><path d="M5.5 8.5h12M14.5 5.3l3.2 3.2-3.2 3.2" stroke="#22c55e" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 15.5h-12M9.5 12.3l-3.2 3.2 3.2 3.2" stroke="#ef4444" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     off: '<path d="M6 2.5v19.5" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round"/><rect x="7" y="3" width="14" height="10" fill="#ffd23f"/><rect x="7" y="3" width="7" height="5" fill="#ef3b36"/><rect x="14" y="8" width="7" height="5" fill="#ef3b36"/>',
     var: '<rect x="1.5" y="3.5" width="21" height="14" rx="2.5" fill="#7c6cf6"/><path d="M9 21.5h6M12 17.5v4" stroke="#7c6cf6" stroke-width="2" stroke-linecap="round"/><text x="12" y="13.4" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="7.4" fill="#fff">VAR</text>',
+    half: '<circle cx="9.5" cy="14" r="6.5" fill="#f2f4f3"/><path d="M12.5 8.2H22v4.6h-7.4" fill="#f2f4f3"/><circle cx="9.5" cy="14" r="2.2" fill="#2b2f33"/>',
     o: '<rect x="5" y="5" width="14" height="14" rx="2.5" fill="#6b7380" transform="rotate(45 12 12)"/><circle cx="8.6" cy="12" r="1.3" fill="#fff"/><circle cx="12" cy="12" r="1.3" fill="#fff"/><circle cx="15.4" cy="12" r="1.3" fill="#fff"/>'
   };
   const evIcon = (k, i) => ['goal', 'pen', 'og'].includes(k) ? BALL(i) : EV_IC[k === 'void' ? 'var' : k] || EV_IC.o;

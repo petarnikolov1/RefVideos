@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=7b60c5db"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=9ac55e09"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1506,7 +1506,7 @@
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=816089c5"></script>
+<script src="/vplayer.js?v=00dc1232"></script>
 <script>
 (() => {
 'use strict';
@@ -7996,6 +7996,10 @@ function evBarList(m, rec){
     const what = e.k === 'sub' ? `Смяна: ↑ ${who(e.p, n1)}${e.p2 ? ' ↓ ' + who(e.p2, n2) : ''}` : `${EV_BAR_NAME[e.k] || 'Момент'}${e.p ? ': ' + who(e.p, n1) : ''}`;
     out.push({ t, k: e.k, side: e.side || '', label: `${e.min ? e.min + '′ ' : ''}${what}` });
   }
+  // where the halves start and end (marked, or worked out from the other marks: ≈)
+  const k = halves(mk, stop);
+  if (k) for (const [key, name] of [['k1', 'Начало на мача'], ['e1', 'Край на 1-во полувреме'], ['k2', 'Начало на 2-ро полувреме'], ['e2', 'Край на мача']])
+    if (k[key] != null && k[key] >= 0) out.push({ t: k[key], k: 'half', side: 'mid', label: (k.est[key] ? '≈ ' : '') + name });
   return out;
 }
 function ebfuPlay(m, i, at){
