@@ -4753,7 +4753,7 @@ async function rlMark(key){
   const t = Math.round(v.currentTime * 10) / 10, id = String(s.m.id);
   await saveMark(s.m, s.rec, key, t, true);
   ((EVPOOL.mk = EVPOOL.mk || {})[id] = EVPOOL.mk[id] || {})[s.rec] = { ...(EVPOOL.mk[id][s.rec] || {}), rec: s.rec, [key]: t };
-  s.keep = key === 'k1' && (rlMarks(id)[s.rec] || {}).k2 == null ? t + 45 * 60 + 15 * 60 - 120 : v.currentTime;   // after the first start: near the second's
+  s.keep = key === 'k1' && (rlMarks(id)[s.rec] || {}).k2 == null ? t + MARK_JUMP : v.currentTime;   // after the first start: 45 minutes on
   s.paused = v.paused;
   rlBuild();
   rlPaint();
@@ -7707,6 +7707,14 @@ async function evRestore(m, ev){
 // saving where a half starts or ends in this recording (the player's current moment), for everyone. A moment already
 // marked (by anyone) is changed only once the member confirms it (MARK_ASK, shown in the player's details).
 let MARK_ASK = null;   // { mid, rec, half, t, was }
+// after the first half's start is marked, the recording goes 45 minutes on (towards the break), wherever it is marked
+const MARK_JUMP = 45 * 60;
+function markJump(m, rec, half, t){
+  if (half !== 'k1' || t == null || !VPlayer.isOpen()) return;
+  const mk = (MARKS[String(m.id)] || {})[rec] || {};
+  if (mk.k1 == null || Math.abs(mk.k1 - Math.round(t * 10) / 10) > 0.2) return;   // (not saved: asked first, or refused)
+  VPlayer.jump(t + MARK_JUMP);
+}
 async function saveMark(m, rec, half, t, sure){
   if (t == null) t = VPlayer.time();
   if (t == null || !SB || !USER) return;
@@ -7869,8 +7877,8 @@ function ebfuPlay(m, i, at){
           return;
         }
         if (e.target.closest('.momform')) return;   // (its buttons: the player's own listener, momClick)
-        const mk = e.target.closest('[data-mk]'); if (mk) { saveMark(m, recKey(m, v, j), mk.dataset.mk); return; }
-        if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true); return; }
+        const mk = e.target.closest('[data-mk]'); if (mk) { const rec = recKey(m, v, j), t = VPlayer.time(); saveMark(m, rec, mk.dataset.mk).then(() => markJump(m, rec, mk.dataset.mk, t)); return; }
+        if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true).then(() => markJump(m, q.rec, q.half, q.t)); return; }
         if (e.target.closest('[data-mkno]')) { MARK_ASK = null; eventsPaint(); return; }
         if (e.target.closest('.vart [data-artx]')) { ART_GO = null; eventsPaint(); ebfuPaint(); return; }
         if (e.target.closest('[data-artshow]') && ART_GO) { const ev = ART_GO.ev && ((!ART_GO.notDup && artDup(m, ART_GO.ev)) || ART_GO.ev); artShow(m, ev); return; }
