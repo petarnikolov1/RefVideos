@@ -144,6 +144,7 @@
   .vp-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:22px;z-index:2;pointer-events:none;transition:opacity .25s}
   .vp-center>*{pointer-events:auto}
   .vp.idle .vp-center .vp-big{opacity:0;pointer-events:none}
+  .vp.fasting .vp-center{opacity:0;pointer-events:none}
   .vp.zoomed .vp-center{display:none}
   .vp-center .vp-big[disabled]{visibility:hidden}
   /* frame by frame: nothing over the picture (the big play / previous / next come back with play or the next clip) */
@@ -828,7 +829,7 @@
   }
   function bindGestures(){
     const P = new Map();
-    let pinch = null, pan = null, tap = null, lastTap = null, swipe = null;
+    let pinch = null, pan = null, tap = null, lastTap = null, swipe = null, touchHold = 0, touchFast = false;
     const onStage = e => e.target === SHIELD || e.target === ST || e.target === LAYER || (e.target.closest && e.target.closest('.vp-layer'));
     ST.addEventListener('pointerdown', e => {
       if (!onStage(e)) return;
@@ -843,10 +844,14 @@
         pan = { x: e.clientX, y: e.clientY, zx: z.x, zy: z.y, moved: false };
         tap = { x: e.clientX, y: e.clientY, t: performance.now(), type: e.pointerType };
         swipe = z.s === 1 && e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+        // a finger held still on the picture: 2× while it is held (as Space on a keyboard)
+        clearTimeout(touchHold);
+        if (e.pointerType !== 'mouse') touchHold = setTimeout(() => { if (P.size === 1 && pan && !pan.moved && z.s === 1) { tap = null; swipe = null; touchFast = true; startFast(); } }, 400);
       }
     });
     ST.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return;
+      if (pan && Math.abs(e.clientX - pan.x) + Math.abs(e.clientY - pan.y) > 14) clearTimeout(touchHold);
       P.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch && P.size >= 2) {
         const [a, b] = [...P.values()];
@@ -896,6 +901,8 @@
     }
     const up = e => {
       if (!P.has(e.pointerId)) return;
+      clearTimeout(touchHold);
+      if (touchFast) { touchFast = false; endFast(); P.delete(e.pointerId); tap = null; swipe = null; pan = null; return; }
       P.delete(e.pointerId);
       if (P.size < 2) pinch = null;
       if (P.size) return;
@@ -1019,11 +1026,13 @@
     fastOn = true; fastFrom = rate; rate = 2; applyRate();
     if (mPaused()) mPlay();
     clearTimeout(flashT); FLASH.textContent = '2× ▸▸'; FLASH.classList.add('on', 'hold');
+    R.classList.add('fasting');   // (no play / pause bubble in the middle while it runs at 2×)
   }
   function endFast(){
     if (!fastOn) return;
     fastOn = false; rate = fastFrom; applyRate(); paintButtons();
     FLASH.classList.remove('hold'); flash(rateLabel(rate));
+    R.classList.remove('fasting');
   }
   function spaceUp(e){
     const btn = e.target.closest && e.target.closest('button');
