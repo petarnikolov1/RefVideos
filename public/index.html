@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=7c645992"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=aeb1e4e1"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1387,6 +1387,13 @@
   #reels .rsdone{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px;border-radius:14px;background:#3ddc84;color:#06140e;font:800 18px/1.2 var(--f-body)}
   #reels .rsdone button{height:44px;padding:0 16px;border-radius:22px;border:0;background:#06140e;color:#fff;font:700 15px var(--f-body);cursor:pointer}
   #reels .rsmark{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #reels .rslink{align-self:center;background:none;border:0;color:#cfe3d6;text-decoration:underline;font:600 14px var(--f-body);padding:8px;cursor:pointer}
+  #reels .rsbefore{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;font-size:15px}
+  #reels .rsbefore input{width:64px;height:40px;border-radius:10px;border:1px solid #ffffff55;background:#06140e;color:#fff;font:700 16px var(--f-num);text-align:center}
+  #reels .rsmini{height:40px;padding:0 14px;border-radius:20px;border:2px solid #fff;background:none;color:#fff;font:700 14px var(--f-body);cursor:pointer}
+  #reels .rsmini.primary{background:#fff;color:#0b2a1e}
+  #reels .rsbefore .err{flex-basis:100%;text-align:center;color:#ff8a93}
+  .mkbf{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}.mkbf input{width:56px}.mkbf .err{color:var(--danger,#c0392b);font-size:13px}
   #reels .rsm{min-height:60px;padding:6px 8px;border-radius:16px;border:2px solid #fff;background:#ffffff14;color:#fff;font:800 16px/1.15 var(--f-body);cursor:pointer}
   #reels .rsm.on{border-color:#3ddc84;background:#3ddc8426}
   #reels .rsm:disabled{opacity:.4}
@@ -4716,7 +4723,10 @@ function rlSetupHtml(){
   const mk = (rlMarks(String(m.id))[rec]) || {}, src = rec ? rlSrc(rec) : '';
   const done = RL_NEED.every(k => mk[k] != null);
   const why = !momCan() ? rlConnect() : `<div class="rmsg"><p>${EBFU_V.x[m.league + '|' + m.id] ? 'Записът на мача не е във видеоархива на ebfu.net.' : 'Търсим записа на мача в ebfu.net…'}</p></div>`;
-  const btn = (k, l) => `<button class="rsm ${mk[k] != null ? 'on' : ''}" data-rlmark="${k}"${src ? '' : ' disabled'}><span>${mk[k] != null ? '✓ ' : ''}${esc(l)}</span>${mk[k] != null ? `<small>в ${esc(rlClock(mk[k]))} · смяна</small>` : '<small>при първия сигнал</small>'}</button>`;
+  const btn = (k, l) => `<button class="rsm ${mk[k] != null ? 'on' : ''}" data-rlmark="${k}"${src ? '' : ' disabled'}><span>${mk[k] != null ? '✓ ' : ''}${esc(l)}</span>${mk[k] != null ? `<small>${mk[k] < 0 ? esc(rlClock(-mk[k])) + ' преди записа' : 'в ' + esc(rlClock(mk[k]))} · смяна</small>` : '<small>при първия сигнал</small>'}</button>`;
+  const before = !src ? '' : s.before
+    ? `<form class="rsbefore" data-rlbfform><label>Мачът започна <input name="bf" inputmode="decimal" placeholder="2:00" size="5" value="${mk.k1 != null && mk.k1 < 0 ? rlClock(-mk.k1) : ''}"> преди записа</label><button class="rsmini primary" type="submit">Запази</button><button class="rsmini" type="button" data-rlbfno>Откажи</button>${s.bfBad ? '<span class="err">Напишете минути и секунди, напр. 2:00 (до 60 мин).</span>' : ''}</form>`
+    : `<button class="rslink" data-rlbefore>Записът започва след началния сигнал?</button>`;
   return `<div class="rsetup" role="dialog" aria-label="Отбелязване на полувремената">
     <div class="rstop"><button class="rclose" data-rlsetclose aria-label="Назад към мачовете">←</button>
       <b data-noi18n>${esc(teamName(m.home_name))} ${esc(m.home_score ?? '')}:${esc(m.away_score ?? '')} ${esc(teamName(m.away_name))}</b>
@@ -4725,6 +4735,7 @@ function rlSetupHtml(){
       <div class="rsflag">${done ? '✓ Полувремената са отбелязани' : 'Отбележете началото на двете полувремена'}</div></div>
     ${done ? `<div class="rsdone">${REELS.mode === 'halves' ? '<button class="primary" data-rlnext>Следващ мач</button>' : '<button class="primary" data-rlsetclose>Към моментите</button>'}</div>` : ''}
     <div class="rsmark">${btn('k1', 'Начало на 1-вото')}${btn('k2', 'Начало на 2-рото')}</div>
+    ${before}
     <p class="rshint">Задръжте видеото за 2×. Краищата на полувремената се смятат сами.</p></div>`;
 }
 // the recording opens where the next mark is likely: a minute before the kick-off, or after the break
@@ -4748,13 +4759,14 @@ function rlSetupStart(){
   if (s.cued !== want) { s.cued = want; if (v.readyState >= 1) v.currentTime = want; else v._cue = want, v.addEventListener('loadedmetadata', () => { v.currentTime = want; }, { once: true }); }
   if (!s.paused) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
 }
-async function rlMark(key){
+async function rlMark(key, at){
   const s = REELS.setup, v = $('#reels .rsetup .rvid');
   if (!s || !v || !s.rec) return;
-  const t = Math.round(v.currentTime * 10) / 10, id = String(s.m.id);
+  const t = at != null ? at : Math.round(v.currentTime * 10) / 10, id = String(s.m.id);
+  s.before = false; s.bfBad = false;
   await saveMark(s.m, s.rec, key, t, true);
   ((EVPOOL.mk = EVPOOL.mk || {})[id] = EVPOOL.mk[id] || {})[s.rec] = { ...(EVPOOL.mk[id][s.rec] || {}), rec: s.rec, [key]: t };
-  s.keep = key === 'k1' && (rlMarks(id)[s.rec] || {}).k2 == null ? t + MARK_JUMP : v.currentTime;   // after the first start: 45 minutes on
+  s.keep = key === 'k1' && (rlMarks(id)[s.rec] || {}).k2 == null ? Math.max(0, t + MARK_JUMP) : v.currentTime;   // after the first start: 45 minutes on
   s.paused = v.paused;
   rlBuild();
   rlPaint();
@@ -4788,7 +4800,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry]');
+  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -4801,10 +4813,20 @@ document.addEventListener('click', e => {
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
   else if ('rlpopclose' in d) { REELS.pop = false; REELS.popNo = true; rlPaint(); }
   else if (d.rltrim) rlTrim(Number(d.rltrim));
+  else if ('rlbefore' in d && REELS.setup) { const v = $('#reels .rsetup .rvid'); REELS.setup.before = true; REELS.setup.keep = v ? v.currentTime : null; REELS.setup.cued = null; REELS.setup.paused = v ? v.paused : false; rlPaint(); const i = $('#reels .rsbefore input'); if (i) i.focus(); }
+  else if ('rlbfno' in d && REELS.setup) { const v = $('#reels .rsetup .rvid'); REELS.setup.before = false; REELS.setup.bfBad = false; REELS.setup.keep = v ? v.currentTime : null; REELS.setup.cued = null; rlPaint(); }
   else if (d.rlretry) { const [lg, r] = d.rlretry.split('|'); delete EBFU_ERR[d.rlretry]; REELS.asked.delete(d.rlretry); ebfuLook(lg, Number(r)); rlStart(); }
   else if ('rlnext' in d) { const cur = REELS.setup.id; REELS.setup = null; rlBuild(); const nx = REELS.items.find(x => x.type === 'match' && x.id !== cur && !rlState(x.m).done); if (nx) rlSetupOpen(nx.id); else rlPaint(); }
 }, true);
 document.addEventListener('submit', e => {
+  if (e.target.matches && e.target.matches('#reels [data-rlbfform]')) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const s = REELS.setup, sec = parseBefore(e.target.bf.value);
+    if (!s) return;
+    if (sec == null) { const v = $('#reels .rsetup .rvid'); s.bfBad = true; s.keep = v ? v.currentTime : null; s.cued = null; rlPaint(); return; }
+    rlMark('k1', -sec);
+    return;
+  }
   if (e.target.id !== 'rlEbfuForm') return;
   e.preventDefault(); e.stopImmediatePropagation();
   rlPopSubmit(e.target);
@@ -7049,7 +7071,8 @@ function halves(mk, stop){
   if (k2 == null) k2 = k1 + len1 + brk;
   if (e1 == null) e1 = k1 + len1;
   if (e2 == null) e2 = k2 + len2;
-  return { k1: Math.max(0, k1), e1: Math.max(0, e1), k2: Math.max(0, k2), e2: Math.max(0, e2), est: Object.fromEntries(HALF_KEYS.map(k => [k, mk[k] == null])) };
+  // (k1 below 0: the recording started after the kick-off — marked so, or worked out from the second half)
+  return { k1, e1: Math.max(0, e1), k2: Math.max(0, k2), e2: Math.max(0, e2), est: Object.fromEntries(HALF_KEYS.map(k => [k, mk[k] == null])) };
 }
 // a minute of the match → seconds into the recording (5 seconds before the minute starts)
 function recTime(ev, mk, stop){
@@ -7196,13 +7219,16 @@ function evListHtml(m, where, row, rec){
     const t = k ? k[key] : null, est = k && k.est[key];
     const min = key === 'k1' ? "1'" : key === 'e1' ? (stop[0] ? `45+${esc(stop[0])}'` : "45'") : key === 'k2' ? "46'" : (stop[1] ? `90+${esc(stop[1])}'` : "90'");
     const go = t != null ? `<button class="evt" data-evt="${halfGo(key, t)}" data-evr="${rec.i}"${est ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${min}${est ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
-    const at = player ? `<span class="evw">${t != null ? `в записа ${hms(t)}${est ? '≈' : ''}` : 'не е отбелязано'}</span>` : '';
+    const at = player ? `<span class="evw">${t != null ? (t < 0 ? `${hmsAt(t)}${est ? '≈' : ''}` : `в записа ${hms(t)}${est ? '≈' : ''}`) : 'не е отбелязано'}</span>` : '';
+    const bf = player && key === 'k1' ? (MARK_BEFORE && MARK_BEFORE.mid === String(m.id)
+      ? `<span class="mkbf"><label>Мачът започна <input data-mkbfin inputmode="decimal" placeholder="2:00" size="5" value="${t != null && t < 0 && !est ? hms(-t) : ''}"> преди записа</label><button class="small primary" data-mkbfok>Запази</button><button class="small" data-mkbfno>Откажи</button>${MARK_BEFORE.bad ? '<span class="err">Напишете минути и секунди, напр. 2:00 (до 60 мин).</span>' : ''}</span>`
+      : `<button class="small" data-mkbefore title="Записът е започнал след началния сигнал">Преди записа…</button>`) : '';
     const rk = rec ? rec.key || (rec.got && rec.got.v[rec.i] ? recKey(m, rec.got.v[rec.i], rec.i) : '') : '';
     const del = t != null && !est && rk && canDelMark(rec.mk) ? `<button class="evedit evdelb" data-evdelq="half:${key}" data-rec="${esc(rk)}" aria-label="Изтрий отбелязаното" title="Изтрий отбелязаното">${trash}</button>` : '';
     const askDel = EV_DEL && EV_DEL.mid === String(m.id) && EV_DEL.where === where && EV_DEL.key === 'half:' + key
       ? `<li class="evdel-ask" role="alertdialog" aria-label="${esc(label)}"><p><b>${HALF_NAME[key]}</b> ще се изтрие от записа за всички. Минутите ще се изчисляват от другите отбелязани моменти.</p>
         <div class="evf-b"><button class="small danger" data-evdelyes>Изтрий</button><button class="small" data-evdelno>Откажи</button></div></li>` : '';
-    return `<li class="ev k-half" aria-label="${esc(label)}"><div class="evx"><span class="evhl">${WHISTLE}${key[0] === 'k' ? 'Начало' : 'Край'}</span></div>${go}<div class="evx evhm">${at}${player ? `<button class="small" data-mk="${key}">Отбележи тук</button>` : ''}${del}</div></li>${askDel}`;
+    return `<li class="ev k-half" aria-label="${esc(label)}"><div class="evx"><span class="evhl">${WHISTLE}${key[0] === 'k' ? 'Начало' : 'Край'}</span></div>${go}<div class="evx evhm">${at}${player ? `<button class="small" data-mk="${key}">Отбележи тук</button>` : ''}${bf}${del}</div></li>${askDel}`;
   };
   let half;
   for (const ev of items) {
@@ -7723,11 +7749,12 @@ async function evRestore(m, ev){
 let MARK_ASK = null;   // { mid, rec, half, t, was }
 // after the first half's start is marked, the recording goes 45 minutes on (towards the break), wherever it is marked
 const MARK_JUMP = 45 * 60;
+let MARK_BEFORE = null;   // the first half's start being set before the recording: { mid, bad }
 function markJump(m, rec, half, t){
   if (half !== 'k1' || t == null || !VPlayer.isOpen()) return;
   const mk = (MARKS[String(m.id)] || {})[rec] || {};
   if (mk.k1 == null || Math.abs(mk.k1 - Math.round(t * 10) / 10) > 0.2) return;   // (not saved: asked first, or refused)
-  VPlayer.jump(t + MARK_JUMP);
+  VPlayer.jump(Math.max(0, t + MARK_JUMP));
 }
 async function saveMark(m, rec, half, t, sure){
   if (t == null) t = VPlayer.time();
@@ -7823,6 +7850,9 @@ async function clearMark(m, rec, half){
   await markLogReload(m);
 }
 const alertNote = t => { const n = document.querySelector('.vp-info .vmk-err'); if (n) n.textContent = t; };
+// "2:00" or "2" (minutes) or "1:30" → seconds; the first half's start before the recording (at most an hour)
+const parseBefore = s => { s = String(s || '').trim().replace(',', '.'); const m = /^(\d{1,2}):(\d{1,2})$/.exec(s); const v = m ? +m[1] * 60 + +m[2] : /^\d+(\.\d+)?$/.test(s) ? Math.round(+s * 60) : NaN; return v > 0 && v <= 3600 ? v : null; };
+const hmsAt = s => s < 0 ? `${hms(-s)} преди началото на записа` : hms(s);
 const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); };
 // the four moments of a recording: where each half starts and ends; a jump goes a little before (to see the whistle)
 const HALF_ROWS = [['k1', 'Начало на 1-во полувреме'], ['e1', 'Край на 1-во полувреме'], ['k2', 'Начало на 2-ро полувреме'], ['e2', 'Край на 2-ро полувреме']];
@@ -7894,6 +7924,15 @@ function ebfuPlay(m, i, at){
         const mk = e.target.closest('[data-mk]'); if (mk) { const rec = recKey(m, v, j), t = VPlayer.time(); saveMark(m, rec, mk.dataset.mk).then(() => markJump(m, rec, mk.dataset.mk, t)); return; }
         if (e.target.closest('[data-mkyes]') && MARK_ASK) { const q = MARK_ASK; saveMark(m, q.rec, q.half, q.t, true).then(() => markJump(m, q.rec, q.half, q.t)); return; }
         if (e.target.closest('[data-mkno]')) { MARK_ASK = null; eventsPaint(); return; }
+        if (e.target.closest('[data-mkbefore]')) { MARK_BEFORE = { mid: String(m.id) }; eventsPaint(); setTimeout(() => { const i = document.querySelector('[data-mkbfin]'); if (i) i.focus(); }, 0); return; }
+        if (e.target.closest('[data-mkbfno]')) { MARK_BEFORE = null; eventsPaint(); return; }
+        if (e.target.closest('[data-mkbfok]')) {
+          const inp = document.querySelector('[data-mkbfin]'), sec = parseBefore(inp && inp.value), rec = recKey(m, v, j);
+          if (sec == null) { MARK_BEFORE = { mid: String(m.id), bad: true }; eventsPaint(); return; }
+          MARK_BEFORE = null;
+          saveMark(m, rec, 'k1', -sec, true).then(() => markJump(m, rec, 'k1', -sec));
+          return;
+        }
         if (e.target.closest('.vart [data-artx]')) { ART_GO = null; eventsPaint(); ebfuPaint(); return; }
         if (e.target.closest('[data-artshow]') && ART_GO) { const ev = ART_GO.ev && ((!ART_GO.notDup && artDup(m, ART_GO.ev)) || ART_GO.ev); artShow(m, ev); return; }
         const ay = e.target.closest('[data-artyes]'); if (ay && ART_GO) { artAdd(m, ay); return; }

@@ -378,6 +378,8 @@ window.BGRW_EN = {
     'Показват се само мачовете със запис във видеоархива на ebfu.net. Свържете ebfu.net, за да ги намерим.': 'Only the matches with a recording in the ebfu.net video archive are shown. Connect ebfu.net so that we can find them.',
     'Търсим записите на мачовете в ebfu.net…': 'Looking for the matches\' recordings on ebfu.net…', 'Всички мачове със запис са с отбелязани полувремена.': 'All the matches with a recording have their halves marked.',
     'Няма мачове със запис във видеоархива на ebfu.net.': 'No matches with a recording in the ebfu.net video archive.',
+    'Записът започва след началния сигнал?': 'Does the recording start after the kick-off?', 'Преди записа…': 'Before the recording…', 'Записът е започнал след началния сигнал': 'The recording started after the kick-off',
+    'Мачът започна': 'The match started', 'преди записа': 'before the recording', 'Напишете минути и секунди, напр. 2:00 (до 60 мин).': 'Write minutes and seconds, e.g. 2:00 (up to 60 min).',
     'Начало на 1-вото': 'Start of the 1st half', 'Начало на 2-рото': 'Start of the 2nd half', 'при първия сигнал': 'at the first whistle',
     'Отбележете началото на двете полувремена': 'Mark the start of both halves', '✓ Полувремената са отбелязани': '✓ The halves are marked',
     'Задръжте видеото за 2×. Краищата на полувремената се смятат сами.': 'Hold the video for 2×. The ends of the halves are worked out.',
@@ -460,7 +462,7 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
   },
   rx: [
-    ['^(\\d+) (?:момент|момента) следват — превъртете надолу$', '$1 moments follow — scroll down'], ['^(\\d+) (?:събитие|събития) от мача$', '$1 events of the match'], ['^(\\d+) клипа?$', '$1 clips'], ['^Снимка: (.+)$', 'Photo: $1'], ['^Не се записа: (.+)$', 'Not saved: $1'], ['^в (\\d[\\d:]*) · смяна$', 'at $1 · change'],
+    ['^(\\d+) (?:момент|момента) следват — превъртете надолу$', '$1 moments follow — scroll down'], ['^(\\d+) (?:събитие|събития) от мача$', '$1 events of the match'], ['^(\\d+) клипа?$', '$1 clips'], ['^Снимка: (.+)$', 'Photo: $1'], ['^Не се записа: (.+)$', 'Not saved: $1'], ['^в (\\d[\\d:]*) · смяна$', 'at $1 · change'], ['^(\\d[\\d:]*) преди записа · смяна$', '$1 before the recording · change'], ['^(\\d[\\d:]*) преди началото на записа(≈?)$', '$1 before the recording starts$2'],
     ['Отложен мач от (\\d+) кръг', 'Postponed match from round $1'], ['Отложен, игран в (\\d+) кръг', 'Postponed, played in round $1'], ['Отложен, играе се в (\\d+) кръг', 'Postponed, to be played in round $1'],
     ['Не се добави: (.+)', 'Not added: $1'],
     ['Режем откъса… (\\d+)%', 'Cutting the stretch… $1%'], ['Режем видеото… (\\d+)%', 'Cutting the video… $1%'], ['Готово: видеото е изрязано \\((.+)\\)\\.', 'Done: the video is cut ($1).'], ['Не стана: (.+)', 'Did not work: $1'],
