@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=8a112b6e"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=06042b86"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1309,7 +1309,10 @@
   #reels .rtop{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(#06140ee6,#06140e00)}
   #reels .rclose{flex:0 0 auto;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:22px;border:0;background:#ffffff1f;color:#fff;font-size:18px;line-height:1;cursor:pointer}
   #reels .seg{display:inline-flex;flex-wrap:nowrap;width:auto;gap:0;background:#ffffff1a;border:0;border-radius:22px;padding:3px}
-  #reels .seg button{flex:0 0 auto;width:auto;white-space:nowrap;height:38px;padding:0 14px;border:0;border-radius:19px;background:none;color:#d6e4dc;font:600 14px/1 var(--f-body);cursor:pointer}
+  #reels .seg button{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;height:38px;padding:0 16px;margin:0;border:0;border-radius:19px;background:none;color:#d6e4dc;font:600 14px/1 var(--f-body);cursor:pointer}
+  #reels .seg button span{margin:0;padding:0}
+  #reels .seg button .rsh{display:none}
+  #reels .rpos{white-space:nowrap}
   #reels .seg button.on{background:#fff;color:#0b2a1e}
   #reels .rpos{margin-left:auto;font-size:13px;color:#b9cbbf}
   #reels .rlist{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
@@ -1363,7 +1366,7 @@
   #reels .rvwrap{position:relative;flex:1;min-height:0;background:#000}
   #reels .rvwrap .rvid{position:absolute;inset:0}
   #reels .rvslot{position:absolute;inset:0}
-  @media (max-width:480px){ #reels .rlg{display:none} #reels .rconn ~ .rpos{display:none} }
+  @media (max-width:480px){ #reels .rlg{display:none} #reels .seg button .rlg{display:none} #reels .seg button .rsh{display:inline} #reels .rconn ~ .rpos{display:none} #reels .seg button{padding:0 13px} }
   #rlpool{position:fixed;left:-4px;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
   #rlpool video{width:2px;height:2px}
   #reels .rconn{flex:0 0 auto;height:36px;padding:0 12px;border-radius:18px;border:2px solid #fff;background:#fff;color:#0b2a1e;font:700 13px var(--f-body);cursor:pointer}
@@ -4328,7 +4331,7 @@ async function loadEventPool(force){
     }
     const ord = x => [-Date.parse(x.m.kickoff || 0), H_ORDER[x.e.h] ?? 5, x.e.m ?? 999, x.e.x || 0];
     list.sort((a, b) => { const p = ord(a), q = ord(b); for (let i = 0; i < 4; i++) if (p[i] !== q[i]) return p[i] - q[i]; return 0; });
-    EVPOOL = { at: Date.now(), busy: false, list, err: '', mk: Object.fromEntries([...by].map(([id, st]) => [id, st.mk])) };
+    EVPOOL = { at: Date.now(), busy: false, list, err: '', mk: Object.fromEntries([...by].map(([id, st]) => [id, st.mk])), stop: Object.fromEntries([...by].map(([id, st]) => [id, (st.row && st.row.stop) || []])) };
   } catch (e) { EVPOOL = { ...EVPOOL, busy: false, at: Date.now(), err: e.message || String(e) }; }
   if (VIEW === 'videos') { LIST_KEY = ''; renderVideos(); }
 }
@@ -4503,7 +4506,7 @@ function rlPaint(){
   if (!REELS.items.length && unk && !momCan() && EVPOOL.at) rlNeedConnect({ league: '', id: '' });
   box.innerHTML = `<div class="rtop">
       <button class="rclose" data-rlclose aria-label="Затвори">✕</button>
-      <div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${REELS.mode === 'all' ? 'on' : ''}" aria-selected="${REELS.mode === 'all'}" data-rlmode="all">Моменти</button><button role="tab" class="${REELS.mode === 'halves' ? 'on' : ''}" aria-selected="${REELS.mode === 'halves'}" data-rlmode="halves"><span class="rlg">Само </span>полувремената</button></div>
+      <div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${REELS.mode === 'all' ? 'on' : ''}" aria-selected="${REELS.mode === 'all'}" data-rlmode="all">Моменти</button><button role="tab" class="${REELS.mode === 'halves' ? 'on' : ''}" aria-selected="${REELS.mode === 'halves'}" data-rlmode="halves"><span class="rlg">Само полувремената</span><span class="rsh">Полувремена</span></button></div>
       ${momCan() ? '' : '<button class="rconn" data-rlpop aria-label="Свържи ebfu.net">Свържи<span class="rlg"> ebfu.net</span></button>'}
       <span class="rpos">${REELS.items.length ? `${REELS.i + 1} / ${REELS.items.length}` : ''}</span></div>
     ${empty || `<div class="rlist" tabindex="-1">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : rlEv(it, i)}</section>`).join('')}</div>`}
@@ -4837,7 +4840,7 @@ async function rlMark(key, at){
   s.before = false; s.bfBad = false;
   await saveMark(s.m, s.rec, key, t, true);
   ((EVPOOL.mk = EVPOOL.mk || {})[id] = EVPOOL.mk[id] || {})[s.rec] = { ...(EVPOOL.mk[id][s.rec] || {}), rec: s.rec, [key]: t };
-  s.keep = key === 'k1' && (rlMarks(id)[s.rec] || {}).k2 == null ? Math.max(0, t + MARK_JUMP) : v.currentTime;   // after the first start: 45 minutes on
+  s.keep = key === 'k1' && (rlMarks(id)[s.rec] || {}).k2 == null ? Math.max(0, t + markJumpOf(s.m)) : v.currentTime;   // after the first start: 45 minutes and the added time on
   s.paused = v.paused;
   rlBuild();
   rlPaint();
@@ -7895,14 +7898,16 @@ async function evRestore(m, ev){
 // saving where a half starts or ends in this recording (the player's current moment), for everyone. A moment already
 // marked (by anyone) is changed only once the member confirms it (MARK_ASK, shown in the player's details).
 let MARK_ASK = null;   // { mid, rec, half, t, was }
-// after the first half's start is marked, the recording goes 45 minutes on (towards the break), wherever it is marked
+// after the first half's start is marked, the recording goes 45 minutes and the added time on (to the break), wherever it is marked
 const MARK_JUMP = 45 * 60;
+// how far: 45 minutes and the first half's added time, where the statistics give it (45+3 → 48 minutes on)
+const markJumpOf = m => { const id = String(m.id), st = EVENTS[id], s = (st && st.row && st.row.stop) || (EVPOOL.stop && EVPOOL.stop[id]) || []; const add = Number(s[0]); return MARK_JUMP + (add > 0 && add < 20 ? add * 60 : 0); };
 let MARK_BEFORE = null;   // the first half's start being set before the recording: { mid, bad }
 function markJump(m, rec, half, t){
   if (half !== 'k1' || t == null || !VPlayer.isOpen()) return;
   const mk = (MARKS[String(m.id)] || {})[rec] || {};
   if (mk.k1 == null || Math.abs(mk.k1 - Math.round(t * 10) / 10) > 0.2) return;   // (not saved: asked first, or refused)
-  VPlayer.jump(Math.max(0, t + MARK_JUMP));
+  VPlayer.jump(Math.max(0, t + markJumpOf(m)));
 }
 async function saveMark(m, rec, half, t, sure){
   if (t == null) t = VPlayer.time();

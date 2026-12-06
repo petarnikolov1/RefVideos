@@ -390,6 +390,7 @@ window.BGRW_EN = {
     'Начало на мача': 'Kick-off', 'Край на 1-во полувреме': 'End of the 1st half', 'Начало на 2-ро полувреме': 'Start of the 2nd half', 'Край на мача': 'End of the match',
     'Гледай целия мач': 'Watch the whole match', 'Следващ мач': 'Next match', 'Към моментите': 'To the moments',
     'Задръжте видеото (или Интервал) за 2×. Докосване вляво или вдясно: 10 секунди назад или напред. Краищата на полувремената се смятат сами.': 'Hold the video (or Space) for 2×. Tap on the left or the right: 10 seconds back or forward. The ends of the halves are worked out.',
+    'Само полувремената': 'Only the halves', 'Полувремена': 'Halves',
     'Добави бележка': 'Add a note', 'Бележки от мача': 'Notes from the match', 'Отбелязвайте тук свои бележки за мача — спор, устно предупреждение, момент за преглед. Всяка може да е лична (за вас и тези, с които я споделите) или публична.': 'Take your notes on the match here — a dispute, a verbal warning, a moment to review. Each can be private (for you and those you share it with) or public.', 'Засада': 'Offside', 'засада': 'offside',
     'Начало на 1-вото': 'Start of the 1st half', 'Начало на 2-рото': 'Start of the 2nd half', 'при първия сигнал': 'at the first whistle',
     'Отбележете началото на двете полувремена': 'Mark the start of both halves', '✓ Полувремената са отбелязани': '✓ The halves are marked',
