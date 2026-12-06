@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=05962d86"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=7719c512"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -955,6 +955,7 @@
   .evmark{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px} .evmark .msrc{margin:0}
   /* correcting an event (admins), or a member's own; the form opens in the list, where the event is */
   .evacts{display:inline-flex;gap:2px;margin-left:2px}
+  .evminvid.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   .evfixbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0 10px;list-style:none}
   .evfixbar .small.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   .evfixb{display:inline-flex;gap:6px;margin-left:6px;flex-wrap:wrap}.evfixb svg,.evfixbar svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
@@ -7368,7 +7369,8 @@ function evFormHtml(m, ev){
     : `<input type="hidden" name="private" value="on"><p class="evf-note">${LOCK}Лична бележка: вижда се само от вас и от тези, с които я споделите.</p>`;
   return `<form class="evform" data-evform="${esc(ev ? evKey(ev) : 'new')}" autocomplete="off">
     <div class="evf-r"><label>Събитие <select name="k">${EV_KIND.map(([k, l]) => opt(k, l, f.k === k)).join('')}</select></label>
-      <label>Минута <input type="text" name="min" value="${esc(f.min === 'пвр' ? 'почивка' : f.min || '')}" placeholder="23, 45+2, почивка" inputmode="text" size="7"></label>${at}</div>
+      <label>Минута <input type="text" name="min" value="${esc(f.min === 'пвр' ? 'почивка' : f.min || '')}" placeholder="23, 45+2, почивка" inputmode="text" size="7"></label>${at}
+      ${evVidMinOk() ? `<button type="button" class="small evminvid${EV_FORM.follow ? ' on' : ''}" data-evminvid aria-pressed="${!!EV_FORM.follow}" title="Минутата се взима от мястото във видеото">⌖ ${EV_FORM.follow ? 'Минутата следва видеото' : 'Минутата от видеото'}</button>${EV_FORM.follow ? '<span class="evw evminh">Пипнете място в лентата на видеото — минутата се попълва сама.</span>' : ''}` : ''}</div>
     <div class="evf-r"><label>Отбор <select name="side">${opt('h', esc(teamName(m.home_name)), f.side === 'h')}${opt('a', esc(teamName(m.away_name)), f.side === 'a')}${opt('', '—', !f.side)}</select></label>
       <label data-sf${goal ? '' : ' hidden'}>Резултат след гола <input type="text" name="s" value="${esc(f.s || '')}" placeholder="1-0" size="5"></label></div>
     <div class="evf-r">${pickField(m, sq, 'p', f)}${pickField(m, sq, 'p2', f)}</div>
@@ -7639,6 +7641,30 @@ function eventsPaint(){
   const inp = document.querySelector('.mevents .evform input[name="min"]');
   if (inp && EV_FORM && EV_FORM.where === 'page') inp.focus({ preventScroll: true });
 }
+// the minute from the video: in the player, with the halves known, the minute follows the moment shown (tap a place on
+// the video's bar and it is filled in) until the member types a minute or switches it off
+const evVidMinOk = () => !!(EV_FORM && EV_FORM.where === 'player' && VPlayer.isOpen() && VPlayer.current() && VPlayer.current().matchMinute);
+let EV_FOLLOW_T = 0;
+function evFollow(){
+  clearInterval(EV_FOLLOW_T); EV_FOLLOW_T = 0;
+  if (!EV_FORM || !EV_FORM.follow) return;
+  const tick = () => {
+    if (!EV_FORM || !EV_FORM.follow || !evVidMinOk()) { clearInterval(EV_FOLLOW_T); EV_FOLLOW_T = 0; return; }
+    const t = VPlayer.time(), lab = t == null ? '' : String(VPlayer.current().matchMinute(t) || '').replace(/^≈\s*/, '').replace(/′/g, '');
+    const inp = document.querySelector('.vp-info .evform input[name="min"]');
+    if (inp && document.activeElement !== inp && /^\d{1,3}(\+\d{1,2})?$/.test(lab) && inp.value !== lab) inp.value = lab;
+  };
+  tick();
+  EV_FOLLOW_T = setInterval(tick, 300);
+}
+document.addEventListener('input', e => {
+  if (e.target.name === 'min' && e.target.closest('.evform') && EV_FORM && EV_FORM.follow) {
+    EV_FORM.follow = false; evFollow();
+    const b = e.target.closest('.evform').querySelector('[data-evminvid]');
+    if (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); b.textContent = '⌖ Минутата от видеото'; }
+    const hnt = e.target.closest('.evform').querySelector('.evminh'); if (hnt) hnt.remove();
+  }
+}, true);
 const evById = (m, key) => mergedEvents(m).find(e => evKey(e) === key) || null;
 // the events' buttons, on the match page and in the player's details (where: 'page' | 'player')
 function evClick(e, m, where, ctx){
@@ -7668,6 +7694,17 @@ function evClick(e, m, where, ctx){
   if (b('.evshare')) return true;   // (a click inside the panel: ticking a member, typing)
   if (b('[data-evadd]')) { EV_FORM = { mid: id, key: 'new', where }; eventsPaint(); return true; }
   if (b('[data-evfixmode]')) { EV_FIX = !EV_FIX; eventsPaint(); return true; }
+  if (b('[data-evminvid]') && EV_FORM) {
+    EV_FORM.follow = !EV_FORM.follow;
+    const btn = b('[data-evminvid]'), form = btn.closest('.evform');
+    btn.classList.toggle('on', EV_FORM.follow); btn.setAttribute('aria-pressed', String(EV_FORM.follow));
+    btn.textContent = '⌖ ' + (EV_FORM.follow ? 'Минутата следва видеото' : 'Минутата от видеото');
+    let hnt = form && form.querySelector('.evminh');
+    if (EV_FORM.follow && !hnt && form) { hnt = document.createElement('span'); hnt.className = 'evw evminh'; hnt.textContent = 'Пипнете място в лентата на видеото — минутата се попълва сама.'; btn.after(hnt); }
+    if (!EV_FORM.follow && hnt) hnt.remove();
+    evFollow();
+    return true;
+  }
   const q = b('[data-evq]');
   if (q) {   // a quick mark in the player: this moment of the recording, the minute from the halves
     const t = VPlayer.time();

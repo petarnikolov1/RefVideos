@@ -383,6 +383,8 @@ window.BGRW_EN = {
     'Кой го вижда': 'Who sees it', 'Лично': 'Private', 'Публично': 'Public', 'Вижда се само от вас и от тези, с които споделите бележките си.': 'Only you and the members you share your notes with see it.',
     'Вижда се от всички членове.': 'All members see it.', 'Поправи събитията от статистиката': 'Fix the statistics\' events', 'Готово с поправките': 'Done fixing',
     'Промените и изтриванията се виждат от всички.': 'Changes and deletions are seen by everyone.', 'Промени': 'Change', 'Изтрий': 'Delete',
+    'Минутата от видеото': 'The minute from the video', 'Минутата следва видеото': 'The minute follows the video', 'Минутата се взима от мястото във видеото': 'The minute is taken from the place in the video',
+    'Пипнете място в лентата на видеото — минутата се попълва сама.': 'Tap a place on the video\'s bar: the minute fills in by itself.',
     'Начало на 1-вото': 'Start of the 1st half', 'Начало на 2-рото': 'Start of the 2nd half', 'при първия сигнал': 'at the first whistle',
     'Отбележете началото на двете полувремена': 'Mark the start of both halves', '✓ Полувремената са отбелязани': '✓ The halves are marked',
     'Задръжте видеото за 2×. Краищата на полувремената се смятат сами.': 'Hold the video for 2×. The ends of the halves are worked out.',
