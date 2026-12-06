@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=aeb1e4e1"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=05962d86"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -955,6 +955,17 @@
   .evmark{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px} .evmark .msrc{margin:0}
   /* correcting an event (admins), or a member's own; the form opens in the list, where the event is */
   .evacts{display:inline-flex;gap:2px;margin-left:2px}
+  .evfixbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0 10px;list-style:none}
+  .evfixbar .small.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .evfixb{display:inline-flex;gap:6px;margin-left:6px;flex-wrap:wrap}.evfixb svg,.evfixbar svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+  .evvis{border:0;padding:0;margin:4px 0;min-width:0}.evvis legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}
+  .evvis-s{display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:22px;background:var(--chip,rgba(127,127,127,.15));gap:2px}
+  .evvis-s label{position:relative;cursor:pointer}.evvis-s input{position:absolute;opacity:0;pointer-events:none}
+  .evvis-s span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:19px;font-weight:700;font-size:14px}
+  .evvis-s input:checked + span{background:var(--accent);color:var(--accent-ink)}
+  .evvis-s input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+  .evvis-s .evlock{width:15px;height:15px}
+  .evvis-h{margin:6px 0 0;font-size:13px;color:var(--muted)}
   .evedit{background:none;border:0;padding:6px;margin:-4px 0;color:var(--muted);cursor:pointer;border-radius:8px;line-height:0}
   .evedit svg{width:15px;height:15px} .evedit:hover,.evedit:focus-visible{color:var(--accent);background:var(--chip)}
   .evedit.evdelb:hover,.evedit.evdelb:focus-visible{color:var(--err)}
@@ -7188,6 +7199,7 @@ let EV_FORM = null;   // the event being added or corrected: { mid, key: 'new' |
 let EV_DEL = null;    // the event (or the half's mark: 'half:k1', with its recording) about to be deleted: { mid, where, key, rec }
 // who may change or delete an event: the admin every one (the statistics', any member's public event, their own notes) but
 // another member's private note; a member their own notes and public events
+let EV_FIX = false;   // an admin's mode: clear buttons to fix the statistics' events
 const canEditEv = ev => approved() && !ev.gone && (ev.own || (isAdmin() && !ev.priv));
 // a half's start or end marked in a recording: the admin, or the member who marked it last, may take it away
 const canDelMark = mk => approved() && !!mk && (isAdmin() || (USER && mk.set_by === USER.id));
@@ -7243,7 +7255,10 @@ function evListHtml(m, where, row, rec){
     const min = ev.min === 'пвр' ? 'почивка' : ev.min ? esc(ev.min) + "'" : ev.t != null ? hms(ev.t) : '—';
     const approx = go && go.approx || ev.guess;
     const minute = go ? `<button class="evt" data-evt="${Math.round(go.t)}" data-evr="${go.i}">${min}${approx ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
-    const edit = canEditEv(ev) ? `<span class="evacts"><button class="evedit" data-eved="${esc(evKey(ev))}" aria-label="Промени" title="Промени">${pencil}</button><button class="evedit evdelb" data-evdelq="${esc(evKey(ev))}" aria-label="Изтрий" title="Изтрий">${trash}</button></span>` : '';
+    const auto = !ev.priv && (!ev.uid || ev.fixed);
+    const edit = canEditEv(ev) && EV_FIX && auto && isAdmin()
+      ? `<span class="evfixb"><button class="small" data-eved="${esc(evKey(ev))}">${pencil}Промени</button><button class="small" data-evdelq="${esc(evKey(ev))}">${trash}Изтрий</button></span>`
+      : canEditEv(ev) ? `<span class="evacts"><button class="evedit" data-eved="${esc(evKey(ev))}" aria-label="Промени" title="Промени">${pencil}</button><button class="evedit evdelb" data-evdelq="${esc(evKey(ev))}" aria-label="Изтрий" title="Изтрий">${trash}</button></span>` : '';
     const who = ev.priv ? (ev.own ? ' priv' : ' shared') : ev.uid ? ' mine' : ev.fixed ? ' fixed' : '';
     // (one's own note, where public events may be added: its tag is a switch between private and public)
     const flip = ev.uid && ev.own && !ev.gone && approved() && canAddEv(m);
@@ -7262,7 +7277,10 @@ function evListHtml(m, where, row, rec){
     }
   }
   if (EV_FORM && EV_FORM.mid === String(m.id) && EV_FORM.where === where && EV_FORM.key === 'new') out.unshift(`<li class="evf">${evFormHtml(m, null)}</li>`);
-  return out.length ? `<ul class="evs">${out.join('')}</ul>` : '';
+  // admins: a switch that shows clear „Промени“ / „Изтрий“ buttons on the statistics' events
+  const autos = isAdmin() && list.some(e => !e.priv && (!e.uid || e.fixed) && !e.gone);
+  const fixBar = autos ? `<li class="evfixbar"><button class="small${EV_FIX ? ' on' : ''}" data-evfixmode aria-pressed="${EV_FIX}">${pencil}${EV_FIX ? 'Готово с поправките' : 'Поправи събитията от статистиката'}</button>${EV_FIX ? '<span class="evw">Промените и изтриванията се виждат от всички.</span>' : ''}</li>` : '';
+  return out.length ? `<ul class="evs">${fixBar}${out.join('')}</ul>` : '';
 }
 // 🎬 by an event in the whole match's player: a moment of it in Videos, reviewed right there (✓ when it is in Videos already,
 // from this event or as the same stretch of the recording)
@@ -7314,7 +7332,10 @@ function pickField(m, sq, field, f){
 // the form follows what is chosen: the team's players, the labels, "Друг" → a name to type, a dispute or a warning → private
 function evFormSync(form, m, changed){
   const k = form.k.value, side = form.side.value, sq = squadOf(m);
-  if (changed === 'k' && EV_PRIV_K.has(k) && form.elements.private && form.elements.private.type === 'checkbox') form.elements.private.checked = true;
+  const vis = form.querySelectorAll('input[name="private"][type="radio"]');
+  if (changed === 'k' && EV_PRIV_K.has(k) && vis.length) vis[0].checked = true;   // (a dispute or a warning: private, unless chosen)
+  const vh = form.querySelector('[data-vish]'), sel = form.querySelector('input[name="private"]:checked');
+  if (vh && sel) vh.textContent = EV_VIS_TXT[sel.value] || '';
   for (const field of ['p', 'p2']) {
     const box = form.querySelector(`[data-pf="${field}"]`), label = pickLbl(k)[field === 'p' ? 0 : 1];
     if (!box) continue;
@@ -7330,6 +7351,12 @@ function evFormSync(form, m, changed){
   }
   const sc = form.querySelector('[data-sf]'); if (sc) sc.hidden = !['goal', 'pen', 'og'].includes(k);
 }
+// who sees an event: a switch of two (private / public) with one line under it that says who sees it
+const EV_VIS_TXT = { on: 'Вижда се само от вас и от тези, с които споделите бележките си.', off: 'Вижда се от всички членове.' };
+const evVisHtml = priv => `<fieldset class="evvis"><legend>Кой го вижда</legend><div class="evvis-s">
+    <label><input type="radio" name="private" value="on"${priv ? ' checked' : ''}><span>${LOCK}Лично</span></label>
+    <label><input type="radio" name="private" value="off"${priv ? '' : ' checked'}><span>${UNLOCK}Публично</span></label></div>
+    <p class="evvis-h" data-vish>${EV_VIS_TXT[priv ? 'on' : 'off']}</p></fieldset>`;
 // adding or correcting an event; a member's own (private) note where they can't add a public one, or when they choose
 function evFormHtml(m, ev){
   const f = ev || { k: EV_FORM.k || (canAddEv(m) ? 'goal' : 'dispute'), min: EV_FORM.min || '', side: EV_FORM.side || '', p: EV_FORM.p, p2: EV_FORM.p2, why: EV_FORM.why, s: EV_FORM.s }, base = ev && ev.sig && !ev.uid;
@@ -7337,7 +7364,7 @@ function evFormHtml(m, ev){
   const at = EV_FORM.t != null ? `<span class="evw">в записа ${hms(EV_FORM.t)}</span>` : ev && ev.t != null ? `<span class="evw">в записа ${hms(ev.t)}</span>` : '';
   const sq = squadOf(m), goal = ['goal', 'pen', 'og'].includes(f.k);
   const priv = base ? '' : canAddEv(m) && !(ev && ev.uid && !ev.own)
-    ? `<label class="evf-c"><input type="checkbox" name="private"${(ev ? ev.priv : EV_PRIV_K.has(f.k)) ? ' checked' : ''}><span>Само за мен — вижда се само от вас и от тези, с които споделите бележките си</span></label>`
+    ? evVisHtml(ev ? ev.priv : EV_PRIV_K.has(f.k))
     : `<input type="hidden" name="private" value="on"><p class="evf-note">${LOCK}Лична бележка: вижда се само от вас и от тези, с които я споделите.</p>`;
   return `<form class="evform" data-evform="${esc(ev ? evKey(ev) : 'new')}" autocomplete="off">
     <div class="evf-r"><label>Събитие <select name="k">${EV_KIND.map(([k, l]) => opt(k, l, f.k === k)).join('')}</select></label>
@@ -7545,7 +7572,7 @@ function evChange(e, m){
     return;
   }
   if (t.matches && t.matches('[data-evrep-priv]') && REP) { REP.priv = t.checked; return; }
-  if (form && (t.name === 'k' || t.name === 'side' || t.dataset.pick)) return evFormSync(form, m, t.dataset.pick ? t.dataset.pick + '_pick' : t.name);
+  if (form && (t.name === 'k' || t.name === 'side' || t.name === 'private' || t.dataset.pick)) return evFormSync(form, m, t.dataset.pick ? t.dataset.pick + '_pick' : t.name);
   if (t.matches && t.matches('[data-evshare-pick]') && SHARE) {
     if (t.checked) SHARE.sel.set(t.dataset.evsharePick, t.dataset.name || ''); else SHARE.sel.delete(t.dataset.evsharePick);
     document.querySelectorAll('[data-evshare-sel]').forEach(el => { el.innerHTML = shareSelHtml(); });
@@ -7640,6 +7667,7 @@ function evClick(e, m, where, ctx){
   const sdr = b('[data-evshare-drop]'); if (sdr) { shareRemove(m, sdr.dataset.evshareDrop, USER.id); return true; }
   if (b('.evshare')) return true;   // (a click inside the panel: ticking a member, typing)
   if (b('[data-evadd]')) { EV_FORM = { mid: id, key: 'new', where }; eventsPaint(); return true; }
+  if (b('[data-evfixmode]')) { EV_FIX = !EV_FIX; eventsPaint(); return true; }
   const q = b('[data-evq]');
   if (q) {   // a quick mark in the player: this moment of the recording, the minute from the halves
     const t = VPlayer.time();
