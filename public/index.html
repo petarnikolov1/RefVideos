@@ -1045,19 +1045,26 @@
   .hfil{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px} .hfil select,.hfil input{min-height:40px} .hfil .hq{flex:1 1 160px} .hfil .hq input{width:100%}
   .hsum{margin:6px 0 4px;font-size:13px}
   .hlist{list-style:none;margin:0;padding:0}
-  .hm{display:grid;grid-template-columns:92px minmax(240px,1fr) 128px auto;gap:6px 14px;align-items:center;padding:12px 0 12px 10px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+  .hm{display:grid;grid-template-columns:96px minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;padding:12px 0 12px 10px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
   .hm.r-ref{border-left-color:var(--accent)} .hm.r-four{border-left-color:#c79a1e} .hm.r-ar{border-left-color:#3b7fc4} .hm.r-var,.hm.r-avar{border-left-color:#8a4fc0}
   .hm-d{display:flex;flex-direction:column;font-size:13px;line-height:1.3} .hm-d b{font-size:14px} .hm-d span{color:var(--muted)}
   .hm-c{font-size:12.5px;color:var(--muted)} .hm-v{font-size:12.5px;color:var(--muted)}
-  .hm-t{display:flex;align-items:center;gap:6px;margin:3px 0;font-weight:500;min-width:0;line-height:1.2} .hm-t .h,.hm-t .a{min-width:0;flex:1 1 0;overflow-wrap:anywhere} .hm-t .h{text-align:right}
+  .hm-t{display:flex;align-items:center;gap:6px;margin:3px 0;font-weight:500;min-width:0;line-height:1.2} .hm-t .h,.hm-t .a{flex:1 1 0;overflow-wrap:normal;word-break:normal;hyphens:manual} .hm-t .h{text-align:right}
   .hm-t img,.hm-t .hlg{width:24px;height:24px;border-radius:5px;object-fit:contain;flex:none} .hm-t .sc{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+  .hm-t2{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:500;line-height:1.25}
+  .hm-t2 .tm{flex:1 1 0;display:flex;align-items:center;gap:6px;min-width:0} .hm-t2 .tm.h{flex-direction:row-reverse;text-align:right}
+  .hm-t2 .nm{overflow-wrap:normal;word-break:normal;hyphens:manual} .hm-t2 img,.hm-t2 .hlg{width:24px;height:24px;border-radius:5px;object-fit:contain;flex:none}
+  .hm-t2 .sc{min-width:40px;text-align:center;font-variant-numeric:tabular-nums} .hm-t2 .g{display:none}
+  /* (one team under the other, each with its goals: a name has the whole width, on one line) */
+  .hm-t2{flex-direction:column;align-items:stretch;gap:3px;max-width:460px} .hm-t2 .sc{display:none}
+  .hm-t2 .tm,.hm-t2 .tm.h{flex-direction:row;text-align:left} .hm-t2 .g{display:block;margin-left:auto;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
   .hm-t.big{font-size:17px;justify-content:center} .hm-t.big img{width:34px;height:34px}
   .hrole{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);white-space:nowrap}
   .hrole.r-four,.hm.r-four .hrole{background:color-mix(in srgb,#c79a1e 16%,transparent);color:#8a6a0f} .hm.r-ar .hrole,.hrole.r-ar{background:color-mix(in srgb,#3b7fc4 14%,transparent);color:#2b67a6}
   .hm.r-var .hrole,.hm.r-avar .hrole,.hrole.r-var,.hrole.r-avar{background:color-mix(in srgb,#8a4fc0 14%,transparent);color:#7440a6}
-  .hm-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end} .hm-b svg,.hpc svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+  .hm-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:330px} .hm-b svg,.hpc svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
   .hnone{font-size:12px;color:var(--muted);align-self:center}
-  @media (max-width:900px){ .hm{grid-template-columns:72px minmax(0,1fr);padding-left:8px} .hm-r{grid-column:2} .hm-b{grid-column:1/-1;justify-content:flex-start} }
+  @media (max-width:900px){ .hm{grid-template-columns:minmax(0,1fr);padding-left:10px} .hm-d{flex-direction:row;gap:8px;align-items:baseline} .hm-b{justify-content:flex-start} }
   .hbig{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0} .hbig>div{flex:1 1 120px;padding:12px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
   .hbig b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums} .hbig span{font-size:13px;color:var(--muted)}
   .hist h3{margin:18px 0 8px;font-size:16px} .htw{overflow-x:auto}
@@ -6752,6 +6759,7 @@ async function ebfuConnect(form){
 // reports open from ebfu.net the same way (/ebfu/doc). Nothing goes to the site's database: the seasons read are kept in
 // this tab only (sessionStorage), the current one is read again each time.
 const HIST = { season: '', seasons: [], by: {}, busy: '', err: '', tab: 'list', f: { role: '', level: '', q: '' }, all: null, doc: null, main: null };
+const HIST_EBFU = 'https://ebfu.net/interfaceReferees/showHistory.php';
 const HIST_LS = s => 'bgRefWatch.hist.' + (USER ? USER.id : '-') + '.' + s;
 const histSeasonNow = () => { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
 // the role on the card ("Четвърти Съдия", "Асистент Съдия 1", "ВАР", "АВАР"…) → a key and a short name
@@ -6808,13 +6816,15 @@ async function histRead(season){
   return s;
 }
 async function histLoad(season, again){
-  if (!EBFU || HIST.busy) return;
+  if (!EBFU) return;
   const want = season || HIST.season || '';
   if (want && !again && histCached(want)) { HIST.season = want; return histPaint(); }
+  if (HIST.busy) return;
   HIST.busy = 'list'; HIST.err = ''; histPaint();
   try { HIST.season = await histRead(want); }
   catch (e) { HIST.err = e.message; if (e.expired) { HIST.busy = ''; return renderAccount(true); } }
   HIST.busy = ''; histPaint();
+  if (!HIST.all) setTimeout(histLoadAll, 300);   // (the other seasons: which have matches, and the all-time numbers)
 }
 // every season, for the all-time page (one at a time: ebfu.net is asked as a person would)
 async function histLoadAll(){
@@ -6839,14 +6849,21 @@ function histDay(m){
   return `<b>${dd}</b><span>${esc(['Нед', 'Пон', 'Вт', 'Ср', 'Чет', 'Пет', 'Съб'][d.getDay()])}${m.day.length > 10 ? ' ' + m.day.slice(11, 16) : ''}</span>`;
 }
 const histLogo = src => /^https:\/\/ebfu\.net\/images\/teamLogo\d+\.\w+$/.test(src || '') ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="hlg"></span>';
+// the teams: side by side with the score between (a wide screen), or one under the other with each one's goals (a phone):
+// a name is never cut inside a word
+function histTeams(m){
+  const g = String(m.score || '').match(/^(\d+)-(\d+)$/) || [];
+  return `<div class="hm-t2"><span class="tm h">${histLogo(m.hlogo)}<span class="nm">${esc(m.home)}</span><b class="g">${esc(g[1] || '')}</b></span><b class="sc">${esc(m.score || '–')}</b><span class="tm a">${histLogo(m.alogo)}<span class="nm">${esc(m.away)}</span><b class="g">${esc(g[2] || '')}</b></span></div>`;
+}
 function histRowHtml(m, i){
   const rk = histRole(m.role), vids = (m.videos || []).map((v, j) => `<button class="small" data-hvid="${i}:${j}" title="Записът на ${v.by === 'away' ? 'госта' : v.by === 'home' ? 'домакина' : 'клуба'}">${HIST_IC.play}Видео${m.videos.length > 1 ? (v.by === 'away' ? ' (Г)' : v.by === 'home' ? ' (Д)' : ' ' + (j + 1)) : ''}</button>`).join('');
   const docs = (m.ref ? `<button class="small" data-hdoc="ref:${esc(m.ref)}:${i}">${HIST_IC.rep}Рапорт</button>` : '')
-    + (m.ro ? `<button class="small" data-hdoc="ro:${esc(m.ro)}:${i}">${HIST_IC.obs}Наблюдател</button>` : '<span class="hnone" title="Няма доклад на наблюдател в ebfu.net">без наблюдател</span>');
+    // the referee observer's report: only when there is one, and in ebfu.net itself (its История: the report opens from the match there)
+    + (m.ro ? `<a class="btn small" href="${HIST_EBFU}" target="_blank" rel="noopener noreferrer" title="Отваря „История“ в ebfu.net: там натиснете доклада на наблюдателя за този мач${m.day ? ' (' + esc(m.day.slice(8, 10) + '.' + m.day.slice(5, 7)) + ')' : ''}">${HIST_IC.obs}Наблюдател ↗</a>` : '');
   return `<li class="hm r-${rk.replace(/[^\w-]/g, '')}">
     <div class="hm-d">${histDay(m)}</div>
     <div class="hm-m"><div class="hm-c">${esc(m.comp)}${m.round ? ` · ${m.round} кр.` : ''}</div>
-      <div class="hm-t"><span class="h">${esc(m.home)}</span>${histLogo(m.hlogo)}<b class="sc">${esc(m.score || '–')}</b>${histLogo(m.alogo)}<span class="a">${esc(m.away)}</span></div>
+      ${histTeams(m)}
       <div class="hm-v">${esc(m.venue)}</div></div>
     <div class="hm-r"><span class="hrole">${esc(histRoleName(rk, m.role))}</span></div>
     <div class="hm-b">${vids || '<span class="hnone">без видео</span>'}${docs}</div></li>`;
@@ -6873,14 +6890,16 @@ function histOpts(rows, cur){
 function histListHtml(){
   const rows = histCached(HIST.season) || [];
   const o = histOpts(rows, HIST.f), list = histFiltered(rows);
-  const seasons = HIST.seasons.slice().reverse().map(s => `<option value="${s}"${s === HIST.season ? ' selected' : ''}>Сезон ${s}</option>`).join('');
+  // only the seasons with matches (a season not read yet is left out until it is)
+  const seasons = HIST.seasons.slice().reverse().filter(s => s === HIST.season || (histCached(s) || []).length).map(s => `<option value="${s}"${s === HIST.season ? ' selected' : ''}>Сезон ${s}</option>`).join('');
+  const scan = HIST.busy === 'all' && HIST.all && !HIST.all.ready ? `<p class="hsum muted">Търся сезоните с ваши мачове в ebfu.net… (${HIST.all.done} от ${HIST.all.of})</p>` : '';
   return `<div class="hfil">
       <label><span class="sr">Сезон</span><select data-hseason>${seasons}</select></label>
       <label><span class="sr">Роля</span><select data-hf="role">${o.role}</select></label>
       <label><span class="sr">Ниво</span><select data-hf="level">${o.level}</select></label>
       <label class="hq"><span class="sr">Търсене</span><input type="search" data-hf="q" value="${esc(HIST.f.q)}" placeholder="Отбор, стадион…"></label>
     </div>
-    ${HIST.busy === 'list' ? LOADING('Чета ' + (HIST.season ? 'сезон ' + HIST.season : 'историята') + ' от ebfu.net…') : ''}
+    ${scan}${HIST.busy === 'list' ? LOADING('Чета ' + (HIST.season ? 'сезон ' + HIST.season : 'историята') + ' от ebfu.net…') : ''}
     <p class="hsum muted">${rows.length ? `${list.length === rows.length ? rows.length : list.length + ' от ' + rows.length} ${rows.length === 1 ? 'мач' : 'мача'} · ${histCounts(list)}` : HIST.busy ? '' : 'Няма мачове в този сезон.'}</p>
     <ul class="hlist">${list.map(m => histRowHtml(m, rows.indexOf(m))).join('')}</ul>`;
 }
@@ -6888,7 +6907,7 @@ const histCounts = rows => { const c = {}; rows.forEach(m => { const k = histRol
 // the all-time page: matches in all, by role, by level and by season
 function histAllHtml(){
   if (HIST.busy === 'all' && HIST.all) return LOADING(`Чета сезон ${HIST.all.now} от ebfu.net (${HIST.all.done + 1} от ${HIST.all.of})…`);
-  if (!HIST.all || !HIST.all.ready) return `<p class="muted">Броят на мачовете за цялото време се събира от всички сезони в ebfu.net (${HIST.seasons.length || 'всички'}), един по един.</p><div class="bar"><button class="primary" data-hall>Покажи за цялото време</button></div>`;
+  if (!HIST.all || !HIST.all.ready) return HIST.err ? '' : `<p class="muted">Броят на мачовете за цялото време се събира от всички сезони в ebfu.net, един по един.</p><div class="bar"><button class="primary" data-hall>Покажи за цялото време</button></div>`;
   const rows = histAllRows(), roles = [...new Set(rows.map(m => histRole(m.role)))].sort((a, b) => (HIST_ROLE_ORDER.indexOf(a) + 1 || 99) - (HIST_ROLE_ORDER.indexOf(b) + 1 || 99));
   const rn = k => histRoleName(k, (rows.find(m => histRole(m.role) === k) || {}).role);
   const table = (title, keys, keyOf, name) => {
