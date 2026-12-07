@@ -1062,12 +1062,12 @@
   .hrole{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);white-space:nowrap}
   .hrole.r-four,.hm.r-four .hrole{background:color-mix(in srgb,#c79a1e 16%,transparent);color:#8a6a0f} .hm.r-ar .hrole,.hrole.r-ar{background:color-mix(in srgb,#3b7fc4 14%,transparent);color:#2b67a6}
   .hm.r-var .hrole,.hm.r-avar .hrole,.hrole.r-var,.hrole.r-avar{background:color-mix(in srgb,#8a4fc0 14%,transparent);color:#7440a6}
-  .hm-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:330px} .hm-b svg,.hpc svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
-  .hib{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer;text-decoration:none}
-  .hib:hover{border-color:var(--accent)} .hib:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .hib svg{width:24px;height:24px;margin:0}
+  .hm-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:340px} .hm-b svg,.hpc svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+  .hib{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:12px;border:0;background:color-mix(in srgb,var(--accent) 6%,var(--bg));color:var(--accent);cursor:pointer;text-decoration:none}
+  .hib:hover{background:color-mix(in srgb,var(--accent) 13%,var(--bg))} .hib:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .hib svg{width:24px;height:24px;margin:0}
   .hib-t{font-size:11px;font-weight:700;color:var(--muted);margin:0 4px 0 -2px;align-self:center}
   .hnone{font-size:12px;color:var(--muted);align-self:center}
-  @media (max-width:900px){ .hm{grid-template-columns:minmax(0,1fr);padding-left:10px} .hm-d{flex-direction:row;gap:8px;align-items:baseline} .hm-b{justify-content:flex-start} }
+  @media (max-width:900px){ .hm{grid-template-columns:minmax(0,1fr);padding-left:10px} .hm-d{flex-direction:row;gap:8px;align-items:baseline} .hm-b{justify-content:flex-end;max-width:none} }
   .hbig{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0} .hbig>div{flex:1 1 120px;padding:12px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
   .hbig b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums} .hbig span{font-size:13px;color:var(--muted)}
   .hist h3{margin:18px 0 8px;font-size:16px} .htw{overflow-x:auto}
@@ -6872,9 +6872,13 @@ function histRowHtml(m, i){
   const vids = (m.videos || []).map((v, j) => ib('video', `Видео: записът на ${v.by === 'away' ? 'госта' : v.by === 'home' ? 'домакина' : 'клуба'}`, `data-hvid="${i}:${j}"`)
     + (m.videos.length > 1 ? `<span class="hib-t">${v.by === 'away' ? 'Г' : v.by === 'home' ? 'Д' : j + 1}</span>` : '')).join('');
   // the referee's report opens here; the observer's report and the additional reports open in ebfu.net (its История: the report is opened from the match there)
+  // always in this order: video, the referee's report, his additional report, the fourth official's, the observer's report, his
+  // additional report; one that isn't there is left out, the rest keep to the right
+  const other = k => (m.other || []).filter(o => histOtherKind(o.fn) === k).map(() => ext(k, HIST_KIND_NAME[k])).join('');
   const docs = (m.ref ? ib('ref', 'Рапорт на съдията', `data-hdoc="ref:${esc(m.ref)}:${i}"`) : '')
+    + other('addr') + other('add4')
     + (m.ro ? ext('ro', 'Доклад на съдийския наблюдател') : '')
-    + (m.other || []).map(o => { const k = histOtherKind(o.fn); return ext(k, HIST_KIND_NAME[k]); }).join('');
+    + other('addro');
   return `<li class="hm r-${rk.replace(/[^\w-]/g, '')}">
     <div class="hm-d">${histDay(m)}</div>
     <div class="hm-m"><div class="hm-c">${esc(m.comp)}${m.round ? ` · ${m.round} кр.` : ''}</div>
