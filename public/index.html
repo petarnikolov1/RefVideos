@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=e9359489"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=38ec6853"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -758,6 +758,10 @@
   .acbtn.on{box-shadow:inset 0 0 0 2px var(--accent)}
   .vbtn.full{position:relative} .vbang{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--rc);color:#fff;font:800 14px/22px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--card)}
   .msrc.mwarn{color:var(--rc);font-weight:600}
+  .acbtn .av{overflow:hidden} .acbtn .av .avimg{width:100%;height:100%;object-fit:cover;display:block}
+  .avrow{display:flex;gap:14px;align-items:center;margin:6px 0 10px} .avrow .muted{margin:4px 0}
+  .avbig{width:72px;height:72px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 28px/1 var(--f-head)}
+  .avbig .avimg{width:100%;height:100%;object-fit:cover} .avup{cursor:pointer}
   .acbtn .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rc);color:#fff;font:700 11px/18px var(--f-body);text-align:center}
   @media (max-width:759px){
     .toprow{height:56px;gap:10px}
@@ -2526,7 +2530,7 @@ async function handleSession(session){
   USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARE = null; REP = null;
   if (!USER) USERS = [];
   if (USER) {
-    const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').eq('id', USER.id).maybeSingle();
+    const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url,avatar_src').eq('id', USER.id).maybeSingle();
     if (error) log('Could not load profile: ' + error.message);
     PROFILE = data || null;
     syncReads();
@@ -3052,12 +3056,12 @@ function renderNav(){
   const pending = USERS.filter(u => !u.approved && u.role !== 'admin').length;
   const name = USER ? ((PROFILE && PROFILE.display_name) || 'Профил') : 'Вход';
   const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_IC[k]}</svg>`;
-  let a = `<button class="acbtn${VIEW === 'account' ? ' on' : ''}" data-view="account" title="${esc(USER ? 'Профил' : 'Вход или регистрация')}"><span class="av" data-noi18n>${USER ? esc((name.trim()[0] || '?').toUpperCase()) : ic('person')}</span><span class="nm"${USER ? ' data-noi18n' : ''}>${esc(name)}</span>${USER && MINE.missing.size ? `<span class="n" title="Ваши мачове без отбелязано начало на полувремената" aria-label="${MINE.missing.size} ваши мача без отбелязани полувремена">${MINE.missing.size}</span>` : ''}</button>`;
+  let a = `<button class="acbtn${VIEW === 'account' ? ' on' : ''}" data-view="account" title="${esc(USER ? 'Профил' : 'Вход или регистрация')}"><span class="av" data-noi18n>${USER ? avImg() || esc((name.trim()[0] || '?').toUpperCase()) : ic('person')}</span><span class="nm"${USER ? ' data-noi18n' : ''}>${esc(name)}</span>${USER && MINE.missing.size ? `<span class="n" title="Ваши мачове без отбелязано начало на полувремената" aria-label="${MINE.missing.size} ваши мача без отбелязани полувремена">${MINE.missing.size}</span>` : ''}</button>`;
   if (isAdmin()) a += `<button class="acbtn${VIEW === 'admin' ? ' on' : ''}" data-view="admin" title="Админ"><span class="av">${ic('shield')}</span><span class="nm">Админ</span>${pending ? `<span class="n">${pending}</span>` : ''}</button>`;
   const ac = $('#acct');
   if (ac._html !== a) ac.innerHTML = ac._html = a;
   // (my matches, once the member is in with ebfu.net connected: the number by the name)
-  if (USER && EBFU && approved() && !MINE.tried) { MINE.tried = true; setTimeout(() => mineLoad(), 1500); }
+  if (USER && EBFU && approved() && !MINE.tried) { MINE.tried = true; setTimeout(() => { mineLoad(); avFromEbfu(); }, 1500); }
   $('#diag').hidden = !isAdmin();   // the diagnostics log: for admins
 }
 // the mark inside a section that waits for its data
@@ -4832,6 +4836,7 @@ async function rlPopSubmit(form){
     if (!j.ok) { REELS.popMsg = { cls: 'err', text: await ebfuFailed(j) }; rlPaint(); return; }
     ebfuSession(j);
     if (j.approved) await reloadProfile();
+    setTimeout(() => avFromEbfu(true), 500);
     REELS.pop = false; REELS.asked.clear();
     rlBuild(); rlPaint();
     toast('ebfu.net е свързан. Търсим записите…');
@@ -6612,7 +6617,7 @@ function drawAccount(box){
   if (USER) {
     const status = isAdmin() ? 'Администратор' : approved() ? 'Одобрен член — можете да гледате, качвате и коментирате клипове' : 'Чака одобрение от администратор';
     const viaEbfu = viaEbfuAddr(USER.email);
-    box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || (viaEbfu ? 'Член' : USER.email))}</h2>
+    box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || (viaEbfu ? 'Член' : USER.email))}</h2>${avCard()}
       <p class="muted">${viaEbfu ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</p><p><b>Статус:</b> ${esc(status)}</p>
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p>
       <div class="bar">${approved() ? '<a class="btn primary" href="#videos">Качи клип</a>' : ''}${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button id="btnLogout">Изход</button></div></div>
@@ -6741,7 +6746,7 @@ function ebfuSession(j){
 try { localStorage.removeItem('bgRefWatch.ebfuUser'); } catch (e) { /* no storage */ }
 async function reloadProfile(){
   if (!USER) return;
-  const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').eq('id', USER.id).maybeSingle();
+  const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url,avatar_src').eq('id', USER.id).maybeSingle();
   if (data) PROFILE = data;
   renderAll(); loadVideos(); Forum.load();
 }
@@ -6756,6 +6761,7 @@ async function ebfuConnect(form){
     if (!j.ok) return ebfuSay(await ebfuFailed(j), 'err');
     ebfuSession(j);
     if (j.approved) await reloadProfile();
+    setTimeout(() => avFromEbfu(true), 500);
     ebfuSay(j.approved ? 'Свързано и одобрено: вече можете да гледате, качвате и коментирате клипове, а целият мач се отваря на страницата на всеки български мач.'
       : j.other ? 'Свързано за видеоархива. Този профил в ebfu.net вече е свързан с друг профил в сайта, затова входът с ebfu.net води там.'
       : 'Свързано. Целият мач вече се отваря на страницата на всеки български мач.', 'ok');
@@ -7092,6 +7098,66 @@ function histChange(e){
   const s = e.target.closest('[data-hseason]'); if (s) { HIST.f.level = ''; histLoad(s.value); return true; }
   const f = e.target.closest('[data-hf]'); if (f) { HIST.f[f.dataset.hf] = f.value; histPaint(); return true; }
   return false;
+}
+/* ======================= the profile photo ======================= */
+// A member connected with ebfu.net: their photo in ebfu.net (read with their session, once a day), kept as their photo
+// here; a member who signs in with ebfu.net changes it only there. A member with an e-mail login uploads one (or takes it
+// away). Kept in the public bucket "avatars" (<uid>/…), made 256×256 in the browser; profiles.avatar_url (set_my_avatar).
+const AV_SIZE = 256;
+async function avSquare(blob){
+  const img = await createImageBitmap(blob), s = Math.min(img.width, img.height), c = document.createElement('canvas');
+  c.width = c.height = AV_SIZE;
+  c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2 * 0.6, s, s, 0, 0, AV_SIZE, AV_SIZE);   // (a little above the middle: the face)
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('the picture could not be made')), 'image/jpeg', 0.86));
+}
+async function avSave(blob, src){
+  const path = `${USER.id}/${src}.jpg`;
+  const up = await SB.storage.from('avatars').upload(path, await avSquare(blob), { upsert: true, contentType: 'image/jpeg', cacheControl: '3600' });
+  if (up.error) throw up.error;
+  const url = SB.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+  const { error } = await SB.rpc('set_my_avatar', { p_url: url, p_src: src });
+  if (error) throw error;
+  if (PROFILE) Object.assign(PROFILE, { avatar_url: url, avatar_src: src });
+  renderNav(); ACC_KEY = ''; if (VIEW === 'account') renderAccount(true);
+}
+async function avFromEbfu(force){
+  if (!EBFU || !USER || !SB || !approved() || (PROFILE && PROFILE.avatar_src === 'upload' && !viaEbfuAddr(USER.email))) return;
+  const key = 'bgRefWatch.avatarAt.' + USER.id;
+  if (!force && Date.now() - (Number(localStorage.getItem(key)) || 0) < 24 * 3600e3) return;
+  try {
+    const j = await ebfuCall('photo', { session: EBFU.session });
+    if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
+    if (!j.ok) { if (j.shape) ebfuReport('photo', { stage: 'photo', shape: j.shape }); throw new Error(j.error || 'no photo'); }
+    const bin = atob(j.data), a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    await avSave(new Blob([a], { type: j.type }), 'ebfu');
+    try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* no storage */ }
+  } catch (e) { log('profile photo from ebfu.net: ' + (e.message || e)); }
+}
+async function avUpload(input){
+  const f = input.files && input.files[0], msg = $('#avMsg'), say = (t, c) => { if (msg) { msg.textContent = t; msg.className = 'msg ' + (c || ''); } };
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return say('Изберете снимка (JPG, PNG или WebP).', 'err');
+  if (f.size > 15 * 1024 * 1024) return say('Снимката е твърде голяма (до 15 MB).', 'err');
+  say('Запазване…');
+  try { await avSave(f, 'upload'); } catch (e) { say('Снимката не се запази: ' + (e.message || e), 'err'); }
+}
+async function avRemove(){
+  const { error } = await SB.rpc('set_my_avatar', { p_url: null, p_src: 'upload' });
+  if (error) return alertNote('Снимката не се махна: ' + error.message);
+  await SB.storage.from('avatars').remove([`${USER.id}/upload.jpg`]);
+  if (PROFILE) Object.assign(PROFILE, { avatar_url: null, avatar_src: null });
+  renderNav(); ACC_KEY = ''; renderAccount(true);
+}
+const avImg = (cls = '') => PROFILE && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\//.test(PROFILE.avatar_url || '')
+  ? `<img class="avimg ${cls}" src="${esc(PROFILE.avatar_url)}" alt="" onerror="this.remove()">` : '';
+function avCard(){
+  const ebfuLogin = viaEbfuAddr(USER.email), has = !!avImg();
+  return `<div class="avrow"><span class="avbig">${avImg() || `<span>${esc((((PROFILE && PROFILE.display_name) || '?').trim()[0] || '?').toUpperCase())}</span>`}</span>
+    <div>${ebfuLogin ? '<p class="muted">Снимката идва от профила ви в ebfu.net и се сменя само там.</p>'
+      : `<label class="btn small avup">${has ? 'Смени снимката' : 'Качи снимка'}<input type="file" accept="image/jpeg,image/png,image/webp" data-avfile hidden></label>${has ? ' <button class="small" data-avrm>Махни</button>' : ''}
+        ${EBFU && PROFILE && PROFILE.avatar_src !== 'upload' ? '<p class="muted">Докато не качите своя, снимката идва от ebfu.net.</p>' : ''}`}
+      <div id="avMsg" class="msg"></div></div></div>`;
 }
 /* ======================= my matches whose halves are not marked (the red number by my name) ======================= */
 // My matches of this season (ebfu.net's История, read with my session) that are the site's matches with a recording in
@@ -10548,10 +10614,11 @@ function initUI(){
   // the pictures of the clips shown in stories (the news feed, the match panels)
   if (window.MutationObserver) { let mt = 0; new MutationObserver(() => { clearTimeout(mt); mt = setTimeout(() => fillThumbs(document), 120); }).observe(document.querySelector('main'), { childList: true, subtree: true }); }
   $('#accountBox').addEventListener('submit', e => { e.preventDefault(); onAccountSubmit(e.target); });
-  $('#accountBox').addEventListener('change', e => { histChange(e); });
+  $('#accountBox').addEventListener('change', e => { if (e.target.matches('[data-avfile]')) return avUpload(e.target); histChange(e); });
   $('#accountBox').addEventListener('input', e => { if (e.target.matches('[data-hf="q"]')) { HIST.f.q = e.target.value; histPaint(); } });
   $('#accountBox').addEventListener('click', async e => {
     if (histClick(e)) return;
+    if (e.target.closest('[data-avrm]')) { avRemove(); return; }
     const tab = e.target.closest('[data-tab]'); if (tab) { ACC_TAB = tab.dataset.tab; renderAccount(true); return; }
     if (e.target.id === 'btnLogout') { await SB.auth.signOut(); return; }
     if (e.target.id === 'btnEbfuOff') { EBFU = null; ebfuForget(); saveJSON(EBFU_KEY, null); return ebfuSay('Връзката с ebfu.net на това устройство е прекъсната.', 'ok'); }

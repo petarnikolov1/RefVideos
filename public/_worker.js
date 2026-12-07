@@ -11,6 +11,7 @@
 //                                 members only), including its subfolders, so a whole folder can be added at once.
 //   /drive/video?id=...           a Google Drive clip of the site's own videos, streamed (with seeking) to the page's
 //                                 own player: Google gives the file to a server but refuses it to another site's page.
+//   POST /ebfu/photo              the member's own profile photo in ebfu.net
 //   POST /ebfu/main               the member's coming matches and the referees' team in each
 //   POST /ebfu/history, /ebfu/doc  the member's own matches (ebfu.net's История) and their reports, read with their session
 //   POST /ebfu/login, /ebfu/week   ebfu.net with the member's OWN account (approved members only):
@@ -640,6 +641,7 @@ async function handleEbfu(request, url, env) {
     if (url.pathname === '/ebfu/login') return json({ ...(await ebfuLogin(String(body.username || '').trim(), String(body.password || ''), diag)), diag });
     if (url.pathname === '/ebfu/week') return json({ ...(await ebfuWeekVideos(String(body.session || ''), body, diag)), diag });
     if (url.pathname === '/ebfu/history') return json({ ...(await ebfuHistoryRead(String(body.session || ''), body, diag)), diag });
+    if (url.pathname === '/ebfu/photo') return json({ ...(await ebfuPhotoRead(String(body.session || ''), diag)), diag });
     if (url.pathname === '/ebfu/main') return json({ ...(await ebfuMainRead(String(body.session || ''), diag)), diag });
     if (url.pathname === '/ebfu/doc') return json({ ...(await ebfuDocRead(String(body.session || ''), body, diag)), diag });
     if (url.pathname === '/ebfu/probe') return json(await ebfuProbe(String(body.url || ''), Number(body.at) || 0));
@@ -1262,6 +1264,34 @@ async function ebfuMainRead(session, diag) {
   const r = ebfuMain(pg.text);
   if (!r.ok) return { ok: false, error: "ebfu.net's page of coming matches could not be read.", shape: ebfuShape(pg.text, 3000) };
   return { ...r, session: jarStr(jar) };
+}
+
+/* ---------------- /ebfu/photo: the member's own profile photo in ebfu.net ----------------
+   The photo at the top of ebfu.net's start page for referees (beside the member's name), fetched with the member's own
+   session and handed to the member's browser, which keeps it as their profile photo on the site. A page where no photo is
+   found sends back its tags only (no names). */
+const EBFU_PHOTO_SKIP = /logo|icon|\.svg|header|calendar|refereeLast|addRDoclad|Doclad|shirt|kit|playerBackground|bg\.|background|flag|teamLogo/i;
+export function ebfuPhotoSrc(html) {
+  const top = String(html).split(/Предстоящи събития|Последна среща/)[0];
+  const srcs = [...top.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi)].map(m => decodeEntities(m[1])).filter(s => !EBFU_PHOTO_SKIP.test(s) && !/^data:/i.test(s));
+  const best = srcs.find(s => /referee|photo|avatar|user|profile|people|person|member|ref/i.test(s)) || srcs.find(s => /\.(jpe?g|png|webp)(\?|$)/i.test(s)) || '';
+  return best ? new URL(best, EBFU_MAIN).toString() : '';
+}
+async function ebfuPhotoRead(session, diag) {
+  if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
+  const jar = jarFrom(session);
+  const pg = await ebfuFetch(EBFU_MAIN, jar, { keepSession: true }, diag);
+  if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
+  const src = ebfuPhotoSrc(pg.text);
+  if (!src) return { ok: false, none: true, error: 'No photo on ebfu.net.', shape: ebfuShape(pg.text.split(/Предстоящи събития/)[0], 3000) };
+  if (!/^https:\/\/(www\.)?ebfu\.net\//i.test(src) || isStartPage(src)) return { ok: false, error: 'The photo is not on ebfu.net.' };
+  const r = await fetch(src, { headers: { ...BROWSER_HEADERS, Accept: 'image/*', Cookie: jarStr(jar), Referer: EBFU_MAIN }, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+  const type = (r.headers.get('content-type') || '').split(';')[0].trim();
+  if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) return { ok: false, error: 'ebfu.net did not send the photo (' + r.status + ').' };
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf.length > 3 * 1024 * 1024) return { ok: false, error: 'The photo is too large.' };
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return { ok: true, type, data: btoa(bin), session: jarStr(jar) };
 }
 
 

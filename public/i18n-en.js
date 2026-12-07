@@ -4,6 +4,8 @@
 window.BGRW_EN = {
   exact: {
     // my matches in ebfu.net
+    'Качи снимка': 'Upload a photo', 'Смени снимката': 'Change the photo', 'Махни': 'Remove', 'Снимката идва от профила ви в ebfu.net и се сменя само там.': 'The photo comes from your ebfu.net profile and is changed only there.',
+    'Докато не качите своя, снимката идва от ebfu.net.': 'Until you upload your own, the photo comes from ebfu.net.',
     'Моля, отбележете началото на първото и второто полувреме, за да се синхронизират събитията от рапорта ви.': 'Please mark the start of the first and second halves, so that the events from your report can be synced.',
     'Събития от рапорта ми в ebfu.net': 'Events from my report in ebfu.net', 'Събития от рапорта ви в ebfu.net': 'Events from your report in ebfu.net',
     'Прочетени само от рапорта на съдията (докладът на наблюдателя не се чете). Проверете ги и ги добавете.': 'Read only from the referee\'s report (the observer\'s report is never read). Check them and add them.',
