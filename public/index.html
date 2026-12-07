@@ -7284,9 +7284,14 @@ async function soloDone(){
     else say('Отварям мача…');
     MINE.missing.delete(s.mid); mineShow(); mineMarked();
     await new Promise(ok => setTimeout(ok, 700));
-  } catch (e) { log('my match, after the halves: ' + (e.message || e)); }
+    s.n = n;
+  } catch (e) { log('my match, after the halves: ' + (e.message || e)); s.err = String(e.message || e); ebfuReport('report-err|' + s.mid, { stage: 'report', error: s.err.slice(0, 200) }); }
   ov.remove();
-  ebfuPlay(s.m, 0);
+  if (s.n) return ebfuPlay(s.m, 0);
+  // (nothing added: the match's page, with the report's panel — what was read, what wasn't — to add by hand)
+  const seen = loadJSON(MINE_REP) || {}; delete seen[s.mid]; saveJSON(MINE_REP, seen);
+  location.hash = matchHref(s.m);
+  setTimeout(() => mineReport(s.m, true), 1200);
 }
 // my referee's report → its events added to the match (the ones already there left out); returns how many
 async function mineImport(m, ref, say){
@@ -7295,7 +7300,9 @@ async function mineImport(m, ref, say){
   if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
   if (say) say('Разчитам голове, картони и смени от рапорта…');
   if (!window.Protocol) await loadScript('/protocol.js?v=' + PROTOCOL_V);
-  const r = Protocol.parse(Protocol.lines(reportText(j.html)), repSheet(m), { h: repWords(teamName(m.home_name)), a: repWords(teamName(m.away_name)) });
+  const text = reportText(j.html), r = Protocol.parse(Protocol.lines(text), repSheet(m), { h: repWords(teamName(m.home_name)), a: repWords(teamName(m.away_name)) });
+  // (how the report read, for the developer: its lines without names — the words of the report's own headings kept)
+  if (r.free || !r.events.length) ebfuReport('report|' + m.id, { stage: 'report', free: !!r.free, events: r.events.length, unread: (r.unread || []).length, lines: reportShape(text) });
   if (r.free) return 0;   // (not read as a report: nothing added on its own)
   const have = mergedEvents(m);
   const dup = e => have.some(h => REP_GROUP[h.k] === REP_GROUP[e.k] && String(h.m ?? '') === String(parseMin(e.min).m ?? '') && h.p && sameName(h.p, e.p));
@@ -7309,6 +7316,8 @@ async function mineImport(m, ref, say){
   const seen = loadJSON(MINE_REP) || {}; seen[String(m.id)] = Date.now(); saveJSON(MINE_REP, seen);   // (the page won't offer them again)
   return rows.length;
 }
+const REPORT_KEEP = /^(предупреждения|отстранени|от|игра|отбелязани|голове|смени|отбор|домакин|гост|мин|минута|име|излиза|влиза|резултат|вид|причина|стартов|състав|резерви|забележки|съдията|рапорт|време|продължено|полувреме|първо|второ|жълт|червен|картон|дузпа|автогол|стандартен)$/i;
+const reportShape = t => String(t).split('\n').slice(0, 160).map(l => l.replace(/\p{L}+/gu, w => REPORT_KEEP.test(w) ? w : 'a'.repeat(Math.min(w.length, 3))).replace(/\d/g, '0')).join('\n').slice(0, 6000);
 const mineOfRow = r => [...MINE.ids.values()].find(x => x.r.day === r.day && x.r.home === r.home && x.r.away === r.away) || null;
 window.addEventListener('focus', () => { if (MINE.ids.size && Date.now() - MINE.counted > 60e3) mineCount(); });
 setInterval(() => { if (MINE.ids.size && document.visibilityState === 'visible') mineCount(); }, 4 * 60e3);
