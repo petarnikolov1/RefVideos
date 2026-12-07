@@ -1129,9 +1129,9 @@ async function ebfuWeekVideos(session, body, diag) {
    the clubs' videos, and the reports (the referee's report: showRefereeReport(id); the referee observer's:
    showFullObserverReport(id)). Read with the member's own session and sent back to the member only: nothing is kept. */
 const EBFU_HISTORY = 'https://ebfu.net/interfaceReferees/showHistory.php';
-// (the referee observer's report is opened in ebfu.net itself, never here; and never a print page: ebfu.net ends the session
-// that asks for one it does not allow)
-const EBFU_DOCS = { ref: 'https://ebfu.net/doclads/showRefereeDoclad.php' };
+// (the reports as ebfu.net's own window loads them; never a print page: ebfu.net ends the session that asks for one it does
+// not allow)
+const EBFU_DOCS = { ref: 'https://ebfu.net/doclads/showRefereeDoclad.php', ro: 'https://ebfu.net/reports/fullReportRO.php' };
 // "Съб 5, Дек в 14:00" in the season "2026-2027" → "2026-12-05T14:00" (July to December: the season's first year)
 function ebfuDay(text, season) {
   const w = String(text || '').match(/(\d{1,2}),\s*(\p{L}{3})\p{L}*\s*(?:в\s*(\d{1,2}):(\d{2}))?/u);
