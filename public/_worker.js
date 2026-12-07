@@ -1159,11 +1159,15 @@ export function ebfuHistory(html, asked) {
     const logos = [...c.matchAll(/<img\s+src="([^"]*teamLogo[^"]*)"/g)].map(m => m[1]);
     const ids = k => [...c.matchAll(new RegExp(k + '\\(\\s*(\\d+)\\s*\\)', 'g'))].map(m => m[1]);
     // any other report that opens the same way (a function with a number): its name and number, shown as an extra report
+    // the referee's additional report: ebfu.net's icon addRDoclad<N>.png, 0 = none written yet (it can be), another number = written;
+    // it opens with the form's button rAddDoclad=<number>
+    const addN = (c.match(/addRDoclad(\d*)\.png/) || [])[1], add = addN != null && addN !== '0' && addN !== '' ? 'done' : addN != null ? 'can' : '';
+    const addId = (c.match(/name="rAddDoclad"\s+value="(\d+)"/) || c.match(/value="(\d+)"[^>]*name="rAddDoclad"/) || [])[1] || '';
     const other = [...c.matchAll(/onclick="\s*(show\w+)\(\s*(\d+)\s*\)/g)].filter(m => !/^show(RefereeReport|FullObserverReport)$/.test(m[1])).map(m => ({ fn: m[1], id: m[2] }));
     matches.push({ comp: hr ? hr[1].trim() : head.text, round: hr ? +hr[2] : null, when: when ? when.text : '', day: ebfuDay(when && when.text, season),
       home: teams[0].text, away: teams[1].text, hlogo: logos[0] || '', alogo: logos[1] || '', score: score && score.text !== '-' ? score.text.replace(/\s+/g, '') : '',
       venue: venue ? venue.text : '', role: roleD ? roleD.text : '', videos: ebfuVideos(c).map(v => ({ url: v.url, by: v.by })),
-      ref: ids('showRefereeReport')[0] || '', ro: ids('showFullObserverReport')[0] || '', add: /addRDoclad\d*\.png/.test(c), other });
+      ref: ids('showRefereeReport')[0] || '', ro: ids('showFullObserverReport')[0] || '', add, addId, other });
   }
   return { seasons: seasons.map(s => s.v), season, matches };
 }

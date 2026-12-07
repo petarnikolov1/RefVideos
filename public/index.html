@@ -6764,7 +6764,7 @@ async function ebfuConnect(form){
 // this tab only (sessionStorage), the current one is read again each time.
 const HIST = { season: '', seasons: [], by: {}, busy: '', err: '', tab: 'list', f: { role: '', level: '', q: '' }, all: null, doc: null, main: null };
 const HIST_EBFU = 'https://ebfu.net/interfaceReferees/showHistory.php';
-const HIST_LS = s => 'bgRefWatch.hist.' + (USER ? USER.id : '-') + '.' + s;
+const HIST_LS = s => 'bgRefWatch.hist2.' + (USER ? USER.id : '-') + '.' + s;
 const histSeasonNow = () => { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
 // the role on the card ("Четвърти Съдия", "Асистент Съдия 1", "ВАР", "АВАР"…) → a key and a short name
 function histRole(r){
@@ -6875,7 +6875,9 @@ function histRowHtml(m, i){
   // the referee's and the observer's reports open here; the additional reports open in ebfu.net (its История: the report is opened from the match there)
   // always in this order: video, the referee's report, his additional report, the fourth official's, the observer's report, his
   // additional report; one that isn't there is left out, the rest keep to the right
-  const other = k => (m.other || []).filter(o => histOtherKind(o.fn) === k).map(() => ext(k, HIST_KIND_NAME[k])).join('');
+  // (the referee's additional report: ebfu.net's own icon on the match says it is written — m.add 'done')
+  const other = k => (k === 'addr' && m.add === 'done' ? ext('addr', HIST_KIND_NAME.addr) : '')
+    + (m.other || []).filter(o => histOtherKind(o.fn) === k).map(() => ext(k, HIST_KIND_NAME[k])).join('');
   const docs = (m.ref ? ib('ref', 'Рапорт на съдията', `data-hdoc="ref:${esc(m.ref)}:${i}"`) : '')
     + other('addr') + other('add4')
     + (m.ro ? ib('ro', 'Доклад на съдийския наблюдател', `data-hdoc="ro:${esc(m.ro)}:${i}"`) : '')
