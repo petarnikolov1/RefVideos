@@ -1287,7 +1287,7 @@ async function ebfuPhotoRead(session, diag) {
   if (!/^https:\/\/(www\.)?ebfu\.net\//i.test(src) || isStartPage(src)) return { ok: false, error: 'The photo is not on ebfu.net.' };
   const r = await fetch(src, { headers: { ...BROWSER_HEADERS, Accept: 'image/*', Cookie: jarStr(jar), Referer: EBFU_MAIN }, redirect: 'manual', signal: AbortSignal.timeout(10000) });
   const type = (r.headers.get('content-type') || '').split(';')[0].trim();
-  if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) return { ok: false, error: 'ebfu.net did not send the photo (' + r.status + ').' };
+  if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) return { ok: false, error: 'ebfu.net did not send the photo (' + r.status + ', ' + (type || 'no type') + ', ' + src.replace(/^https:\/\/[^/]+/, '').replace(/\d{3,}/g, 'N') + ').' };
   const buf = new Uint8Array(await r.arrayBuffer());
   if (buf.length > 3 * 1024 * 1024) return { ok: false, error: 'The photo is too large.' };
   let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));

@@ -4,6 +4,8 @@
 window.BGRW_EN = {
   exact: {
     // my matches in ebfu.net
+    'Отбележете полувремената на записа': 'Mark the halves of the recording', 'Отварям мача…': 'Opening the match…',
+    'Полувремената са отбелязани. Чета рапорта ви от ebfu.net…': 'The halves are marked. Reading your report from ebfu.net…', 'Разчитам голове, картони и смени от рапорта…': 'Reading goals, cards and substitutions from the report…',
     'Качи снимка': 'Upload a photo', 'Смени снимката': 'Change the photo', 'Махни': 'Remove', 'Снимката идва от профила ви в ebfu.net и се сменя само там.': 'The photo comes from your ebfu.net profile and is changed only there.',
     'Докато не качите своя, снимката идва от ebfu.net.': 'Until you upload your own, the photo comes from ebfu.net.',
     'Моля, отбележете началото на първото и второто полувреме, за да се синхронизират събитията от рапорта ви.': 'Please mark the start of the first and second halves, so that the events from your report can be synced.',
