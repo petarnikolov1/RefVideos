@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=c7c9e872"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=e9359489"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -756,6 +756,8 @@
   .acbtn .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 14px/1 var(--f-head)}
   .acbtn .av svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
   .acbtn.on{box-shadow:inset 0 0 0 2px var(--accent)}
+  .vbtn.full{position:relative} .vbang{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--rc);color:#fff;font:800 14px/22px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--card)}
+  .msrc.mwarn{color:var(--rc);font-weight:600}
   .acbtn .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rc);color:#fff;font:700 11px/18px var(--f-body);text-align:center}
   @media (max-width:759px){
     .toprow{height:56px;gap:10px}
@@ -3050,10 +3052,12 @@ function renderNav(){
   const pending = USERS.filter(u => !u.approved && u.role !== 'admin').length;
   const name = USER ? ((PROFILE && PROFILE.display_name) || 'Профил') : 'Вход';
   const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_IC[k]}</svg>`;
-  let a = `<button class="acbtn${VIEW === 'account' ? ' on' : ''}" data-view="account" title="${esc(USER ? 'Профил' : 'Вход или регистрация')}"><span class="av" data-noi18n>${USER ? esc((name.trim()[0] || '?').toUpperCase()) : ic('person')}</span><span class="nm"${USER ? ' data-noi18n' : ''}>${esc(name)}</span></button>`;
+  let a = `<button class="acbtn${VIEW === 'account' ? ' on' : ''}" data-view="account" title="${esc(USER ? 'Профил' : 'Вход или регистрация')}"><span class="av" data-noi18n>${USER ? esc((name.trim()[0] || '?').toUpperCase()) : ic('person')}</span><span class="nm"${USER ? ' data-noi18n' : ''}>${esc(name)}</span>${USER && MINE.missing.size ? `<span class="n" title="Ваши мачове без отбелязано начало на полувремената" aria-label="${MINE.missing.size} ваши мача без отбелязани полувремена">${MINE.missing.size}</span>` : ''}</button>`;
   if (isAdmin()) a += `<button class="acbtn${VIEW === 'admin' ? ' on' : ''}" data-view="admin" title="Админ"><span class="av">${ic('shield')}</span><span class="nm">Админ</span>${pending ? `<span class="n">${pending}</span>` : ''}</button>`;
   const ac = $('#acct');
   if (ac._html !== a) ac.innerHTML = ac._html = a;
+  // (my matches, once the member is in with ebfu.net connected: the number by the name)
+  if (USER && EBFU && approved() && !MINE.tried) { MINE.tried = true; setTimeout(() => mineLoad(), 1500); }
   $('#diag').hidden = !isAdmin();   // the diagnostics log: for admins
 }
 // the mark inside a section that waits for its data
@@ -6950,6 +6954,7 @@ function histAllHtml(){
 function histHtml(){
   if (!EBFU) return `<h2>Моите мачове в ebfu.net</h2><p class="muted">Свържете профила си в ebfu.net по-долу и тук ще видите всички мачове, в които сте участвали: видеото, рапорта и доклада на наблюдателя — по сезони и за цялото време.</p>`;
   if (!HIST.season && !HIST.busy && !HIST.err) setTimeout(() => histLoad(), 0);
+  else if (HIST.season && !HIST.all && !HIST.busy && !HIST.err) setTimeout(histLoadAll, 300);   // (the current season read already, for the number by the name)
   const tabs = [['list', 'Мачове'], ['all', 'За цялото време']].map(([k, l]) => `<button class="${HIST.tab === k ? 'primary' : ''}" data-htab="${k}" role="tab" aria-selected="${HIST.tab === k}">${l}</button>`).join('');
   return `${histMainHtml()}<div class="hhead"><h2>Моите мачове в ebfu.net</h2><div class="bar acctabs" role="tablist">${tabs}</div></div>
     ${HIST.err ? `<div class="msg err">${esc(HIST.err)} <button class="small" data-hagain>Опитай пак</button></div>` : ''}
@@ -7088,6 +7093,96 @@ function histChange(e){
   const f = e.target.closest('[data-hf]'); if (f) { HIST.f[f.dataset.hf] = f.value; histPaint(); return true; }
   return false;
 }
+/* ======================= my matches whose halves are not marked (the red number by my name) ======================= */
+// My matches of this season (ebfu.net's История, read with my session) that are the site's matches with a recording in
+// ebfu.net: the ones where no recording has both halves' starts marked are counted by my name. A mark by anyone, from
+// anywhere (the match page, Кадри, the player), takes the match off: the count is read again after each mark saved here,
+// when the page comes back into view, and every few minutes. Once both halves are marked, the match page reads my
+// referee's report (never the observer's) and offers its goals, cards and substitutions as events.
+const MINE = { ids: new Map(), missing: new Set(), at: 0, busy: false, counted: 0 };
+async function mineLoad(force){
+  if (!EBFU || !approved() || !SB || MINE.busy) return;
+  if (!force && MINE.at && Date.now() - MINE.at < 15 * 60e3) return mineCount();
+  MINE.busy = true;
+  try {
+    const now = histSeasonNow();
+    if (!HIST.by[now]) { const s = await histRead(''); if (!HIST.season) HIST.season = s; }
+    const rows = (HIST.by[now] || {}).matches || [], ids = new Map();
+    const byLg = {};
+    rows.forEach(r => { const lg = histLeague(r.comp); if (lg && r.round && r.day) (byLg[lg] = byLg[lg] || []).push(r); });
+    for (const lg of Object.keys(byLg)) {
+      await loadFootball(lg);
+      const d = FB.data[lg]; if (!d) continue;
+      for (const r of byLg[lg]) {
+        const ours = d.matches.filter(x => x.round === r.round), sc = String(r.score || '').match(/^(\d+)-(\d+)$/);
+        const card = { round: r.round, home: r.home, away: r.away, when: { d: +r.day.slice(8, 10), mo: +r.day.slice(5, 7), time: r.day.slice(11, 16) },
+          score: sc ? [+sc[1], +sc[2]] : null, videos: (r.videos || []).map(v => ({ url: v.url, by: v.by, title: '' })) };
+        const pairs = ebfuPair(ours, [card]), m = ours.find(x => pairs.has(String(x.id)));
+        if (!m) continue;
+        ids.set(String(m.id), { r, lg, m });
+        // (its recordings, as the match page would find them)
+        if (card.videos.length && !(EBFU_V.m[lg + '|' + m.id] || {}).v) EBFU_V.m[lg + '|' + m.id] = { v: pairs.get(String(m.id)).videos.map(v => ({ url: v.url, by: v.by })), at: Date.now() };
+      }
+    }
+    MINE.ids = ids; MINE.at = Date.now();
+  } catch (e) { log('my matches: ' + (e.message || e)); }
+  MINE.busy = false;
+  await mineCount();
+}
+// which of them have no recording with both halves' starts marked
+async function mineCount(){
+  const list = [...MINE.ids.values()].filter(x => (x.r.videos || []).length);
+  if (!list.length) { MINE.missing = new Set(); return mineShow(); }
+  const { data, error } = await SB.from('recording_marks').select('match_id,rec,k1,k2').in('match_id', list.map(x => String(x.m.id)));
+  if (error) { log('my matches, the halves: ' + error.message); return; }
+  const done = new Set((data || []).filter(x => x.k1 != null && x.k2 != null).map(x => String(x.match_id)));
+  MINE.missing = new Set(list.map(x => String(x.m.id)).filter(id => !done.has(id)));
+  MINE.counted = Date.now();
+  mineShow();
+}
+// (a mark saved or taken away here: counted again at once)
+const mineMarked = () => { if (MINE.ids.size) setTimeout(mineCount, 300); };
+function mineShow(){
+  renderNav();
+  if (VIEW === 'results' && FB.match) ebfuPaint();
+}
+// the match page: is it mine, and are its halves marked (what this page knows now, else the count)
+function mineState(m){
+  const x = MINE.ids.get(String(m.id));
+  if (!x) return null;
+  const got = EBFU_V.m[m.league + '|' + m.id], mk = MARKS[String(m.id)];
+  const marked = mk && got && got.v.length ? got.v.some((v, j) => { const r = mk[recKey(m, v, j)]; return r && r.k1 != null && r.k2 != null; }) : !MINE.missing.has(String(m.id));
+  // (this page has just read the match's marks: the number by the name follows them at once)
+  if (mk && marked !== !MINE.missing.has(String(m.id))) { if (marked) MINE.missing.delete(String(m.id)); else MINE.missing.add(String(m.id)); setTimeout(renderNav, 0); }
+  return { ...x, marked };
+}
+// my referee's report → the events it lists, offered for review in the match's events (once a match; again from its button)
+const MINE_REP = 'bgRefWatch.mineRep';
+function reportText(html){
+  const t = String(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(tr|p|div|h\d|li|table)>/gi, '\n').replace(/<\/t[dh]>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  const ta = document.createElement('textarea'); ta.innerHTML = t;
+  return ta.value.split('\n').map(l => l.replace(/[ \t ]+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+async function mineReport(m, again){
+  const st = mineState(m), id = String(m.id);
+  if (!st || !st.marked || !st.r.ref || !EBFU || (REP && REP.mid === id)) return;
+  const seen = loadJSON(MINE_REP) || {};
+  if (!again && seen[id]) return;
+  seen[id] = Date.now(); saveJSON(MINE_REP, seen);
+  REP = { mid: id, busy: true, items: [], priv: !canAddEv(m), prog: 'Чета рапорта ви от ebfu.net…', kind: 'text', fromEbfu: true };
+  REP_SAID = null; eventsPaint();
+  try {
+    const j = await ebfuCall('doc', { session: EBFU.session, kind: 'ref', id: st.r.ref });
+    if (!j.ok) throw new Error(j.expired ? 'връзката с ebfu.net изтече' : j.error || 'няма отговор');
+    if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
+    if (!REP || REP.mid !== id) return;
+    REP.text = reportText(j.html); REP.busy = false;
+    await repRead(m, null, true);
+  } catch (e) { if (REP && REP.mid === id) Object.assign(REP, { busy: false, prog: '', err: 'Рапортът не се прочете: ' + (e.message || e) }); eventsPaint(); }
+}
+window.addEventListener('focus', () => { if (MINE.ids.size && Date.now() - MINE.counted > 60e3) mineCount(); });
+setInterval(() => { if (MINE.ids.size && document.visibilityState === 'visible') mineCount(); }, 4 * 60e3);
 // signing in with ebfu.net: the function finds or makes the member, the browser turns its token into a session
 async function ebfuSignIn(form){
   if (recentFails().length >= 2) return renderAccount(true);
@@ -7424,9 +7519,14 @@ function fullHtml(m){
   if (got && got.v.length) {
     const two = got.v.length > 1;
     // (which team's recording only when there are two to choose from)
+    // my match without both halves' starts marked: a red "!" on the recording's button and what to do; marked: my report's events are offered
+    const mine = mineState(m), bang = mine && !mine.marked;
+    if (mine && mine.marked) setTimeout(() => mineReport(m), 0);
     return box(`<div class="vbtns">${got.v.map((v, i) => { const by = two && ebfuBy(m, v);
-      return `<button class="vbtn full" data-ebfu-play="${i}"><span class="ic">▶</span><span class="lbl">Целият мач</span>${by ? `<span class="len">запис на <span data-noi18n>${esc(teamName(by))}</span></span>` : ''}</button>`; }).join('')}</div>
-      <p class="msrc">${two ? 'И двата отбора са качили запис във видеоархива на ebfu.net.' : 'От видеоархива на ebfu.net.'}</p>`);
+      return `<button class="vbtn full${bang ? ' bang' : ''}" data-ebfu-play="${i}"><span class="ic">▶</span><span class="lbl">Целият мач</span>${by ? `<span class="len">запис на <span data-noi18n>${esc(teamName(by))}</span></span>` : ''}${bang && i === 0 ? '<span class="vbang" aria-hidden="true">!</span>' : ''}</button>`; }).join('')}</div>
+      <p class="msrc">${two ? 'И двата отбора са качили запис във видеоархива на ebfu.net.' : 'От видеоархива на ebfu.net.'}</p>
+      ${bang ? '<p class="msrc mwarn" role="status">Моля, отбележете началото на първото и второто полувреме, за да се синхронизират събитията от рапорта ви.</p>' : ''}
+      ${mine && mine.marked && mine.r.ref ? '<div class="bar"><button class="small" data-mine-rep>Събития от рапорта ми в ebfu.net</button></div>' : ''}`);
   }
   if (!EBFU) return box(EBFU_EXPIRED
     ? `${p(EBFU_EXPIRED === 'relogin' ? 'Свържете ebfu.net отново (еднократно), за да може сайтът да чете видеоархива.' : 'Връзката с ebfu.net изтече. Свържете се отново, за да гледате целия мач тук.')}<div class="bar"><a class="btn" href="#account" data-ebfu-go>Свържи ebfu.net</a></div>`
@@ -7870,6 +7970,12 @@ function repHtml(m){
       <p class="muted">Добавете ги на ръка с „${canAddEv(m) ? 'Добави събитие' : 'Добави бележка'}“.</p></details>` : '';
   const priv = r.items.length ? (canPubNote(m) ? `<label class="evf-c"><input type="checkbox" data-evrep-priv${r.priv ? ' checked' : ''}><span>Само за мен — вижда се само от вас и от тези, с които споделите бележките си</span></label>`
     : `<p class="evf-note">${LOCK}Ще се добавят като ваши лични бележки: виждат се само от вас и от тези, с които ги споделите.</p>`) : '';
+  // (my referee's report read from ebfu.net: no files or pasted text to choose)
+  if (r.fromEbfu) return `<div class="evrep">
+    <h4>Събития от рапорта ви в ebfu.net</h4>
+    <p class="muted">Прочетени само от рапорта на съдията (докладът на наблюдателя не се чете). Проверете ги и ги добавете.</p>
+    ${prog}${r.err ? `<p class="evf-err">${esc(r.err)}</p>` : ''}${r.warn ? `<p class="evrep-warn">${esc(r.warn)}</p>` : ''}${!r.busy && r.done && !r.items.length ? '<p class="evf-err">В рапорта не намерих голове, картони или смени.</p>' : ''}${list}${unread}${priv}
+    <div class="evf-b">${r.items.length ? `<button class="small primary" data-evrep-save${pick && !r.busy ? '' : ' disabled'}>Добави ${pick === 1 ? '1 събитие' : pick + ' събития'}</button>` : ''}<button class="small" data-evrep-close>Затвори</button></div></div>`;
   return `<div class="evrep">
     <h4>Попълване от протокола на мача</h4>
     <p class="muted">Снимки на протокола от ebfu.net (може няколко), файлът му — PDF или Word (.docx) — или текст: файл .txt или поставен по-долу. От протокола се разчитат картоните, головете и смените, а от друг текст — всеки ред с минута. Проверете ги и добавете. Нищо не се качва: чете се на вашето устройство.</p>
@@ -8322,6 +8428,7 @@ async function saveMark(m, rec, half, t, sure){
   eventsPaint();
   const { error } = await SB.from('recording_marks').upsert(row, { onConflict: 'rec' });
   if (error) { MARKS[id][rec] = cur; eventsPaint(); log('recording mark: ' + error.message); alertNote('Отбелязването не се запази: ' + error.message); return; }
+  mineMarked();
   await markLogReload(m);
 }
 // the moments of a recording that don't fit together: out of order, a half far from 45 minutes, a break too short or long
@@ -8399,6 +8506,7 @@ async function clearMark(m, rec, half){
   row[half] = null; eventsPaint();
   const { error } = await SB.from('recording_marks').update({ [half]: null, set_by: USER.id, updated_at: new Date().toISOString() }).eq('rec', rec);
   if (error) { row[half] = was; eventsPaint(); log('recording mark: ' + error.message); alertNote('Не се изтри: ' + error.message); return; }
+  mineMarked();
   await markLogReload(m);
 }
 const alertNote = t => { const n = document.querySelector('.vp-info .vmk-err'); if (n) n.textContent = t; };
@@ -9548,6 +9656,7 @@ function initFootballUI(){
       if (m) { ART_GO.auto = true; artGoMaybe(m); }
       return;
     }
+    if (e.target.closest('[data-mine-rep]') && FB.match) { const d = FB.data[FB.match.lg], m = d && d.matches.find(x => String(x.id) === String(FB.match.id)); if (m) mineReport(m, true); return; }
     const fp = e.target.closest('[data-ebfu-play]');
     if (fp && FB.match) { const d = FB.data[FB.match.lg], m = d && d.matches.find(x => String(x.id) === String(FB.match.id)); if (m) ebfuPlay(m, Number(fp.dataset.ebfuPlay)); return; }
     if (e.target.closest('[data-ebfu-again]') && FB.match) {

@@ -4,6 +4,10 @@
 window.BGRW_EN = {
   exact: {
     // my matches in ebfu.net
+    'Моля, отбележете началото на първото и второто полувреме, за да се синхронизират събитията от рапорта ви.': 'Please mark the start of the first and second halves, so that the events from your report can be synced.',
+    'Събития от рапорта ми в ebfu.net': 'Events from my report in ebfu.net', 'Събития от рапорта ви в ebfu.net': 'Events from your report in ebfu.net',
+    'Прочетени само от рапорта на съдията (докладът на наблюдателя не се чете). Проверете ги и ги добавете.': 'Read only from the referee\'s report (the observer\'s report is never read). Check them and add them.',
+    'В рапорта не намерих голове, картони или смени.': 'I found no goals, cards or substitutions in the report.', 'Чета рапорта ви от ebfu.net…': 'Reading your report from ebfu.net…',
     'Моите мачове в ebfu.net': 'My matches in ebfu.net', 'За цялото време': 'All time', 'Покажи за цялото време': 'Show all time',
     'Всички роли': 'All roles', 'Всички нива': 'All levels', 'Рапорт': 'Report', 'Наблюдател': 'Observer', 'без наблюдател': 'no observer', 'без видео': 'no video',
     'Видео (Д)': 'Video (H)', 'Видео (Г)': 'Video (A)', 'Главен съдия': 'Referee', 'Асистент съдия': 'Assistant referee', 'Четвърти съдия': 'Fourth official',
