@@ -7753,6 +7753,21 @@ function evMerge(st, mk){
   // an event's moment shortened by a member (Кадри): its stretch; the event leads to its start (t - 5 = a)
   const mid = st && (st.id || (user[0] && user[0].match_id));
   if (mid) for (const e of out) { e.mid = mid; const o = EVMOM[e.uid ? 'u:' + e.uid : 's:' + mid + ':' + e.sig]; if (o) Object.assign(e, { rec: o.rec, t: o.a + 5, mom: { a: o.a, b: o.b } }); }
+  // a member's public event that is also in the statistics (the same kind, half, minute ±1 and player, e.g. from their
+  // report, read before the statistics came): shown once, as the statistics' event; the member's exact moment in the
+  // recording (when the statistics' event has none of its own) goes with it, so it still leads there
+  const surname = p => String(p || '').toLowerCase().replace(/[^\p{L}\s-]/gu, ' ').trim().split(/\s+/).pop() || '';
+  const base = out.filter(e => !e.uid && !e.gone);
+  const twin = u => base.find(b => evGroup(b.k) === evGroup(u.k) && b.h === u.h && b.m != null && u.m != null && Math.abs((b.m + (b.x || 0)) - (u.m + (u.x || 0))) <= 1
+    && (u.p || u.p2) && [b.p, b.p2].filter(Boolean).some(x => [u.p, u.p2].filter(Boolean).some(y => surname(x) === surname(y))));
+  for (let i = out.length - 1; i >= 0; i--) {
+    const u = out[i];
+    if (!u.uid || u.priv) continue;
+    const b = twin(u);
+    if (!b) continue;
+    if (u.rec && u.t != null && !(b.rec && b.t != null)) Object.assign(b, { rec: u.rec, t: u.t, mom: u.mom, twinOf: u.uid });
+    out.splice(i, 1);
+  }
   const key = e => [H_ORDER[e.h] ?? 5, e.m ?? 999, e.x || 0, e.t ?? 0];
   return out.map((e, i) => [key(e), i, e]).sort((a, b) => { for (let j = 0; j < 4; j++) if (a[0][j] !== b[0][j]) return a[0][j] - b[0][j]; return a[1] - b[1]; }).map(x => x[2]);
 }
