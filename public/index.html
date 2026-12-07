@@ -7235,11 +7235,23 @@ function mineState(m){
 }
 // my referee's report → the events it lists, offered for review in the match's events (once a match; again from its button)
 const MINE_REP = 'bgRefWatch.mineRep';
+// the report's text as a member gets it by copying the report from ebfu.net's page (what the reader is made for): each row
+// of a table on its own line, its cells apart by tabs. The browser lays it out off screen and reads it as it shows it.
 function reportText(html){
-  const t = String(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(tr|p|div|h\d|li|table)>/gi, '\n').replace(/<\/t[dh]>/gi, ' ').replace(/<[^>]+>/g, ' ');
-  const ta = document.createElement('textarea'); ta.innerHTML = t;
-  return ta.value.split('\n').map(l => l.replace(/[ \t ]+/g, ' ').trim()).filter(Boolean).join('\n');
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-20000px;top:0;width:1000px;visibility:visible;pointer-events:none';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = String(html).replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '').replace(/<img\b[^>]*>/gi, '');
+  box.querySelectorAll('[style]').forEach(el => { el.style.height = ''; el.style.overflow = ''; el.style.maxHeight = ''; });
+  document.body.appendChild(box);
+  let t = box.innerText || '';
+  // (a browser that gives no tabs between cells: the rows and cells written out by hand)
+  if (!/\t/.test(t)) {
+    box.querySelectorAll('tr').forEach(tr => { tr.textContent = [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join('\t'); tr.style.display = 'block'; });
+    t = box.innerText || box.textContent || '';
+  }
+  box.remove();
+  return t.split('\n').map(l => l.replace(/[ \u00a0]+/g, ' ').replace(/ *\t */g, '\t').trim()).join('\n');
 }
 async function mineReport(m, again){
   const st = mineState(m), id = String(m.id);

@@ -1186,8 +1186,8 @@ async function ebfuHistoryRead(session, body, diag) {
 // a report, as ebfu.net draws it in its window: its HTML without scripts, event handlers or ebfu.net's close button
 export function ebfuDocClean(html) {
   return String(html)
-    .replace(/<(script|style|iframe|object|embed|form)\b[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(script|iframe|object|embed|link|meta|base|input|button)\b[^>]*>/gi, '')
+    .replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/?(script|iframe|object|embed|link|meta|base|input|button|form|textarea|select)\b[^>]*>/gi, '')
     .replace(/\s+on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/\s(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '')
     .replace(/<a\b[^>]*printRefereeDoclad[^>]*>[\s\S]*?<\/a>/gi, '');
