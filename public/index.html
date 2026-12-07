@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=33c14541"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=c7c9e872"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1039,6 +1039,48 @@
   .evshare-res label{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;font-size:14px}
   .evshare-sel{font-size:13px;color:var(--muted);min-height:1em}
   .vinfo .evshare,.vinfo .evchip{background:transparent}
+  /* my matches in ebfu.net (Профил) */
+  .hist .hhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:4px} .hist .hhead h2{margin:0}
+  .hist .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .hfil{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px} .hfil select,.hfil input{min-height:40px} .hfil .hq{flex:1 1 160px} .hfil .hq input{width:100%}
+  .hsum{margin:6px 0 4px;font-size:13px}
+  .hlist{list-style:none;margin:0;padding:0}
+  .hm{display:grid;grid-template-columns:92px minmax(240px,1fr) 128px auto;gap:6px 14px;align-items:center;padding:12px 0 12px 10px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+  .hm.r-ref{border-left-color:var(--accent)} .hm.r-four{border-left-color:#c79a1e} .hm.r-ar{border-left-color:#3b7fc4} .hm.r-var,.hm.r-avar{border-left-color:#8a4fc0}
+  .hm-d{display:flex;flex-direction:column;font-size:13px;line-height:1.3} .hm-d b{font-size:14px} .hm-d span{color:var(--muted)}
+  .hm-c{font-size:12.5px;color:var(--muted)} .hm-v{font-size:12.5px;color:var(--muted)}
+  .hm-t{display:flex;align-items:center;gap:6px;margin:3px 0;font-weight:500;min-width:0;line-height:1.2} .hm-t .h,.hm-t .a{min-width:0;flex:1 1 0;overflow-wrap:anywhere} .hm-t .h{text-align:right}
+  .hm-t img,.hm-t .hlg{width:24px;height:24px;border-radius:5px;object-fit:contain;flex:none} .hm-t .sc{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+  .hm-t.big{font-size:17px;justify-content:center} .hm-t.big img{width:34px;height:34px}
+  .hrole{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);white-space:nowrap}
+  .hrole.r-four,.hm.r-four .hrole{background:color-mix(in srgb,#c79a1e 16%,transparent);color:#8a6a0f} .hm.r-ar .hrole,.hrole.r-ar{background:color-mix(in srgb,#3b7fc4 14%,transparent);color:#2b67a6}
+  .hm.r-var .hrole,.hm.r-avar .hrole,.hrole.r-var,.hrole.r-avar{background:color-mix(in srgb,#8a4fc0 14%,transparent);color:#7440a6}
+  .hm-b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end} .hm-b svg,.hpc svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+  .hnone{font-size:12px;color:var(--muted);align-self:center}
+  @media (max-width:900px){ .hm{grid-template-columns:72px minmax(0,1fr);padding-left:8px} .hm-r{grid-column:2} .hm-b{grid-column:1/-1;justify-content:flex-start} }
+  .hbig{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0} .hbig>div{flex:1 1 120px;padding:12px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+  .hbig b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums} .hbig span{font-size:13px;color:var(--muted)}
+  .hist h3{margin:18px 0 8px;font-size:16px} .htw{overflow-x:auto}
+  .htab{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums} .htab th,.htab td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .htab thead th{font-size:12px;color:var(--muted);font-weight:600} .htab tbody th,.htab tfoot th{text-align:left;font-weight:500}
+  .htab .z{color:var(--line)} .htab .tot{position:relative;min-width:90px} .htab .tot i{position:absolute;left:10px;bottom:3px;height:3px;border-radius:2px;background:var(--accent);opacity:.45}
+  .htab tfoot td,.htab tfoot th{border-bottom:0;border-top:2px solid var(--line)}
+  .hup{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+  .hup-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px} .hup-h>b{font-size:18px;color:var(--accent);text-transform:uppercase} .hup-d{flex-basis:100%;color:var(--accent);font-size:14px}
+  .hup .hm-c,.hup .hm-v{text-align:center} .hup h3{font-size:13px;text-transform:uppercase;letter-spacing:.02em;margin:14px 0 6px}
+  .hup0{margin:0 0 12px}
+  .hcrew{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .hcrew li{display:flex;gap:12px;align-items:center} .hcrew b{font-weight:600}
+  .hph{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none;background:var(--line);display:grid;place-items:center}
+  .hph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .hph i{font-style:normal;font-weight:600;color:var(--muted)}
+  .hpr{display:block;font-size:12px;color:var(--muted);text-transform:uppercase} .hpc{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;margin-top:2px} .hpc a{white-space:nowrap}
+  .hnote{margin-top:14px;font-size:12.5px}
+  .hdoc{position:fixed;inset:0;z-index:80;background:rgba(5,20,13,.6);display:flex;flex-direction:column;padding:16px}
+  .hdoc-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--card);padding:10px 14px;border-radius:12px 12px 0 0} .hdoc-h b{flex:1 1 auto}
+  .hdoc-h .muted{flex-basis:100%;order:3;font-size:12.5px}
+  .hdoc-b{flex:1;background:#eef1ee;border-radius:0 0 12px 12px;overflow:hidden;display:flex} .hdoc-b iframe{flex:1;border:0;width:100%;height:100%;background:#eef1ee} .hdoc-b>.loadmark,.hdoc-b>.msg{margin:auto}
+  body.hdoc-open{overflow:hidden}
+  @media (max-width:600px){ .hdoc{padding:0} .hdoc-h{border-radius:0} .hdoc-b{border-radius:0} }
   .sharedin{list-style:none;margin:0;padding:0} .sharedin li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)} .sharedin li:last-child{border-bottom:0}
   .vinfo .evform{padding:10px} .vinfo .evf-r label{flex:1 1 120px} .vinfo .evf-r label.w{flex:1 1 100%}
   /* the player's details: where the halves start in the recording, and the events */
@@ -6560,6 +6602,8 @@ function drawAccount(box){
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p>
       <div class="bar">${approved() ? '<a class="btn primary" href="#videos">Качи клип</a>' : ''}${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button id="btnLogout">Изход</button></div></div>
       ${ebfuCard()}${approved() ? sharedInCard() : ''}`;
+    // my matches in ebfu.net first: the name in the top right corner opens them
+    if (approved()) box.insertAdjacentHTML('afterbegin', `<div class="card hist" id="histBox">${histHtml()}</div>`);
     return;
   }
   const tab = ACC_TAB, blocked = tab === 'ebfu' && recentFails().length >= 2;
@@ -6633,7 +6677,7 @@ function ebfuCard(){
   }
   return `<div class="card" id="ebfuCard"><h2>ebfu.net</h2>
     <p><b>Свързано</b>${EBFU.name ? ' като ' + esc(EBFU.name) : ''} · от ${esc(fmtDate(EBFU.at))}</p>
-    <p class="muted">Целият мач от видеоархива на ebfu.net се отваря на страницата на всеки български мач, след като отборите качат записа. Календарът, историята и настройките ви в ebfu.net никога не се отварят.</p>
+    <p class="muted">Целият мач от видеоархива на ebfu.net се отваря на страницата на всеки български мач, след като отборите качат записа. Историята и предстоящите ви мачове се четат само за „Моите мачове в ebfu.net“ по-горе, за вас; настройките ви в ebfu.net никога не се отварят.</p>
     <div class="bar"><button id="btnEbfuOff">Прекъсни</button></div>
     ${msg}</div>`;
 }
@@ -6702,6 +6746,276 @@ async function ebfuConnect(form){
       : 'Свързано. Целият мач вече се отваря на страницата на всеки български мач.', 'ok');
     if (EBFU_BACK) { const h = EBFU_BACK; EBFU_BACK = ''; location.hash = h; }   // back to the match the member came from
   } catch (e) { EBFU_BUSY = false; ebfuSay(e.message, 'err'); }
+}
+/* ======================= my matches in ebfu.net (История) ======================= */
+// The member's own matches, read from ebfu.net's История with their own session (/ebfu/history), a season at a time; the
+// reports open from ebfu.net the same way (/ebfu/doc). Nothing goes to the site's database: the seasons read are kept in
+// this tab only (sessionStorage), the current one is read again each time.
+const HIST = { season: '', seasons: [], by: {}, busy: '', err: '', tab: 'list', f: { role: '', level: '', q: '' }, all: null, doc: null, main: null };
+const HIST_LS = s => 'bgRefWatch.hist.' + (USER ? USER.id : '-') + '.' + s;
+const histSeasonNow = () => { const d = new Date(), y = d.getFullYear(); return d.getMonth() >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
+// the role on the card ("Четвърти Съдия", "Асистент Съдия 1", "ВАР", "АВАР"…) → a key and a short name
+function histRole(r){
+  const t = String(r || '').toLowerCase();
+  if (/четвърт|4-?ти/.test(t)) return 'four';
+  if (/авар|асистент\s*вар|avar/.test(t)) return 'avar';
+  if (/\bвар\b|^вар|var/.test(t)) return 'var';
+  if (/асистент|помощник/.test(t)) return 'ar';
+  if (/наблюдател/.test(t)) return 'obs';
+  if (/главен|^съдия$|рефер/.test(t)) return 'ref';
+  return 'x:' + t;
+}
+const HIST_ROLE = { ref: 'Главен съдия', ar: 'Асистент съдия', four: 'Четвърти съдия', var: 'ВАР', avar: 'АВАР', obs: 'Наблюдател' };
+const histRoleName = (k, raw) => HIST_ROLE[k] || String(raw || k.slice(2) || '—').replace(/(^|\s)\p{L}/gu, s => s.toUpperCase());
+const HIST_ROLE_ORDER = ['ref', 'ar', 'four', 'var', 'avar', 'obs'];
+const HIST_ROLE_SHORT = { ref: 'Главен', ar: 'Асистент', four: '4-ти', var: 'ВАР', avar: 'АВАР', obs: 'Наблюд.' };
+// the level of a competition, without the sponsor's name: "Mr Bit Втора Лига" → "Втора лига", "Елитна юношеска група до 16 години" → "Юноши до 16"
+function histLevel(comp){
+  const c = String(comp || ''), u = c.match(/до\s*(\d{2})\s*години|(\d{2})\s*години|U\s?(\d{2})/i), age = u && (u[1] || u[2] || u[3]);
+  if (age) return (/девойки|момичета/i.test(c) ? 'Девойки до ' : 'Юноши до ') + age;
+  if (/купа на българия/i.test(c)) return 'Купа на България';
+  if (/суперкупа/i.test(c)) return 'Суперкупа';
+  if (/първа\s+(?:професионална\s+)?лига|efbet\s+лига|^efbet/i.test(c)) return 'Първа лига';
+  if (/втора\s+(?:професионална\s+)?лига/i.test(c)) return 'Втора лига';
+  if (/трета\s+(?:аматьорска\s+)?лига/i.test(c)) return 'Трета лига';
+  if (/областна|а\s+областна|ОФГ/i.test(c)) return 'Областна група';
+  if (/жени/i.test(c)) return 'Жени';
+  return c.replace(/\b[A-Za-z][\w.&'-]*\b\s*/g, '').trim() || c;
+}
+const HIST_LEVEL_ORDER = ['Първа лига', 'Купа на България', 'Суперкупа', 'Втора лига', 'Трета лига', 'Областна група', 'Жени'];
+const histLevelRank = l => { const i = HIST_LEVEL_ORDER.indexOf(l); if (i >= 0) return i; const a = l.match(/до (\d+)/); return a ? 100 - +a[1] + (/Девойки/.test(l) ? 0.5 : 0) : 200; };
+function histKeep(season, j){
+  HIST.by[season] = { matches: j.matches, at: Date.now() };
+  if (j.seasons && j.seasons.length) HIST.seasons = j.seasons.slice();
+  if (season !== histSeasonNow()) try { sessionStorage.setItem(HIST_LS(season), JSON.stringify(j.matches)); } catch (e) { /* full or none */ }
+}
+function histCached(season){
+  if (HIST.by[season]) return HIST.by[season].matches;
+  if (season === histSeasonNow()) return null;
+  try { const v = JSON.parse(sessionStorage.getItem(HIST_LS(season)) || 'null'); if (v) { HIST.by[season] = { matches: v, at: 0 }; return v; } } catch (e) { /* none */ }
+  return null;
+}
+// one season from ebfu.net (season '' → the page's own, the current one)
+async function histRead(season){
+  const j = await ebfuCall('history', { session: EBFU.session, season });
+  if (!j.ok) {
+    if (j.expired) { EBFU_EXPIRED = true; EBFU = null; saveJSON(EBFU_KEY, null); }
+    throw Object.assign(new Error(j.expired ? 'Връзката с ebfu.net изтече. Свържете се отново по-долу.' : 'ebfu.net: ' + (j.error || 'няма отговор')), { expired: !!j.expired });
+  }
+  if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
+  const s = season || j.season;
+  histKeep(s, j);
+  return s;
+}
+async function histLoad(season, again){
+  if (!EBFU || HIST.busy) return;
+  const want = season || HIST.season || '';
+  if (want && !again && histCached(want)) { HIST.season = want; return histPaint(); }
+  HIST.busy = 'list'; HIST.err = ''; histPaint();
+  try { HIST.season = await histRead(want); }
+  catch (e) { HIST.err = e.message; if (e.expired) { HIST.busy = ''; return renderAccount(true); } }
+  HIST.busy = ''; histPaint();
+}
+// every season, for the all-time page (one at a time: ebfu.net is asked as a person would)
+async function histLoadAll(){
+  if (!EBFU || HIST.busy) return;
+  if (!HIST.seasons.length) { await histLoad(); if (!HIST.seasons.length) return; }
+  HIST.busy = 'all'; HIST.err = ''; HIST.all = { done: 0, of: HIST.seasons.length, now: '' };
+  try {
+    for (const s of HIST.seasons.slice().reverse()) {
+      HIST.all.now = s; histPaint();
+      if (!histCached(s)) await histRead(s);
+      HIST.all.done++;
+    }
+    HIST.all = { ready: true };
+  } catch (e) { HIST.err = e.message; HIST.all = null; if (e.expired) { HIST.busy = ''; return renderAccount(true); } }
+  HIST.busy = ''; histPaint();
+}
+const histAllRows = () => HIST.seasons.flatMap(s => (histCached(s) || []).map(m => ({ ...m, season: s })));
+function histDay(m){
+  if (!m.day) return esc(m.when);
+  const d = new Date(m.day + (m.day.length === 10 ? 'T12:00' : ''));
+  const dd = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  return `<b>${dd}</b><span>${esc(['Нед', 'Пон', 'Вт', 'Ср', 'Чет', 'Пет', 'Съб'][d.getDay()])}${m.day.length > 10 ? ' ' + m.day.slice(11, 16) : ''}</span>`;
+}
+const histLogo = src => /^https:\/\/ebfu\.net\/images\/teamLogo\d+\.\w+$/.test(src || '') ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<span class="hlg"></span>';
+function histRowHtml(m, i){
+  const rk = histRole(m.role), vids = (m.videos || []).map((v, j) => `<button class="small" data-hvid="${i}:${j}" title="Записът на ${v.by === 'away' ? 'госта' : v.by === 'home' ? 'домакина' : 'клуба'}">${HIST_IC.play}Видео${m.videos.length > 1 ? (v.by === 'away' ? ' (Г)' : v.by === 'home' ? ' (Д)' : ' ' + (j + 1)) : ''}</button>`).join('');
+  const docs = (m.ref ? `<button class="small" data-hdoc="ref:${esc(m.ref)}:${i}">${HIST_IC.rep}Рапорт</button>` : '')
+    + (m.ro ? `<button class="small" data-hdoc="ro:${esc(m.ro)}:${i}">${HIST_IC.obs}Наблюдател</button>` : '<span class="hnone" title="Няма доклад на наблюдател в ebfu.net">без наблюдател</span>');
+  return `<li class="hm r-${rk.replace(/[^\w-]/g, '')}">
+    <div class="hm-d">${histDay(m)}</div>
+    <div class="hm-m"><div class="hm-c">${esc(m.comp)}${m.round ? ` · ${m.round} кр.` : ''}</div>
+      <div class="hm-t"><span class="h">${esc(m.home)}</span>${histLogo(m.hlogo)}<b class="sc">${esc(m.score || '–')}</b>${histLogo(m.alogo)}<span class="a">${esc(m.away)}</span></div>
+      <div class="hm-v">${esc(m.venue)}</div></div>
+    <div class="hm-r"><span class="hrole">${esc(histRoleName(rk, m.role))}</span></div>
+    <div class="hm-b">${vids || '<span class="hnone">без видео</span>'}${docs}</div></li>`;
+}
+const HIST_IC = {
+  rep: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 7.5h4.5M6 10h4.5M6 12.5h3" stroke="currentColor" stroke-width="1.2"/></svg>',
+  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.8 8z" fill="currentColor"/></svg>',
+  phone: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 1.8 6.4 4 5.2 6.1a8 8 0 0 0 4.7 4.7l2.1-1.2 2.2 2.2-1.5 2.2c-5.9-.4-10.8-5.3-11.2-11.2z" fill="currentColor"/></svg>',
+  mail: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m2 4.5 6 4.5 6-4.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+  obs: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+};
+function histFiltered(rows){
+  const f = HIST.f, q = f.q.trim().toLowerCase();
+  return rows.filter(m => (!f.role || histRole(m.role) === f.role) && (!f.level || histLevel(m.comp) === f.level)
+    && (!q || [m.home, m.away, m.comp, m.venue].join(' ').toLowerCase().includes(q)));
+}
+function histOpts(rows, cur){
+  const roles = [...new Set(rows.map(m => histRole(m.role)))].sort((a, b) => (HIST_ROLE_ORDER.indexOf(a) + 1 || 99) - (HIST_ROLE_ORDER.indexOf(b) + 1 || 99));
+  const levels = [...new Set(rows.map(m => histLevel(m.comp)))].sort((a, b) => histLevelRank(a) - histLevelRank(b));
+  const o = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(l)}</option>`;
+  return { role: o('', 'Всички роли', !cur.role) + roles.map(k => o(k, histRoleName(k, rows.find(m => histRole(m.role) === k).role), cur.role === k)).join(''),
+    level: o('', 'Всички нива', !cur.level) + levels.map(l => o(l, l, cur.level === l)).join('') };
+}
+function histListHtml(){
+  const rows = histCached(HIST.season) || [];
+  const o = histOpts(rows, HIST.f), list = histFiltered(rows);
+  const seasons = HIST.seasons.slice().reverse().map(s => `<option value="${s}"${s === HIST.season ? ' selected' : ''}>Сезон ${s}</option>`).join('');
+  return `<div class="hfil">
+      <label><span class="sr">Сезон</span><select data-hseason>${seasons}</select></label>
+      <label><span class="sr">Роля</span><select data-hf="role">${o.role}</select></label>
+      <label><span class="sr">Ниво</span><select data-hf="level">${o.level}</select></label>
+      <label class="hq"><span class="sr">Търсене</span><input type="search" data-hf="q" value="${esc(HIST.f.q)}" placeholder="Отбор, стадион…"></label>
+    </div>
+    ${HIST.busy === 'list' ? LOADING('Чета ' + (HIST.season ? 'сезон ' + HIST.season : 'историята') + ' от ebfu.net…') : ''}
+    <p class="hsum muted">${rows.length ? `${list.length === rows.length ? rows.length : list.length + ' от ' + rows.length} ${rows.length === 1 ? 'мач' : 'мача'} · ${histCounts(list)}` : HIST.busy ? '' : 'Няма мачове в този сезон.'}</p>
+    <ul class="hlist">${list.map(m => histRowHtml(m, rows.indexOf(m))).join('')}</ul>`;
+}
+const histCounts = rows => { const c = {}; rows.forEach(m => { const k = histRole(m.role); c[k] = (c[k] || 0) + 1; }); return Object.entries(c).map(([k, n]) => `${histRoleName(k, rows.find(m => histRole(m.role) === k).role)}: ${n}`).join(' · '); };
+// the all-time page: matches in all, by role, by level and by season
+function histAllHtml(){
+  if (HIST.busy === 'all' && HIST.all) return LOADING(`Чета сезон ${HIST.all.now} от ebfu.net (${HIST.all.done + 1} от ${HIST.all.of})…`);
+  if (!HIST.all || !HIST.all.ready) return `<p class="muted">Броят на мачовете за цялото време се събира от всички сезони в ebfu.net (${HIST.seasons.length || 'всички'}), един по един.</p><div class="bar"><button class="primary" data-hall>Покажи за цялото време</button></div>`;
+  const rows = histAllRows(), roles = [...new Set(rows.map(m => histRole(m.role)))].sort((a, b) => (HIST_ROLE_ORDER.indexOf(a) + 1 || 99) - (HIST_ROLE_ORDER.indexOf(b) + 1 || 99));
+  const rn = k => histRoleName(k, (rows.find(m => histRole(m.role) === k) || {}).role);
+  const table = (title, keys, keyOf, name) => {
+    const by = new Map(keys.map(k => [k, {}]));
+    rows.forEach(m => { const g = by.get(keyOf(m)); if (g) { const r = histRole(m.role); g[r] = (g[r] || 0) + 1; } });
+    const max = Math.max(1, ...keys.map(k => Object.values(by.get(k)).reduce((a, b) => a + b, 0)));
+    return `<h3>${title}</h3><div class="htw"><table class="htab"><thead><tr><th></th>${roles.map(r => `<th title="${esc(rn(r))}">${esc(HIST_ROLE_SHORT[r] || rn(r))}</th>`).join('')}<th>Общо</th></tr></thead><tbody>
+      ${keys.map(k => { const g = by.get(k), t = Object.values(g).reduce((a, b) => a + b, 0); return `<tr><th>${esc(name ? name(k) : k)}</th>${roles.map(r => `<td>${g[r] || '<span class="z">0</span>'}</td>`).join('')}<td class="tot"><b>${t}</b><i style="width:${Math.round(t / max * 100)}%"></i></td></tr>`; }).join('')}
+      </tbody><tfoot><tr><th>Общо</th>${roles.map(r => `<td><b>${rows.filter(m => histRole(m.role) === r).length}</b></td>`).join('')}<td class="tot"><b>${rows.length}</b></td></tr></tfoot></table></div>`;
+  };
+  const levels = [...new Set(rows.map(m => histLevel(m.comp)))].sort((a, b) => histLevelRank(a) - histLevelRank(b));
+  const seasons = HIST.seasons.slice().reverse().filter(s => (histCached(s) || []).length);
+  const first = seasons[seasons.length - 1];
+  return `<div class="hbig"><div><b>${rows.length}</b><span>${rows.length === 1 ? 'мач' : 'мача'} за цялото време</span></div>${roles.map(r => `<div><b>${rows.filter(m => histRole(m.role) === r).length}</b><span>${esc(rn(r))}</span></div>`).join('')}<div><b>${seasons.length}</b><span>${seasons.length === 1 ? 'сезон' : 'сезона'}${first ? ', от ' + first : ''}</span></div></div>
+    ${table('По ниво', levels, m => histLevel(m.comp))}
+    ${table('По сезон', seasons, m => m.season, s => 'Сезон ' + s)}
+    <div class="bar"><button class="small" data-hallagain>Прочети пак текущия сезон</button></div>`;
+}
+function histHtml(){
+  if (!EBFU) return `<h2>Моите мачове в ebfu.net</h2><p class="muted">Свържете профила си в ebfu.net по-долу и тук ще видите всички мачове, в които сте участвали: видеото, рапорта и доклада на наблюдателя — по сезони и за цялото време.</p>`;
+  if (!HIST.season && !HIST.busy && !HIST.err) setTimeout(() => histLoad(), 0);
+  const tabs = [['list', 'Мачове'], ['all', 'За цялото време']].map(([k, l]) => `<button class="${HIST.tab === k ? 'primary' : ''}" data-htab="${k}" role="tab" aria-selected="${HIST.tab === k}">${l}</button>`).join('');
+  return `${histMainHtml()}<div class="hhead"><h2>Моите мачове в ebfu.net</h2><div class="bar acctabs" role="tablist">${tabs}</div></div>
+    ${HIST.err ? `<div class="msg err">${esc(HIST.err)} <button class="small" data-hagain>Опитай пак</button></div>` : ''}
+    ${HIST.tab === 'all' ? histAllHtml() : HIST.season || HIST.busy ? histListHtml() : ''}
+    <p class="muted hnote">Чете се от ebfu.net с вашия профил и се вижда само от вас. Нищо не се пази в сайта.</p>`;
+}
+// the coming matches (ebfu.net's start page for referees): the appointment and the referees' team, read each time the page opens
+async function histMainLoad(){
+  if (!EBFU || HIST.main === 'loading') return;
+  HIST.main = 'loading';
+  try {
+    const j = await ebfuCall('main', { session: EBFU.session });
+    if (!j.ok) { if (j.expired) { EBFU_EXPIRED = true; EBFU = null; saveJSON(EBFU_KEY, null); HIST.main = null; return renderAccount(true); } throw new Error(j.error || 'няма отговор'); }
+    if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
+    HIST.main = { coming: j.coming || [] };
+    // a page the site could not read whole: how it is built (tags only, no names or contacts) goes to the developer
+    if (j.shape && SB) SB.from('ebfu_reports').insert({ report: { stage: 'main', shape: j.shape } }).then(() => {}, () => {});
+  } catch (e) { HIST.main = { err: 'Предстоящите мачове не се прочетоха: ' + (e.message || e) }; }
+  histPaint();
+}
+const histInit = n => esc(String(n || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+function histMainHtml(){
+  if (!HIST.main) { setTimeout(histMainLoad, 0); return ''; }
+  if (HIST.main === 'loading') return `<div class="hup">${LOADING('Проверявам за предстоящ мач в ebfu.net…', true)}</div>`;
+  if (HIST.main.err) return `<p class="msg err">${esc(HIST.main.err)}</p>`;
+  if (!HIST.main.coming.length) return `<p class="hup0 muted">Няма предстоящ наряд в ebfu.net.</p>`;
+  return HIST.main.coming.map(c => {
+    const m = c.card, rk = histRole(c.role);
+    const ppl = c.people.map(p => `<li><span class="hph">${/^https:\/\/ebfu\.net\//.test(p.photo) ? `<img src="${esc(p.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i>${histInit(p.name)}</i></span>
+      <div><span class="hpr">${esc(String(p.role || '').toLowerCase().replace(/^\p{L}/u, x => x.toUpperCase()).replace(/(?<!\p{L})(а?вар)(?!\p{L})/giu, x => x.toUpperCase()))}</span><b>${esc(p.name)}</b>${p.town ? `<span class="muted"> · ${esc(p.town)}</span>` : ''}
+      <div class="hpc">${p.tel ? `<a href="tel:${esc(p.tel.replace(/[^\d+]/g, ''))}">${HIST_IC.phone}${esc(p.tel)}</a>` : ''}${p.mail ? `<a href="mailto:${esc(p.mail)}">${HIST_IC.mail}${esc(p.mail)}</a>` : ''}</div></div></li>`).join('');
+    return `<div class="hup"><div class="hup-h"><b>Наряд</b><span class="hrole r-${rk.replace(/[^\w-]/g, '')}">${esc(histRoleName(rk, c.role))}</span><span class="hup-d">${esc(c.day)}</span></div>
+      ${m ? `<div class="hm-c">${esc(m.comp)}${m.round ? ` · ${m.round} кръг` : ''}</div>
+      <div class="hm-t big"><span class="h">${esc(m.home)}</span>${histLogo(m.hlogo)}<b class="sc">${esc(m.score && m.score !== '0-0' ? m.score : 'срещу')}</b>${histLogo(m.alogo)}<span class="a">${esc(m.away)}</span></div>
+      <div class="hm-v">${esc(m.venue)}</div>` : ''}
+      ${ppl ? `<h3>Съдийска бригада</h3><ul class="hcrew">${ppl}</ul>` : '<p class="muted">Съдийската бригада не се прочете от ebfu.net.</p>'}</div>`;
+  }).join('');
+}
+function histPaint(){
+  const box = $('#histBox');
+  if (!box) return;
+  const a = document.activeElement, q = a && a.matches && a.matches('[data-hf="q"]') ? a.selectionStart : null;
+  box.innerHTML = histHtml();
+  if (q != null) { const i = box.querySelector('[data-hf="q"]'); if (i) { i.focus(); i.setSelectionRange(q, q); } }
+  if (HIST.doc) histDocPaint();
+}
+// a report from ebfu.net, as ebfu.net draws it, in a window without scripts
+async function histDoc(kind, id, i){
+  const m = (histCached(HIST.season) || histAllRows())[i] || {};
+  HIST.doc = { kind, id, title: (kind === 'ro' ? 'Доклад на съдийския наблюдател' : 'Рапорт на съдията') + (m.home ? ` · ${m.home} – ${m.away}` : ''), html: '', err: '' };
+  histDocPaint();
+  try {
+    const j = await ebfuCall('doc', { session: EBFU.session, kind, id });
+    if (!HIST.doc || HIST.doc.id !== id) return;
+    if (!j.ok) { if (j.expired) { EBFU_EXPIRED = true; EBFU = null; saveJSON(EBFU_KEY, null); HIST.doc = null; histDocPaint(); return renderAccount(true); } throw new Error(j.error || 'няма отговор'); }
+    if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
+    HIST.doc.html = j.html;
+    // the reports by the other officials in the same document (an additional report by the referee or the fourth official): named in the header
+    HIST.doc.parts = [...j.html.matchAll(/class="roboto21C-700"[^>]*>([^<]{3,80})</g)].map(x => x[1].trim());
+  } catch (e) { if (HIST.doc) HIST.doc.err = 'Докладът не се отвори: ' + (e.message || e); }
+  histDocPaint();
+}
+const HIST_DOC_CSS = `body{margin:0;font:15px/1.35 'Roboto Condensed','Arial Narrow',Arial,sans-serif;color:#333;background:#eef1ee}
+  .dark_grey{color:#444}.grey{color:#888}.red{color:#c62f3b}.green,.dark_green{color:#00825a}.white{color:#fff}
+  [class*="roboto21C"]{font-size:21px;font-weight:700}[class*="roboto11"]{font-size:11px}[class*="-300"]{font-weight:300}
+  table{border-collapse:collapse} img{max-width:100%} a{color:#00825a}`;
+function histDocPaint(){
+  let w = $('#histDoc');
+  if (!HIST.doc) { if (w) w.remove(); document.body.classList.remove('hdoc-open'); return; }
+  if (!w) { w = document.createElement('div'); w.id = 'histDoc'; w.className = 'hdoc'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); document.body.appendChild(w); }
+  document.body.classList.add('hdoc-open');
+  const d = HIST.doc, parts = (d.parts || []).filter(p => !/^ОТБОР (ДОМАКИН|ГОСТ)/i.test(p) && !/^РАПОРТ НА СЪДИЯТА$|^БЪЛГАРСКИ/i.test(p));
+  if (w.dataset.id === d.id + (d.html ? ':1' : d.err ? ':e' : ':0')) return;
+  w.dataset.id = d.id + (d.html ? ':1' : d.err ? ':e' : ':0');
+  w.innerHTML = `<div class="hdoc-h"><b>${esc(d.title)}</b>${parts.length ? `<span class="muted">и ${esc(parts.join(', '))}</span>` : ''}<button class="small" data-hdocx aria-label="Затвори">✕ Затвори</button></div>
+    <div class="hdoc-b">${d.err ? `<div class="msg err">${esc(d.err)}</div>` : d.html ? '<iframe title="Доклад от ebfu.net" sandbox="allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe>' : LOADING('Отварям доклада от ebfu.net…')}</div>`;
+  const f = w.querySelector('iframe');
+  if (f) {
+    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="https://ebfu.net/" target="_blank"><style>${HIST_DOC_CSS}</style></head><body>${d.html}</body></html>`;
+    // ebfu.net draws its reports 1000 pixels wide: a narrower window sees them smaller, whole
+    const fit = () => { try { const b = f.contentDocument && f.contentDocument.body; if (!b) return; const s = Math.min(1, f.clientWidth / 1010); b.style.zoom = s < 1 ? String(s) : ''; b.querySelectorAll('[style*="100vh"]').forEach(x => { x.style.height = 'auto'; x.style.overflow = 'visible'; }); } catch (e) { /* not ours */ } };
+    f.addEventListener('load', fit); window.addEventListener('resize', fit);
+  }
+  w.querySelector('[data-hdocx]').focus();
+}
+function histClick(e){
+  const b = sel => e.target.closest(sel);
+  const t = b('[data-htab]'); if (t) { HIST.tab = t.dataset.htab; return histPaint(), true; }
+  if (b('[data-hagain]')) { HIST.err = ''; histLoad(HIST.season, true); return true; }
+  if (b('[data-hall]')) { histLoadAll(); return true; }
+  if (b('[data-hallagain]')) { delete HIST.by[histSeasonNow()]; HIST.all = null; histLoadAll(); return true; }
+  const v = b('[data-hvid]');
+  if (v) {
+    const [i, j] = v.dataset.hvid.split(':').map(Number), m = (histCached(HIST.season) || [])[i], x = m && m.videos[j];
+    if (x && /^https:\/\/ebfu\.net\/videoFile\.php\?stream_token=[\w.-]+$/.test(x.url)) VPlayer.open({ items: [{ id: 'hist:' + x.url, title: `${m.home} – ${m.away} · ${m.comp}${m.round ? ', ' + m.round + ' кръг' : ''}`, kind: 'file', src: x.url, alt: '/ebfu/file?u=' + encodeURIComponent(x.url), cors: false, heavy: true, retry: true, host: 'ebfu.net' }], index: 0 });
+    return true;
+  }
+  const d = b('[data-hdoc]'); if (d) { const [k, id, i] = d.dataset.hdoc.split(':'); histDoc(k, id, +i); return true; }
+  return false;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-hdocx]') || e.target.id === 'histDoc') { HIST.doc = null; histDocPaint(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && HIST.doc) { HIST.doc = null; histDocPaint(); } });
+function histChange(e){
+  const s = e.target.closest('[data-hseason]'); if (s) { HIST.f.level = ''; histLoad(s.value); return true; }
+  const f = e.target.closest('[data-hf]'); if (f) { HIST.f[f.dataset.hf] = f.value; histPaint(); return true; }
+  return false;
 }
 // signing in with ebfu.net: the function finds or makes the member, the browser turns its token into a session
 async function ebfuSignIn(form){
@@ -10054,7 +10368,10 @@ function initUI(){
   // the pictures of the clips shown in stories (the news feed, the match panels)
   if (window.MutationObserver) { let mt = 0; new MutationObserver(() => { clearTimeout(mt); mt = setTimeout(() => fillThumbs(document), 120); }).observe(document.querySelector('main'), { childList: true, subtree: true }); }
   $('#accountBox').addEventListener('submit', e => { e.preventDefault(); onAccountSubmit(e.target); });
+  $('#accountBox').addEventListener('change', e => { histChange(e); });
+  $('#accountBox').addEventListener('input', e => { if (e.target.matches('[data-hf="q"]')) { HIST.f.q = e.target.value; histPaint(); } });
   $('#accountBox').addEventListener('click', async e => {
+    if (histClick(e)) return;
     const tab = e.target.closest('[data-tab]'); if (tab) { ACC_TAB = tab.dataset.tab; renderAccount(true); return; }
     if (e.target.id === 'btnLogout') { await SB.auth.signOut(); return; }
     if (e.target.id === 'btnEbfuOff') { EBFU = null; ebfuForget(); saveJSON(EBFU_KEY, null); return ebfuSay('Връзката с ebfu.net на това устройство е прекъсната.', 'ok'); }

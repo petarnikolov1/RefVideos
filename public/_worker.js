@@ -11,6 +11,8 @@
 //                                 members only), including its subfolders, so a whole folder can be added at once.
 //   /drive/video?id=...           a Google Drive clip of the site's own videos, streamed (with seeking) to the page's
 //                                 own player: Google gives the file to a server but refuses it to another site's page.
+//   POST /ebfu/main               the member's coming matches and the referees' team in each
+//   POST /ebfu/history, /ebfu/doc  the member's own matches (ebfu.net's История) and their reports, read with their session
 //   POST /ebfu/login, /ebfu/week   ebfu.net with the member's OWN account (approved members only):
 //                                 log in once, then map the video archive. Passwords are never stored or logged;
 //                                 the ebfu.net session goes back to the member's browser only.
@@ -637,6 +639,9 @@ async function handleEbfu(request, url, env) {
   try {
     if (url.pathname === '/ebfu/login') return json({ ...(await ebfuLogin(String(body.username || '').trim(), String(body.password || ''), diag)), diag });
     if (url.pathname === '/ebfu/week') return json({ ...(await ebfuWeekVideos(String(body.session || ''), body, diag)), diag });
+    if (url.pathname === '/ebfu/history') return json({ ...(await ebfuHistoryRead(String(body.session || ''), body, diag)), diag });
+    if (url.pathname === '/ebfu/main') return json({ ...(await ebfuMainRead(String(body.session || ''), diag)), diag });
+    if (url.pathname === '/ebfu/doc') return json({ ...(await ebfuDocRead(String(body.session || ''), body, diag)), diag });
     if (url.pathname === '/ebfu/probe') return json(await ebfuProbe(String(body.url || ''), Number(body.at) || 0));
   } catch (e) { return json({ ok: false, error: 'ebfu.net: ' + (e.name === 'TimeoutError' ? 'no answer in time' : e.message), diag }); }
   return json({ ok: false, error: 'unknown action' }, 404);
@@ -1116,6 +1121,141 @@ async function ebfuWeekVideos(session, body, diag) {
     if (!got) return { ok: true, season, comps, cards: [], none: 'round', session: jarStr(jar), inspect };
   }
   return { ok: true, season, comp: got.comp, comps, heading: got.w.heading, cards: got.w.cards, layout: got.w.layout, session: jarStr(jar), inspect };
+}
+
+/* ---------------- /ebfu/history, /ebfu/doc: a member's own matches on ebfu.net ----------------
+   ebfu.net's "История" (interfaceReferees/showHistory.php): the matches the member took part in, a season at a time
+   (selectSeason). Each card: the competition and round, the day, the teams, the score, the stadium, the member's role,
+   the clubs' videos, and the reports (the referee's report: showRefereeReport(id); the referee observer's:
+   showFullObserverReport(id)). Read with the member's own session and sent back to the member only: nothing is kept. */
+const EBFU_HISTORY = 'https://ebfu.net/interfaceReferees/showHistory.php';
+const EBFU_DOCS = { ref: 'https://ebfu.net/doclads/showRefereeDoclad.php', ro: 'https://ebfu.net/reports/fullReportRO.php' };
+// "Съб 5, Дек в 14:00" in the season "2026-2027" → "2026-12-05T14:00" (July to December: the season's first year)
+function ebfuDay(text, season) {
+  const w = String(text || '').match(/(\d{1,2}),\s*(\p{L}{3})\p{L}*\s*(?:в\s*(\d{1,2}):(\d{2}))?/u);
+  const mo = w ? EBFU_MONTHS.indexOf(w[2].toLowerCase()) : -1, ys = String(season || '').match(/^(\d{4})-(\d{4})$/);
+  if (mo < 0 || !ys) return '';
+  const y = mo >= 6 ? +ys[1] : +ys[2], p = n => String(n).padStart(2, '0');
+  return `${y}-${p(mo + 1)}-${p(+w[1])}` + (w[3] ? `T${p(+w[3])}:${w[4]}` : '');
+}
+export function ebfuHistory(html, asked) {
+  const h = String(html);
+  const seasons = [...h.matchAll(/<option\s+value="(\d{4}-\d{4})"([^>]*)>/g)].map(m => ({ v: m[1], on: /selected/.test(m[2]) }));
+  // (the page marks the current season as chosen even when another one was asked for and shown: the asked one counts)
+  const season = asked || (seasons.find(s => s.on) || seasons[seasons.length - 1] || {}).v || '';
+  const matches = [];
+  for (const c of h.split(/<div class="flex-col br10 p10[^"]*"[^>]*>/).slice(1)) {
+    const divs = [...c.matchAll(/<div(?:\s+class="([^"]*)")?[^>]*>([^<]*)<\/div>/g)].map(m => ({ cls: m[1] || '', text: decodeEntities(m[2]).replace(/\s+/g, ' ').trim() }));
+    const head = divs.find(d => /\d+\s*Кръг\s*$/i.test(d.text) || /\s-\s/.test(d.text) && !d.cls);
+    const when = divs.find(d => /^\p{L}{2,3}\s+\d{1,2},\s*\p{L}{3}/u.test(d.text));
+    const teams = divs.filter(d => /\bfw400\b/.test(d.cls) && d.text);
+    if (teams.length < 2 || !head) continue;
+    const score = divs.find(d => /\bfw500\b/.test(d.cls) && /^(\d+\s*-\s*\d+|-?)$/.test(d.text));
+    const roleD = divs.find(d => /\bfw500\b/.test(d.cls) && /\p{L}{3}/u.test(d.text) && !teams.includes(d));
+    const venue = divs.slice(divs.indexOf(teams[1]) + 1).find(d => d.text && !d.cls && d !== when);
+    const hr = head.text.match(/^(.*?)\s*-\s*(\d+)\s*Кръг\s*$/i);
+    const logos = [...c.matchAll(/<img\s+src="([^"]*teamLogo[^"]*)"/g)].map(m => m[1]);
+    const ids = k => [...c.matchAll(new RegExp(k + '\\(\\s*(\\d+)\\s*\\)', 'g'))].map(m => m[1]);
+    // any other report that opens the same way (a function with a number): its name and number, shown as an extra report
+    const other = [...c.matchAll(/onclick="\s*(show\w+)\(\s*(\d+)\s*\)/g)].filter(m => !/^show(RefereeReport|FullObserverReport)$/.test(m[1])).map(m => ({ fn: m[1], id: m[2] }));
+    matches.push({ comp: hr ? hr[1].trim() : head.text, round: hr ? +hr[2] : null, when: when ? when.text : '', day: ebfuDay(when && when.text, season),
+      home: teams[0].text, away: teams[1].text, hlogo: logos[0] || '', alogo: logos[1] || '', score: score && score.text !== '-' ? score.text.replace(/\s+/g, '') : '',
+      venue: venue ? venue.text : '', role: roleD ? roleD.text : '', videos: ebfuVideos(c).map(v => ({ url: v.url, by: v.by })),
+      ref: ids('showRefereeReport')[0] || '', ro: ids('showFullObserverReport')[0] || '', add: /addRDoclad\d*\.png/.test(c), other });
+  }
+  return { seasons: seasons.map(s => s.v), season, matches };
+}
+async function ebfuHistoryRead(session, body, diag) {
+  if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
+  const jar = jarFrom(session), keep = { keepSession: true }, season = /^\d{4}-\d{4}$/.test(String(body.season || '')) ? String(body.season) : '';
+  const pg = await ebfuFetch(EBFU_HISTORY, jar, season ? { ...keep, method: 'POST', body: new URLSearchParams({ selectSeason: season }).toString(),
+    contentType: 'application/x-www-form-urlencoded', referer: EBFU_HISTORY } : keep, diag);
+  if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
+  const r = ebfuHistory(pg.text, season);
+  if (!r.seasons.length) return { ok: false, error: "ebfu.net's history page could not be read.", inspect: ebfuSketch(pg.text) };
+  return { ok: true, ...r, session: jarStr(jar) };
+}
+// a report, as ebfu.net draws it in its window: its HTML without scripts, event handlers or ebfu.net's close button
+export function ebfuDocClean(html) {
+  return String(html)
+    .replace(/<(script|style|iframe|object|embed|form)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|iframe|object|embed|link|meta|base|input|button)\b[^>]*>/gi, '')
+    .replace(/\s+on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '')
+    .replace(/<a\b[^>]*printRefereeDoclad[^>]*>[\s\S]*?<\/a>/gi, '');
+}
+async function ebfuDocRead(session, body, diag) {
+  if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
+  const kind = String(body.kind || ''), id = String(body.id || '');
+  if (!EBFU_DOCS[kind] || !/^\d{1,12}$/.test(id)) return { ok: false, error: 'unknown report' };
+  const jar = jarFrom(session);
+  const pg = await ebfuFetch(EBFU_DOCS[kind], jar, { keepSession: true, method: 'POST', body: new URLSearchParams({ id }).toString(),
+    contentType: 'application/x-www-form-urlencoded; charset=UTF-8', referer: EBFU_HISTORY,
+    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html, */*; q=0.01', Origin: 'https://ebfu.net' } }, diag);
+  if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
+  if (!pg.text || pg.text.length < 200) return { ok: false, error: 'ebfu.net sent no report.' };
+  return { ok: true, html: ebfuDocClean(pg.text), session: jarStr(jar) };
+}
+
+/* ---------------- /ebfu/main: the member's coming matches (ebfu.net's start page for referees) ----------------
+   interfaceReferees/mainReferee.php, "Предстоящи събития": for each appointment (НАРЯД) the member's role, the day, the
+   match card, and the referees' team (СЪДИЙСКА БРИГАДА: each one's photo, role, name, phone and e-mail, as ebfu.net
+   shows them to the member). Read with the member's session and sent to the member only: nothing is kept. */
+const EBFU_MAIN = 'https://ebfu.net/interfaceReferees/mainReferee.php';
+const EBFU_ROLE_RE = /^(главен съдия|асистент съдия\s*\d?|четвърти съдия|резервен (?:асистент )?съдия|(?:асистент\s+)?вар|авар\s*\d?|видео асистент.*|съдийски наблюдател|наблюдател|делегат|комисар)$/i;
+// the page's tags and classes only, without a word of its text (to see how a page is built without anyone's details)
+export function ebfuShape(html, max = 6000) {
+  return String(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/>[^<]+</g, '>·<')
+    .replace(/\s(?:style|alt|title|value|onclick|data-[\w-]+)="[^"]*"/gi, '').replace(/\s(href|src)="([^"]*)"/gi, (m, a, v) => ` ${a}="${/^(tel|mailto):/i.test(v) ? v.slice(0, v.indexOf(':') + 1) + '…' : v.replace(/[?#].*$/, '').replace(/\d{3,}/g, 'N')}"`)
+    .replace(/\s+/g, ' ').slice(0, max);
+}
+export function ebfuMain(html) {
+  const h = String(html), up = h.split(/Предстоящи събития/)[1];
+  if (up == null) return { ok: false, coming: [] };
+  const body = up.split(/Последна среща/)[0];
+  if (/Няма намерени събития/i.test(body)) return { ok: true, coming: [] };
+  const coming = [];
+  for (const part of body.split(/>\s*НАРЯД\s*</i).slice(1)) {
+    const textOf = s => decodeEntities(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+    const [top, crew = ''] = part.split(/СЪДИЙСКА\s+БРИГАДА/i);
+    const tokens = [...top.matchAll(/>([^<]+)</g)].map(m => decodeEntities(m[1]).replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const role = tokens.find(t => EBFU_ROLE_RE.test(t)) || '';
+    const longDay = tokens.find(t => /\d{4}\s*г\./.test(t)) || '';
+    // the match card: the same as in История
+    const card = (ebfuHistory('<div class="flex-col br10 p10">' + top, ebfuSeasonOf(longDay)).matches || [])[0] || null;
+    const kits = [...top.matchAll(/<img\s+src="([^"]*(?:shirt|kit|ekip|tshirt|uniform)[^"]*)"/gi)].map(m => m[1]);
+    const people = [];
+    // each referee: a photo, then the role, the name ("Име Презиме Фамилия - гр.Град"), the phone and the e-mail
+    for (const p of crew.split(/(?=<img\s)/i).slice(1)) {
+      const photo = (p.match(/^<img\s+[^>]*src="([^"]+)"/i) || [])[1] || '';
+      if (/teamLogo|icon|logo|\.svg/i.test(photo)) continue;
+      const ts = [...p.matchAll(/>([^<]+)</g)].map(m => decodeEntities(m[1]).replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const pr = ts.find(t => EBFU_ROLE_RE.test(t)) || '';
+      const tel = ((p.match(/href="tel:([^"]+)"/i) || [])[1] || ts.find(t => /^\+?[\d\s()-]{8,}$/.test(t)) || '').trim();
+      const mail = ((p.match(/href="mailto:([^"?]+)/i) || [])[1] || (textOf(p).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/) || [])[0] || '').trim();
+      const name = ts.find(t => t !== pr && !/@/.test(t) && !/^\+?[\d\s()-]{6,}$/.test(t) && /\p{L}{2,}\s+\p{L}{2,}/u.test(t)) || '';
+      if (!name && !pr) continue;
+      const nm = name.match(/^(.*?)\s*-\s*(гр\.|с\.)\s*(.+)$/);
+      people.push({ role: pr, name: nm ? nm[1] : name, town: nm ? nm[3] : '', photo: /^https?:\/\/ebfu\.net\//.test(photo) ? photo : photo ? new URL(photo, EBFU_MAIN).toString() : '', tel, mail });
+    }
+    coming.push({ role, day: longDay, card, kits, people });
+  }
+  return { ok: true, coming, shape: coming.some(c => !c.people.length || !c.card) ? ebfuShape(body) : undefined };
+}
+// "Събота 21, Ное 2026 г. в 14:30 часа" → the season it is in ("2026-2027")
+function ebfuSeasonOf(s) {
+  const m = String(s || '').match(/(\d{1,2}),\s*(\p{L}{3})\p{L}*\s+(\d{4})/u); if (!m) return '';
+  const mo = EBFU_MONTHS.indexOf(m[2].toLowerCase()), y = +m[3];
+  return mo >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+async function ebfuMainRead(session, diag) {
+  if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
+  const jar = jarFrom(session);
+  const pg = await ebfuFetch(EBFU_MAIN, jar, { keepSession: true }, diag);
+  if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
+  const r = ebfuMain(pg.text);
+  if (!r.ok) return { ok: false, error: "ebfu.net's page of coming matches could not be read.", shape: ebfuShape(pg.text, 3000) };
+  return { ...r, session: jarStr(jar) };
 }
 
 

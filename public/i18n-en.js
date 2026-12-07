@@ -3,6 +3,17 @@
    News, names, team names and articles are not translated: they stay as they were written. */
 window.BGRW_EN = {
   exact: {
+    // my matches in ebfu.net
+    'Моите мачове в ebfu.net': 'My matches in ebfu.net', 'За цялото време': 'All time', 'Покажи за цялото време': 'Show all time',
+    'Всички роли': 'All roles', 'Всички нива': 'All levels', 'Рапорт': 'Report', 'Наблюдател': 'Observer', 'без наблюдател': 'no observer', 'без видео': 'no video',
+    'Видео (Д)': 'Video (H)', 'Видео (Г)': 'Video (A)', 'Главен съдия': 'Referee', 'Асистент съдия': 'Assistant referee', 'Четвърти съдия': 'Fourth official',
+    'Главен': 'Referee', 'Асистент': 'Assistant', '4-ти': '4th', 'Общо': 'Total', 'По ниво': 'By level', 'По сезон': 'By season',
+    'Наряд': 'Appointment', 'Съдийска бригада': 'Referees\' team', 'срещу': 'vs', 'Няма предстоящ наряд в ebfu.net.': 'No coming appointment in ebfu.net.',
+    'Прочети пак текущия сезон': 'Read the current season again', 'Няма мачове в този сезон.': 'No matches in this season.', 'Опитай пак': 'Try again',
+    'Рапорт на съдията': 'Referee\'s report', 'Доклад на съдийския наблюдател': 'Referee observer\'s report', '✕ Затвори': '✕ Close',
+    'Втора лига': 'Second League', 'Трета лига': 'Third League', 'Първа лига': 'First League', 'Купа на България': 'Bulgarian Cup', 'Жени': 'Women',
+    'Чете се от ebfu.net с вашия профил и се вижда само от вас. Нищо не се пази в сайта.': 'Read from ebfu.net with your account and seen only by you. Nothing is kept on the site.',
+    'Свържете профила си в ebfu.net по-долу и тук ще видите всички мачове, в които сте участвали: видеото, рапорта и доклада на наблюдателя — по сезони и за цялото време.': 'Connect your ebfu.net account below to see here every match you took part in: the video, the report and the observer\'s report — by season and all time.',
     // the top bar, the sections
     'Раздели': 'Sections', 'Новини': 'News', 'Свят': 'World', 'Мачове': 'Matches', 'Видео': 'Video', 'Форум': 'Forum',
     'Профил': 'Profile', 'Вход': 'Log in', 'Вход или регистрация': 'Log in or register', 'Админ': 'Admin',
@@ -464,8 +475,8 @@ window.BGRW_EN = {
     'Съдии': 'Referees', 'Най-обсъждани': 'Most discussed', 'не е отбелязано': 'not marked',
     'Началото и краят на полувремената: пуснете записа до сигнала на съдията и натиснете „Отбележи тук“. Отбелязаното важи за всички и минутите на събитията водят до момента в записа; неотбелязаното е изчислено от другите (≈).':
       'The start and end of each half: play the recording to the referee’s whistle and press “Mark here”. A mark counts for everyone and the events’ minutes lead to that moment of the recording; what isn’t marked is worked out from the rest (≈).', 'Целият мач от видеоархива на ebfu.net.': 'The full match from the ebfu.net video archive.',
-    'Целият мач от видеоархива на ebfu.net се отваря на страницата на всеки български мач, след като отборите качат записа. Календарът, историята и настройките ви в ebfu.net никога не се отварят.':
-      'The full match from the ebfu.net video archive opens on every Bulgarian match page once the clubs upload the recording. Your ebfu.net calendar, history and settings are never opened.',
+    'Целият мач от видеоархива на ebfu.net се отваря на страницата на всеки български мач, след като отборите качат записа. Историята и предстоящите ви мачове се четат само за „Моите мачове в ebfu.net“ по-горе, за вас; настройките ви в ebfu.net никога не се отварят.':
+      'The full match from the ebfu.net video archive opens on every Bulgarian match page once the clubs upload the recording. Your history and coming matches are read only for “My matches in ebfu.net” above, for you; your ebfu.net settings are never opened.',
     'Свързано. Целият мач вече се отваря на страницата на всеки български мач.': 'Connected. The full match now opens on every Bulgarian match page.',
     'Връзката с ebfu.net на това устройство е прекъсната.': 'Disconnected from ebfu.net on this device.', 'Първо въведете имейла си, после натиснете „Забравена парола?“.': 'Type your email first, then tap “Forgot password?”.',
     'Проверете имейла си за линк за нова парола.': 'Check your email for a link to set a new password.', 'Влезте отново в сайта.': 'Log in to the site again.',
@@ -476,6 +487,9 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
   },
   rx: [
+    [/^Сезон (\d{4}-\d{4})$/, 'Season $1'], [/^Юноши до (\d+)$/, 'Boys U$1'], [/^Девойки до (\d+)$/, 'Girls U$1'],
+    [/^(\d+) от (\d+) (?:мача|мач) · (.*)$/, '$1 of $2 matches · $3'], [/^(\d+) (?:мача|мач) · (.*)$/, '$1 matches · $2'],
+    [/^(?:мача|мач) за цялото време$/, 'matches all time'], [/^(\d+) кр\.$/, 'round $1'],
     ['^(\\d+) (?:момент|момента) следват — превъртете надолу$', '$1 moments follow — scroll down'], ['^(\\d+) (?:събитие|събития) от мача$', '$1 events of the match'], ['^(\\d+) клипа?$', '$1 clips'], ['^Снимка: (.+)$', 'Photo: $1'], ['^Не се записа: (.+)$', 'Not saved: $1'], ['^в (\\d[\\d:]*) · смяна$', 'at $1 · change'], ['^([−+]\\d+) с$', '$1 s'], ['^⌖ (?:(.+) от мача · )?в записа ([\\d:]+) — пипнете друго място в лентата, за да го смените\\.$', '⌖ $1 of the match · $2 in the recording — tap another place on the bar to change it.'], ['^(\\d[\\d:]*) преди записа · смяна$', '$1 before the recording · change'], ['^(\\d[\\d:]*) преди началото на записа(≈?)$', '$1 before the recording starts$2'],
     ['Отложен мач от (\\d+) кръг', 'Postponed match from round $1'], ['Отложен, игран в (\\d+) кръг', 'Postponed, played in round $1'], ['Отложен, играе се в (\\d+) кръг', 'Postponed, to be played in round $1'],
     ['Не се добави: (.+)', 'Not added: $1'],
