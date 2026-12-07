@@ -7236,22 +7236,42 @@ function mineState(m){
 // my referee's report → the events it lists, offered for review in the match's events (once a match; again from its button)
 const MINE_REP = 'bgRefWatch.mineRep';
 // the report's text as a member gets it by copying the report from ebfu.net's page (what the reader is made for): each row
-// of a table on its own line, its cells apart by tabs. The browser lays it out off screen and reads it as it shows it.
+// of a table on its own line, its cells apart by tabs, whatever is inside a cell (a cell's own lines are joined)
 function reportText(html){
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:-20000px;top:0;width:1000px;visibility:visible;pointer-events:none';
-  box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = String(html).replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '').replace(/<img\b[^>]*>/gi, '');
-  box.querySelectorAll('[style]').forEach(el => { el.style.height = ''; el.style.overflow = ''; el.style.maxHeight = ''; });
-  document.body.appendChild(box);
-  let t = box.innerText || '';
-  // (a browser that gives no tabs between cells: the rows and cells written out by hand)
-  if (!/\t/.test(t)) {
-    box.querySelectorAll('tr').forEach(tr => { tr.textContent = [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join('\t'); tr.style.display = 'block'; });
-    t = box.innerText || box.textContent || '';
+  const doc = new DOMParser().parseFromString('<!doctype html><body>' + String(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<img\b[^>]*>/gi, '') + '</body>', 'text/html');
+  const one = el => el.textContent.replace(/\s+/g, ' ').trim();
+  // (the innermost rows first: a table inside a cell becomes that cell's text)
+  [...doc.querySelectorAll('tr')].reverse().forEach(tr => {
+    const p = doc.createElement('p');
+    p.textContent = [...tr.children].filter(c => /^T[DH]$/.test(c.tagName)).map(one).join('\u0001');
+    tr.replaceWith(p);
+  });
+  const t = doc.body.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<\/?(p|div|h\d|li|ul|ol|table|tbody|thead|tfoot|section|article|header|footer)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '');
+  const ta = document.createElement('textarea'); ta.innerHTML = t;
+  return reportRegroup(ta.value.split('\n').map(l => l.replace(/[ \t\u00a0]+/g, ' ').trim().replace(/ ?\u0001 ?/g, '\t')).filter(Boolean)).join('\n');
+}
+// a table drawn without rows (each cell on a line of its own): its heading's cells tell how many make a row, and the rows are
+// put together again (a row: the right number of cells, the first a shirt number, a substitution's "8. Name")
+const REPORT_TABLES = [
+  { head: ['No.:', 'Име', 'Отбор', 'Мин.', 'Причина'], row: c => /^\d{1,3}$/.test(c[0]) && /\d/.test(c[3]) },
+  { head: ['No.:', 'Име', 'Отбор', 'Резултат', 'Мин.', 'Вид'], row: c => /^\d{1,3}$/.test(c[0]) && /\d/.test(c[4]) },
+  { head: ['Излиза', 'Влиза', 'Минута'], row: c => /^\d{1,3}\.\s/.test(c[0]) && /^\d{1,3}\.\s/.test(c[1]) && /\d/.test(c[2]) },
+  { head: ['No.:', 'Име, презиме, фамилия', 'год. на раждане', 'оценка'], row: c => /^\d{1,3}$/.test(c[0]) && /^\d{4}$/.test(c[2]), more: /^Резерви$/i }];
+function reportRegroup(lines){
+  const out = [], norm = x => String(x).replace(/\s+/g, ' ').trim().toLowerCase();
+  for (let i = 0; i < lines.length;) {
+    const tb = REPORT_TABLES.find(t => t.head.every((h, j) => norm(lines[i + j]) === norm(h)));
+    if (!tb) { out.push(lines[i]); i++; continue; }
+    const n = tb.head.length;
+    out.push(tb.head.join('\t')); i += n;
+    for (;;) {
+      if (tb.more && tb.more.test(lines[i] || '')) { out.push(lines[i]); i++; continue; }
+      const c = lines.slice(i, i + n);
+      if (c.length < n || !tb.row(c)) break;
+      out.push(c.join('\t')); i += n;
+    }
   }
-  box.remove();
-  return t.split('\n').map(l => l.replace(/[ \u00a0]+/g, ' ').replace(/ *\t */g, '\t').trim()).join('\n');
+  return out;
 }
 async function mineReport(m, again){
   const st = mineState(m), id = String(m.id);
