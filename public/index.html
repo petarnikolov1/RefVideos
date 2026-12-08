@@ -7336,12 +7336,17 @@ async function htFirstLeague(){
   const frames = [];
   for (const t of at) {
     const c = await htFrame(v, t, 1280);
-    // the top left corner, larger, grey, strong contrast
-    const cw = Math.round(c.width * 0.36), ch = Math.round(c.height * 0.16), x = document.createElement('canvas');
-    x.width = cw * 3; x.height = ch * 3;
-    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, 0, 0, cw, ch, 0, 0, x.width, x.height);
-    const r = await ocr.recognize(x), txt = (r.data.text || '').replace(/\s+/g, ' ').trim(), k = htClock(txt);
-    const shot = (() => { const s = document.createElement('canvas'); s.width = 360; s.height = Math.round(360 * ch / cw); s.getContext('2d').drawImage(c, 0, 0, cw, ch, 0, 0, s.width, s.height); return s.toDataURL('image/jpeg', 0.7); })();
+    // the top left corner, larger, grey, strong contrast (a larger part first; not found: the whole top band)
+    let txt = '', k = null, shot = '';
+    for (const [fw, fh] of [[0.5, 0.24], [1, 0.3]]) {
+      const cw = Math.round(c.width * fw), ch = Math.round(c.height * fh), x = document.createElement('canvas'), up = fw < 1 ? 2.5 : 1.6;
+      x.width = Math.round(cw * up); x.height = Math.round(ch * up);
+      const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, 0, 0, cw, ch, 0, 0, x.width, x.height);
+      const r = await ocr.recognize(x);
+      txt = (r.data.text || '').replace(/\s+/g, ' ').trim(); k = htClock(txt);
+      if (!shot) { const s2 = document.createElement('canvas'); s2.width = 420; s2.height = Math.round(420 * ch / cw); s2.getContext('2d').drawImage(c, 0, 0, cw, ch, 0, 0, s2.width, s2.height); shot = s2.toDataURL('image/jpeg', 0.7); }
+      if (k) break;
+    }
     HT.shots.push(shot);
     const sec = k ? k.mm * 60 + k.ss : null, half = k ? (k.mm < 45 ? 1 : 2) : 0, start = k ? Math.round(t - (half === 1 ? sec : sec - 45 * 60)) : null;
     frames.push({ t: Math.round(t), txt: txt.slice(0, 60), clock: k ? `${k.mm}:${String(k.ss).padStart(2, '0')}` : null, half, start, shot });
