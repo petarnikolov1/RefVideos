@@ -1342,6 +1342,8 @@
   @keyframes vcfade{from{opacity:0}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.vct.go .vctb,.vcatopen.in .vcban,.vcatopen.in .vcback{animation:none}}
   .aulg{display:flex;flex-wrap:wrap;gap:6px 14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0} .aulg label{font-size:14px;display:flex;gap:6px;align-items:center}
+  .auagain{display:flex;gap:6px;align-items:center;font-size:14px;margin:4px 0} .aulist{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;max-height:40vh;overflow:auto}
+  .aulist li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px} .aulist li .bar{margin:0}
   .htlog{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;max-height:44vh;overflow:auto;font-size:13.5px}
   .htlog .ok{color:var(--accent)} .htlog .no{color:var(--rc)} .htshots{display:flex;flex-wrap:wrap;gap:6px;max-height:40vh;overflow:auto} .htshots img{width:150px;border-radius:6px;border:1px solid var(--line)}
   .apick{max-width:520px} .apick.wide{max-width:680px;width:min(680px,94vw)}
@@ -7415,7 +7417,44 @@ document.addEventListener('click', e => {
 // in the top left corner read on a few frames (Tesseract, free, in the browser: no AI). Two frames that give the same start
 // (±3 s): it is saved as the start of that half (marked automatic). No clock: left for a member, with the suggestion of
 // HALF_GUESS. Each recording is opened through the site (/ebfu/file) with the admin's ebfu.net connection.
-const AUTO = { open: false, busy: false, stop: false, lgs: new Set(['efbet', 'mrbit']), log: [], done: 0, of: 0, saved: 0, none: 0, odd: 0, stats: [] };
+const AUTO = { open: false, busy: false, stop: false, lgs: new Set(['efbet', 'mrbit']), log: [], done: 0, of: 0, saved: 0, none: 0, odd: 0, stats: [],
+  again: false, lists: null, tab: 'check', ms: {} };
+// what was found, kept (recording_auto): the recordings to check and those with no clock, listed under the run
+async function autoLists(){
+  const { data, error } = await SB.from('recording_auto').select('rec,match_id,status,k1,k2,note,updated_at').in('status', ['check', 'none']).order('updated_at', { ascending: false }).limit(2000);
+  if (error) { AUTO.lists = { err: error.message, check: [], none: [] }; return autoPaint(); }
+  // (a match whose halves have been marked since — by anyone — is off the lists)
+  const ids = [...new Set((data || []).map(r => r.match_id))], done = new Set(), ms = AUTO.ms;
+  for (let i = 0; i < ids.length; i += 150) {
+    const part = ids.slice(i, i + 150);
+    const [mk, fm] = await Promise.all([SB.from('recording_marks').select('match_id,k1,k2').in('match_id', part),
+      SB.from('football_matches').select('id,league,round,kickoff,home_name,away_name').in('id', part.filter(id => !ms[id]))]);
+    (mk.data || []).filter(r => r.k1 != null && r.k2 != null).forEach(r => done.add(String(r.match_id)));
+    (fm.data || []).forEach(m => { ms[m.id] = m; });
+  }
+  const rows = (data || []).filter(r => !done.has(String(r.match_id)) && ms[r.match_id]);
+  AUTO.lists = { check: rows.filter(r => r.status === 'check'), none: rows.filter(r => r.status === 'none') };
+  autoPaint();
+}
+async function autoKeep(x, status, r, note){
+  const { error } = await SB.from('recording_auto').upsert({ rec: x.rec, match_id: String(x.m.id), status, k1: r && r.k1 != null ? r.k1 : null, k2: r && r.k2 != null ? r.k2 : null,
+    note: note ? String(note).slice(0, 300) : null, updated_at: new Date().toISOString() }, { onConflict: 'rec' });
+  if (error) log('recording_auto: ' + error.message);
+  AUTO.ms[String(x.m.id)] = x.m;
+}
+function autoListHtml(){
+  const L = AUTO.lists;
+  if (!L) return '';
+  if (L.err) return `<p class="muted">Списъците не се показват (${esc(L.err)}).</p>`;
+  const f = s => s == null ? '—' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const list = AUTO.tab === 'none' ? L.none : L.check;
+  return `<h3>Списъци</h3>
+    <div class="seg" role="tablist"><button class="${AUTO.tab === 'check' ? 'on' : ''}" data-autab="check" role="tab">За проверка <span class="n">${L.check.length}</span></button><button class="${AUTO.tab === 'none' ? 'on' : ''}" data-autab="none" role="tab">Без часовник <span class="n">${L.none.length}</span></button></div>
+    <ul class="aulist">${list.map(r => { const m = AUTO.ms[r.match_id];
+      return `<li><div><b data-noi18n>${esc(teamName(m.home_name))} – ${esc(teamName(m.away_name))}</b><span class="muted"> · ${esc(LG_SHORT[m.league] || LEAGUES[m.league] || m.league)}, ${esc(String(m.kickoff).slice(0, 10))}${String(r.rec).endsWith('|away') ? ' · записът на госта' : ''}</span>
+        ${r.status === 'check' ? `<div class="muted">1-во ${f(r.k1)} · 2-ро ${f(r.k2)}${r.note ? ' · ' + esc(r.note) : ''}</div>` : ''}</div>
+        <div class="bar"><button class="small" data-auopen="${esc(r.match_id)}">Отвори мача</button>${r.status === 'check' ? `<button class="small" data-auok="${esc(r.rec)}">✓ Проверено</button>` : ''}</div></li>`; }).join('') || '<li class="muted">Няма.</li>'}</ul>`;
+}
 const autoSay = (t, cls) => { AUTO.log.push({ t, cls }); if (AUTO.log.length > 400) AUTO.log.shift(); autoPaint(); };
 function autoPaint(){
   let d = $('#autoBox');
@@ -7427,7 +7466,9 @@ function autoPaint(){
     <p class="muted">За всеки мач със запис в ebfu.net и неотбелязани полувремена: часовникът горе вляво се разчита на няколко кадъра (безплатно, в браузъра). Два кадъра с едно и също начало → записва се като автоматично. Без часовник: остава за член, с предложение. Около 20–40 MB и 1 минута на мач — оставете страницата отворена.</p>
     <fieldset class="aulg"${AUTO.busy ? ' disabled' : ''}><legend>Първенства</legend>${Object.entries(LEAGUES).map(([k, l]) => `<label><input type="checkbox" data-aulg="${k}"${AUTO.lgs.has(k) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</fieldset>
     ${AUTO.of ? `<p class="hsum"><b>${AUTO.done} от ${AUTO.of}</b> записа · записани: ${AUTO.saved} · без часовник: ${AUTO.none} · за проверка: ${AUTO.odd}</p>` : ''}
+    <label class="auagain"><input type="checkbox" data-auagain${AUTO.again ? ' checked' : ''}${AUTO.busy ? ' disabled' : ''}> Провери пак и записите без часовник</label>
     <ul class="htlog">${AUTO.log.map(x => `<li class="${x.cls || ''}">${x.t}</li>`).join('')}</ul>
+    ${autoListHtml()}
     <div class="bar">${AUTO.busy ? `<button data-au="stop">${AUTO.stop ? 'Спира след този запис…' : 'Спри'}</button>` : '<button class="primary" data-au="go">Старт</button>'}<button data-au="close"${AUTO.busy ? ' disabled' : ''}>Затвори</button></div></div>`;
   const nb = d.querySelector('.htlog'); if (nb && (keep || !box)) nb.scrollTop = nb.scrollHeight;
 }
@@ -7514,7 +7555,9 @@ async function autoRun(){
       (data || []).forEach(r => { marks[r.rec] = r; });
     }
     const doneMatch = new Set(Object.values(marks).filter(r => r.k1 != null && r.k2 != null).map(r => String(r.match_id)));
-    const todo = all.filter(x => !doneMatch.has(String(x.m.id)) && !(marks[x.rec] && marks[x.rec].k1 != null && marks[x.rec].k2 != null));
+    const seenAuto = {};
+    if (!AUTO.again) { const { data } = await SB.from('recording_auto').select('rec,status').eq('status', 'none').limit(5000); (data || []).forEach(r => { seenAuto[r.rec] = r.status; }); }
+    const todo = all.filter(x => !doneMatch.has(String(x.m.id)) && !(marks[x.rec] && marks[x.rec].k1 != null && marks[x.rec].k2 != null) && !seenAuto[x.rec]);
     AUTO.of = todo.length;
     autoSay(`<b>${todo.length}</b> записа без отбелязани полувремена.`);
     if (!todo.length) return;
@@ -7529,16 +7572,17 @@ async function autoRun(){
       try {
         const r = await autoOne(ocr, x.m, x.rec, x.url);
         const had = marks[x.rec] || {};
-        if (r.none) { AUTO.none++; autoSay(`${name}: без часовник — остава за член`, ''); }
-        else if (r.k1 == null && r.k2 == null) { AUTO.odd++; autoSay(`${name}: часовникът не се разчете ясно — за проверка`, 'no'); }
+        if (r.none) { AUTO.none++; autoSay(`${name}: без часовник — остава за член`, ''); await autoKeep(x, 'none', null); }
+        else if (r.k1 == null && r.k2 == null) { AUTO.odd++; autoSay(`${name}: часовникът не се разчете ясно — за проверка`, 'no'); await autoKeep(x, 'check', r, 'часовникът не се разчете ясно'); }
         else {
           await autoSave(x.m, x.rec, had.k1 != null ? null : r.k1, had.k2 != null ? null : r.k2);
-          if (r.k1 != null && r.k2 != null) { AUTO.saved++; doneNow.add(String(x.m.id)); } else AUTO.odd++;
+          if (r.k1 != null && r.k2 != null) { AUTO.saved++; doneNow.add(String(x.m.id)); await autoKeep(x, 'ok', r); }
+          else { AUTO.odd++; await autoKeep(x, 'check', r, r.k1 == null ? 'началото на 1-во не се разчете' : 'началото на 2-ро не се разчете'); }
           const f = s => s == null ? '—' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
           autoSay(`${name}: 1-во ${f(r.k1)} · 2-ро ${f(r.k2)}${r.k1 != null && r.k2 != null ? '' : ' — едното за проверка'}`, r.k1 != null && r.k2 != null ? 'ok' : 'no');
           if (r.k1 != null && r.k2 != null) AUTO.stats.push({ lg: x.m.league, k1: r.k1, gap: Math.round(r.k2 - r.k1) });
         }
-      } catch (e) { AUTO.odd++; autoSay(`${name}: ${esc(e.message || e)}`, 'no'); }
+      } catch (e) { AUTO.odd++; autoSay(`${name}: ${esc(e.message || e)}`, 'no'); await autoKeep(x, 'check', null, String(e.message || e)); }
       AUTO.done++; autoPaint();
     }
     await ocr.terminate();
@@ -7547,17 +7591,25 @@ async function autoRun(){
   finally {
     // (for the developer: how far into the recordings the halves start, by league — the suggestions are made from it)
     if (AUTO.stats.length) SB.from('ebfu_reports').insert({ report: { stage: 'autohalves', stats: AUTO.stats.slice(0, 400), saved: AUTO.saved, none: AUTO.none, odd: AUTO.odd } }).then(() => {}, () => {});
-    AUTO.busy = false; autoSay(AUTO.stop ? 'Спряно.' : 'Готово.', 'ok');
+    AUTO.busy = false; autoSay(AUTO.stop ? 'Спряно.' : 'Готово.', 'ok'); autoLists();
   }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-au]'); if (!b) return;
-  if (b.dataset.au === 'open') { AUTO.open = true; autoPaint(); }
+  if (b.dataset.au === 'open') { AUTO.open = true; autoPaint(); autoLists(); }
   else if (b.dataset.au === 'close' && !AUTO.busy) { AUTO.open = false; autoPaint(); }
   else if (b.dataset.au === 'go') autoRun();
   else if (b.dataset.au === 'stop') { AUTO.stop = true; autoPaint(); }
 });
-document.addEventListener('change', e => { const c = e.target.closest('[data-aulg]'); if (c) { c.checked ? AUTO.lgs.add(c.dataset.aulg) : AUTO.lgs.delete(c.dataset.aulg); } });
+document.addEventListener('change', e => { const c = e.target.closest('[data-aulg]'); if (c) { c.checked ? AUTO.lgs.add(c.dataset.aulg) : AUTO.lgs.delete(c.dataset.aulg); } if (e.target.matches('[data-auagain]')) AUTO.again = e.target.checked; });
+document.addEventListener('click', async e => {
+  if (!AUTO.open) return;
+  const t = e.target.closest('[data-autab]'); if (t) { AUTO.tab = t.dataset.autab; return autoPaint(); }
+  const o = e.target.closest('[data-auopen]');
+  if (o && !AUTO.busy) { const m = AUTO.ms[o.dataset.auopen]; if (m) { AUTO.open = false; autoPaint(); location.hash = matchHref(m); } return; }
+  const k = e.target.closest('[data-auok]');
+  if (k) { const { error } = await SB.from('recording_auto').update({ status: 'ok', checked_by: USER.id, updated_at: new Date().toISOString() }).eq('rec', k.dataset.auok); if (error) toast('Не се запази: ' + error.message); autoLists(); }
+});
 // a member marking a match with no clock: where the recording probably starts (by league; from the admins' observations and
 // the automatic results), and the second start 45 minutes + the added time + the league's usual break in the recording
 const HALF_GUESS = { efbet: { k1: 5, gap: 30 }, mrbit: { k1: 5, gap: 30 } };

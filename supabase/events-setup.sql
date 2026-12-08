@@ -220,3 +220,22 @@ create policy "match user events: own or public delete" on public.match_user_eve
 
 -- recording_marks_auto: a half's start found by the site itself (the recording's match clock read), not marked by hand
 alter table public.recording_marks add column if not exists auto boolean not null default false;
+
+-- recording_auto: what the automatic halves found for each recording: 'ok' (both starts read and saved), 'check' (read
+-- unclearly or only one start: to be checked), 'none' (no match clock: for a member); a recording with no clock isn't read again
+create table if not exists public.recording_auto (
+  rec text primary key check (length(rec) between 3 and 300),
+  match_id text not null,
+  status text not null check (status in ('ok', 'check', 'none')),
+  k1 real, k2 real,
+  note text check (note is null or length(note) <= 300),
+  checked_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists recording_auto_status on public.recording_auto (status);
+alter table public.recording_auto enable row level security;
+drop policy if exists "recording auto: approved read" on public.recording_auto;
+drop policy if exists "recording auto: admins write" on public.recording_auto;
+create policy "recording auto: approved read" on public.recording_auto for select to authenticated using (private.is_approved());
+create policy "recording auto: admins write" on public.recording_auto for all to authenticated using (private.is_admin()) with check (private.is_admin());
+grant select, insert, update, delete on public.recording_auto to authenticated;
