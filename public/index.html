@@ -1342,7 +1342,7 @@
   @keyframes vcfade{from{opacity:0}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.vct.go .vctb,.vcatopen.in .vcban,.vcatopen.in .vcback{animation:none}}
   .htlog{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;max-height:44vh;overflow:auto;font-size:13.5px}
-  .htlog .ok{color:var(--accent)} .htlog .no{color:var(--rc)} .htshots{display:flex;flex-wrap:wrap;gap:6px} .htshots img{width:170px;border-radius:6px;border:1px solid var(--line)}
+  .htlog .ok{color:var(--accent)} .htlog .no{color:var(--rc)} .htshots{display:flex;flex-wrap:wrap;gap:6px;max-height:40vh;overflow:auto} .htshots img{width:150px;border-radius:6px;border:1px solid var(--line)}
   .apick{max-width:520px} .apick.wide{max-width:680px;width:min(680px,94vw)}
   .apchoose{display:grid;gap:10px;margin:12px 0}
   .apopt{display:grid;gap:4px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
@@ -7282,7 +7282,12 @@ function htVideo(url){
     v.src = '/ebfu/file?u=' + encodeURIComponent(url);
     const t = setTimeout(() => no(new Error('записът не се отвори за 60 s')), 60000);
     v.addEventListener('loadedmetadata', () => { clearTimeout(t); ok(v); }, { once: true });
-    v.addEventListener('error', () => { clearTimeout(t); no(new Error('записът не се отвори')); }, { once: true });
+    v.addEventListener('error', async () => {
+      clearTimeout(t);
+      let why = 'грешка ' + (v.error ? v.error.code + (v.error.message ? ' ' + v.error.message : '') : '?');
+      try { const r = await fetch(v.src, { headers: { Range: 'bytes=0-1023' } }); why += `; връзката: ${r.status} ${r.headers.get('content-type') || ''} ${r.headers.get('content-range') || ''}`; } catch (e) { why += '; връзката: ' + (e.message || e); }
+      no(new Error('записът не се отвори (' + why.slice(0, 220) + ')'));
+    }, { once: true });
   });
 }
 function htFrame(v, at, w){
@@ -7305,26 +7310,30 @@ async function htFirstLeague(){
   for (let w = 0; w < 40 && !FB.data.efbet && FB.loading.efbet; w++) await new Promise(r => setTimeout(r, 500));
   const d = FB.data.efbet; if (!d) throw new Error('Първа лига не се зареди');
   const done = d.matches.filter(m => m.status === 'finished' && Date.now() - Date.parse(m.kickoff) > 864e5).sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
-  let m = null, url = '';
+  const cands = [];
   for (const r of [...new Set(done.map(x => x.round))].slice(0, 3)) {
     ebfuLook('efbet', r);
-    for (let w = 0; w < 60 && !m; w++) {
+    for (let w = 0; w < 60; w++) {
       await new Promise(ok => setTimeout(ok, 500));
-      m = done.find(x => x.round === r && (EBFU_V.m['efbet|' + x.id] || {}).v && EBFU_V.m['efbet|' + x.id].v.length) || null;
-      if (!m && EBFU_RUN !== 'efbet|' + r && !EBFU_Q.includes('efbet|' + r) && w > 4) break;
+      if (EBFU_RUN !== 'efbet|' + r && !EBFU_Q.includes('efbet|' + r) && w > 2) break;
     }
-    if (m) { url = EBFU_V.m['efbet|' + m.id].v[0].url; break; }
+    done.filter(x => x.round === r).forEach(x => { const g = EBFU_V.m['efbet|' + x.id]; if (g && g.v && g.v.length) g.v.forEach(y => cands.push({ m: x, url: y.url })); });
+    if (cands.length >= 6) break;
   }
-  if (!m) throw new Error('не намерих запис от Първа лига в ebfu.net');
-  htSay(`Запис: <span data-noi18n>${esc(teamName(m.home_name))} – ${esc(teamName(m.away_name))}</span> (${esc(m.kickoff.slice(0, 10))})`);
-  const v = await htVideo(url), dur = v.duration;
+  if (!cands.length) throw new Error('не намерих запис от Първа лига в ebfu.net');
+  let v = null, m = null;
+  for (const c of cands.slice(0, 6)) {
+    htSay(`Запис: <span data-noi18n>${esc(teamName(c.m.home_name))} – ${esc(teamName(c.m.away_name))}</span> (${esc(c.m.kickoff.slice(0, 10))})`);
+    try { v = await htVideo(c.url); m = c.m; break; } catch (e) { htSay('не се отвори: ' + esc(e.message || e) + ' — следващият', 'no'); }
+  }
+  if (!v) throw new Error('нито един запис от Първа лига не се отвори');
+  const dur = v.duration;
   htSay(`Дължина: ${Math.round(dur / 60)} мин. Зареждам разчитането на текст…`);
   if (!window.Tesseract) await loadScript(TESS_JS);
   const ocr = await Tesseract.createWorker('eng');
   await ocr.setParameters({ tessedit_char_whitelist: '0123456789:-', tessedit_pageseg_mode: '11' });
   const at = [5, 600, 1500, Math.min(dur - 60, 3300), Math.max(3400, dur - 1800), Math.max(3500, dur - 600)].filter((x, i, a) => x > 0 && x < dur && a.indexOf(x) === i);
   const frames = [];
-  HT.shots = [];
   for (const t of at) {
     const c = await htFrame(v, t, 1280);
     // the top left corner, larger, grey, strong contrast
@@ -7359,6 +7368,7 @@ function htColours(c){
 }
 async function htAmateur(){
   htSay('<b>2. Аматьорски запис</b>: търся ваш запис…');
+  HT.shots = HT.shots || [];
   if (!HIST.by[histSeasonNow()]) await histRead('');
   const rows = (HIST.by[histSeasonNow()] || {}).matches || [];
   const r = rows.find(x => (x.videos || []).length && !/efbet|първа/i.test(x.comp) && /трета|до \d+ години|жени|областна/i.test(x.comp)) || rows.find(x => (x.videos || []).length);
@@ -7370,7 +7380,9 @@ async function htAmateur(){
   const t0 = Math.min(40 * 60, Math.floor(dur * 0.4)), step = dur < 50 * 60 ? Math.max(5, Math.round(dur / 40)) : 120;
   for (let t = t0; t < Math.min(dur - 2, 100 * 60); t += step) {
     const c = await htFrame(v, t, 192), col = htColours(c);
-    out.push({ t, ...col });
+    const pic = c.toDataURL('image/jpeg', 0.55);
+    HT.shots.push(pic);
+    out.push({ t, ...col, pic });
     htSay(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} от записа: зелено ${Math.round(col.green * 100)}% · манишки ${(col.bib * 100).toFixed(2)}% · друго ${Math.round(col.other * 100)}%`);
   }
   v.removeAttribute('src'); v.load();
@@ -7378,7 +7390,7 @@ async function htAmateur(){
 }
 async function htRun(){
   if (HT.busy || !EBFU) { if (!EBFU) htSay('Свържете ebfu.net в Профил.', 'no'); return; }
-  HT.busy = true; HT.log = []; htPaint();
+  HT.busy = true; HT.log = []; HT.shots = []; htPaint();
   const rep = { stage: 'halftest', ua: navigator.userAgent.slice(0, 120) };
   try { rep.first = await htFirstLeague(); } catch (e) { rep.firstErr = String(e.message || e); htSay('Първа лига: ' + esc(rep.firstErr), 'no'); }
   try { rep.amateur = await htAmateur(); } catch (e) { rep.amErr = String(e.message || e); htSay('Аматьорски запис: ' + esc(rep.amErr), 'no'); }
