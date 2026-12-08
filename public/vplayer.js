@@ -154,6 +154,10 @@
   .vp-big svg{width:38px;height:38px}
   .vp-big.sm{width:52px;height:52px} .vp-big.sm svg{width:28px;height:28px}
   .vp-big:hover{background:rgba(0,0,0,.7)}
+  .vp.vswipe .vp-center .vp-big.sm{display:none}
+  .vp.vswipe .vp-big:not(.sm){width:96px;height:96px;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:.45;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+  .vp.vswipe .vp-big:not(.sm) svg{width:78px;height:78px}
+  .vp.vswipe:not(.paused) .vp-center .vp-big{opacity:0;pointer-events:none}
   .vp-spin{width:46px;height:46px;border:4px solid rgba(255,255,255,.22);border-top-color:#fff;border-radius:50%;animation:vpspin .9s linear infinite;pointer-events:none}
   @keyframes vpspin{to{transform:rotate(360deg)}}
   .vp-flash{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:6px 14px;border-radius:20px;font-weight:700;font-size:14px;
@@ -911,6 +915,8 @@
       if (swipe && pan && pan.moved) {
         const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
         if (Math.abs(dx) > 70 && Math.abs(dy) < 50 && now - swipe.t < 600) go(dx < 0 ? 1 : -1);
+        // (Кадри: a swipe up or down too, as in their list — on its side in full screen as well)
+        else if (opt.vswipe && Math.abs(dy) > 70 && Math.abs(dx) < 60 && now - swipe.t < 600) { tap = null; go(dy < 0 ? 1 : -1); }
       }
       if (tap && now - tap.t < 300) {
         if (tap.type !== 'mouse') touchTap(e.clientX, e.clientY, now);
@@ -1220,6 +1226,7 @@
     R.hidden = false;
     document.documentElement.style.overflow = 'hidden';
     tab = opt.tab === 'info' ? 'info' : 'queue';
+    R.classList.toggle('vswipe', !!opt.vswipe);
     layout();
     if (!raf) raf = requestAnimationFrame(tick);
     show(clamp(opt.index || 0, 0, items.length - 1));
@@ -1247,8 +1254,8 @@
     clearTimeout(loadT); clearTimeout(idleT);
     mode = '';
     if (opener && opener.focus) try { opener.focus({ preventScroll: true }); } catch (e) {}
-    const cb = opt.onClose; opt = {};
-    if (cb) try { cb(!!silent); } catch (e) {}
+    const cb = opt.onClose, at = idx; opt = {}; R.classList.remove('vswipe');
+    if (cb) try { cb(!!silent, at); } catch (e) {}
   }
   // fresh data for the same queue: the clip playing keeps playing
   function update(list){
@@ -1402,6 +1409,8 @@
     refreshDetails: () => { if (R && !R.hidden && tab === 'info') drawSide(); },
     duration: id => DUR[id] || 0,
     range: r => setRange(r),
+    // full screen at once (from a tap that opened the player: a phone turns the picture sideways for a wide clip)
+    fullscreen: () => { if (R && !R.hidden && !(document.fullscreenElement || document.webkitFullscreenElement) && !pfs) toggleFs(); },
     getRange: () => (rng ? { start: rng.start, end: rng.end, label: rng.label } : null),
     marks: m => { mk = m && (isFinite(m.a) || isFinite(m.b)) ? { a: m.a, b: m.b } : null; drawMarks(); },
     refreshEvents: () => drawEvents(true),

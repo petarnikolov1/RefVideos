@@ -1437,8 +1437,13 @@
   #reels .fast .rov{opacity:0 !important;pointer-events:none !important}
   #reels .rov button,#reels .rbar button{display:grid;place-items:center;min-width:48px;height:48px;padding:0 8px;border-radius:24px;border:0;background:#000a;color:#fff;font:700 15px var(--f-body);cursor:pointer}
   #reels .rov svg,#reels .rbar svg{width:24px;height:24px;fill:currentColor}
-  #reels .rov .rpp{width:68px;height:68px;border-radius:34px}
-  #reels .rov .rpp svg{width:32px;height:32px}
+  /* the play sign as in a short-video app: no disc, see-through, only while paused, never while stepping frame by frame;
+     a tap on the picture pauses and plays */
+  #reels .rov .rpp{width:96px;height:96px;border-radius:0;background:none;opacity:.45;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+  #reels .rov .rpp svg{width:78px;height:78px}
+  #reels .rov .rpp .i-pause{display:none}
+  #reels .rov .rpp{visibility:hidden} #reels .paused .rov .rpp{visibility:visible}
+  #reels .rev:not(.paused) .rov{opacity:0 !important} #reels .rev .rov{pointer-events:none !important}
   #reels .rpp .i-play,#reels .paused .rpp .i-pause{display:none}
   #reels .paused .rpp .i-play{display:block}
   #reels .rbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;padding:18px 10px 8px;background:linear-gradient(#0000,#000c)}
@@ -1579,7 +1584,7 @@
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=e8ebe57a"></script>
+<script src="/vplayer.js?v=7a7c6def"></script>
 <script>
 (() => {
 'use strict';
@@ -4290,7 +4295,7 @@ async function momTrimSave(f, say, btn){
   if (error) { btn.disabled = false; say('Не се запази: ' + error.message, 'err'); return; }
   EVMOM[f.ref] = row;
   const x = EVPOOL.list.find(y => y.ref === f.ref);
-  if (x) { x.at = { rec: row.rec, t: row.a + 5, exact: true, a: row.a, b: row.b }; Object.assign(x.e, { rec: row.rec, t: row.a + 5, mom: { a: row.a, b: row.b } }); }
+  if (x) { x.at = { rec: row.rec, t: row.a, exact: true, a: row.a, b: row.b }; Object.assign(x.e, { rec: row.rec, t: row.a, mom: { a: row.a, b: row.b } }); }
   const inMatch = f.inMatch;
   MOM_FORM = null; momMarks();
   toast('Моментът е скъсен. Събитието води тук и в целия мач.');
@@ -4389,7 +4394,7 @@ async function loadEventPool(force){
         if (e.gone || (e.priv && !e.own) || e.k === 'sub' || e.k === 'left') continue;   // (one's own private note: theirs to make a moment of)
         let at = null;
         if (e.rec && e.t != null) at = { rec: e.rec, t: e.t, exact: true, ...(e.mom || {}) };
-        else if (recs.length) { const r = recTime(e, st.mk[recs[0]], stop); if (r) at = { rec: recs[0], t: r.t + 5, exact: false }; }
+        else if (recs.length) { const r = recTime(e, st.mk[recs[0]], stop); if (r) at = { rec: recs[0], t: r.t, exact: false }; }
         list.push({ ref: e.uid ? 'u:' + e.uid : 's:' + id + ':' + e.sig, m, e, at });
       }
     }
@@ -4535,11 +4540,11 @@ function rlCard(it){
         <button class="rcgo primary" data-rlsetup="${esc(it.id)}">Отбележи полувремената</button>`}
     ${REELS.mode === 'all' ? `<div class="rcnext">${it.n} ${it.n === 1 ? 'събитие' : 'събития'} от мача</div>` : ''}</div>`;
 }
-// the controls on the picture: back, pause/play, forward; underneath, inside the picture too, the time bar and the rest
+// the controls on the picture: the play sign while paused (no arrows: a tap on the left or right third steps back or on); underneath, inside the picture too, the time bar and the rest
 const rlOver = (setup) => `<div class="rov">
-    ${setup ? '<button data-rlk="back60" aria-label="Минута назад">−1′</button>' : ''}<button data-rlk="back" aria-label="${setup ? 10 : 5} секунди назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-7 6 7 6V6zm9 0l-7 6 7 6V6z"/></svg></button>
+    ${setup ? '<button data-rlk="back60" aria-label="Минута назад">−1′</button>' : ''}
     <button class="rpp" data-rlk="play" aria-label="Пусни или спри"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
-    <button data-rlk="fwd" aria-label="${setup ? 10 : 5} секунди напред"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6l7 6-7 6V6zM4 6l7 6-7 6V6z"/></svg></button>${setup ? '<button data-rlk="fwd60" aria-label="Минута напред">+1′</button>' : ''}</div>
+    ${setup ? '<button data-rlk="fwd60" aria-label="Минута напред">+1′</button>' : ''}</div>
   <div class="rbar"><input type="range" class="rseek" min="0" max="1000" value="0" aria-label="Къде в записа"><span class="rstime">0:00</span>
     <select class="rspeed" aria-label="Скорост">${(setup ? [1, 2, 4, 8, 16] : [0.25, 0.5, 1, 1.5, 2]).map(s => `<option value="${s}"${s === 1 ? ' selected' : ''}>${s}×</option>`).join('')}</select>
     ${setup ? '' : '<button data-rlk="mute" aria-label="Звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg></button><button data-rlk="full" aria-label="На цял екран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>'}</div>`;
@@ -4750,7 +4755,29 @@ function rlKey(k){
   else if (k === 'back60') rlJump(v, Math.max(0, v.currentTime - 60));
   else if (k === 'fwd60') rlJump(v, v.currentTime + 60);
   else if (k === 'mute') { v.muted = !v.muted; REELS.muted = v.muted; }
-  else if (k === 'full') { const el = v.closest('.rvwrap'); try { document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); } catch (e) { /* not offered */ } }
+  else if (k === 'full') rlFullscreen();
+}
+// full screen: the site's own player (everything the match player has: the bar, speed, frame by frame, zoom…) with the
+// moments one after another from this one, turned sideways on a phone; a swipe up or down goes on to the next or back,
+// as in the list; closing it comes back to the list at the moment it was on
+function rlFullscreen(){
+  const evs = REELS.items.map((x, i) => ({ x, i })).filter(o => o.x.type === 'ev' && rlSrc(o.x.x.at.rec));
+  if (!evs.length) return;
+  const cur = REELS.items[REELS.i], start = Math.max(0, evs.findIndex(o => o.x === cur)), v0 = rlVideo();
+  const items = evs.map(({ x }) => { const url = rlSrc(x.x.at.rec);
+    return { id: 'reel:' + (x.x.ref || x.x.at.rec + ':' + x.a), title: x.title, kind: 'file', src: url, alt: '/ebfu/file?u=' + encodeURIComponent(url), cors: false, heavy: true, retry: true, host: 'ebfu.net',
+      range: { start: x.a, end: x.b, label: x.x.e.min ? x.x.e.min + "'" : 'Момент' } }; });
+  RL_POOL.forEach(v => v.pause());
+  $('#reels').classList.add('away');
+  VPlayer.open({ items, index: start, at: v0 && cur && cur.type === 'ev' ? Math.max(cur.a, v0.currentTime) : items[start].range.start, vswipe: true,
+    onClose: (silent, at) => {
+      const box = $('#reels'); if (box) box.classList.remove('away');
+      if (!REELS.open) return;
+      const o = evs[at != null ? at : start];
+      if (o) { REELS.i = o.i; REELS.jump = true; }
+      rlPaint();
+    } });
+  VPlayer.fullscreen();
 }
 function rlGo(d){
   const list = $('#reels .rlist');
@@ -5012,7 +5039,7 @@ const momDup = (rec, a, b, except) => VIDEOS.find(v => v.ebfu_rec === rec && v.i
 function evMoment(e, rec, mk, stop){
   if (e.rec === rec && e.t != null) return { rec, t: e.t, exact: true, ...(e.mom || {}) };
   const r = mk && recTime(e, mk, stop);
-  return r ? { rec, t: r.t + 5, exact: false } : null;
+  return r ? { rec, t: r.t, exact: false } : null;
 }
 const evRef = (m, e) => (e.uid ? 'u:' + e.uid : 's:' + m.id + ':' + e.sig);
 // ✕: an event this member doesn't want suggested (their own list; „И скритите“ shows them, „Върни“ suggests it again)
@@ -7660,7 +7687,7 @@ function artDupHalf(m, ev, h){
 // the event can still be marked (or marked as another one) — until it is added or closed (done)
 function artShow(m, ev, done){
   const id = String(m.id), g = ART_GO, st = EVENTS[id], stop = (st && st.row && st.row.stop) || [], rec = g && g.rec;
-  const at = ev && ev.rec === rec && ev.t != null ? { t: Math.max(0, ev.t - 5) } : ev && rec ? recTime(ev, (MARKS[id] || {})[rec], stop) : null;
+  const at = ev && ev.rec === rec && ev.t != null ? { t: Math.max(0, ev.t) } : ev && rec ? recTime(ev, (MARKS[id] || {})[rec], stop) : null;
   if (done) { ART_GO = null; eventsPaint(); ebfuPaint(); }
   if (at) VPlayer.jump(at.t);
 }
@@ -7814,12 +7841,12 @@ function halves(mk, stop){
   // (k1 below 0: the recording started after the kick-off — marked so, or worked out from the second half)
   return { k1, e1: Math.max(0, e1), k2: Math.max(0, k2), e2: Math.max(0, e2), est: Object.fromEntries(HALF_KEYS.map(k => [k, mk[k] == null])) };
 }
-// a minute of the match → seconds into the recording (5 seconds before the minute starts)
+// a minute of the match → seconds into the recording: exactly where the minute starts (85' → 84:00 of the match), never before
 function recTime(ev, mk, stop){
   const k = halves(mk, stop);
   if (!k || ev.m == null) return null;
   const t = ev.h === 1 ? k.k1 + (ev.m - 1 + (ev.x || 0)) * 60 : ev.h === 2 ? k.k2 + (ev.m - 46 + (ev.x || 0)) * 60 : ev.h === 0 ? k.k2 - 45 : null;
-  return t == null ? null : { t: Math.max(0, t - 5), approx: ev.h === 1 ? k.est.k1 : k.est.k2 };
+  return t == null ? null : { t: Math.max(0, t), approx: ev.h === 1 ? k.est.k1 : k.est.k2 };
 }
 // a moment of the recording → the minute of the match ('' before the kick-off)
 function minuteAt(t, mk, stop){
@@ -7854,9 +7881,9 @@ function evMerge(st, mk){
     if (at) { const k = halves(mk[u.rec], stop); Object.assign(e, parseMin(at), { guess: e.m == null || !!(k && (u.t >= k.k2 ? k.est.k2 : k.est.k1)) }); }
     out.push(e);
   }
-  // an event's moment shortened by a member (Кадри): its stretch; the event leads to its start (t - 5 = a)
+  // an event's moment shortened by a member (Кадри): its stretch; the event leads to its start (t = a)
   const mid = st && (st.id || (user[0] && user[0].match_id));
-  if (mid) for (const e of out) { e.mid = mid; const o = EVMOM[e.uid ? 'u:' + e.uid : 's:' + mid + ':' + e.sig]; if (o) Object.assign(e, { rec: o.rec, t: o.a + 5, mom: { a: o.a, b: o.b } }); }
+  if (mid) for (const e of out) { e.mid = mid; const o = EVMOM[e.uid ? 'u:' + e.uid : 's:' + mid + ':' + e.sig]; if (o) Object.assign(e, { rec: o.rec, t: o.a, mom: { a: o.a, b: o.b } }); }
   // a member's public event that is also in the statistics (the same kind, half, minute ±1 and player, e.g. from their
   // report, read before the statistics came): shown once, as the statistics' event; the member's exact moment in the
   // recording (when the statistics' event has none of its own) goes with it, so it still leads there
@@ -7888,7 +7915,7 @@ function evTarget(m, e, rec, stop){
   if (!got || !got.v.length || !approved()) return null;
   if (e.rec && e.t != null) {
     const i = got.v.findIndex((v, j) => recKey(m, v, j) === e.rec);
-    if (i >= 0) return { i, t: Math.max(0, e.t - 5) };
+    if (i >= 0) return { i, t: Math.max(0, e.t) };   // (the exact second marked)
   }
   if (!rec || !rec.mk) return null;
   const at = recTime(e, rec.mk, stop);
@@ -8542,7 +8569,7 @@ async function evSave(m, form){
       else if (ev.fixed) { const { error } = await SB.from('match_user_events').update(row).eq('id', ev.fixed); if (error) throw error; }
       else { const { error } = await SB.from('match_user_events').insert({ ...row, match_id: id, base_sig: ev.sig, created_by: USER.id }); if (error) throw error; }
       if (EV_FORM && EV_FORM.vid) {   // the exact moment from the video: the event leads there (event_moments)
-        const vm = { event_ref: 's:' + id + ':' + ev.sig, match_id: id, rec: EV_FORM.vid.rec, a: Math.max(0, EV_FORM.vid.t - 5), b: EV_FORM.vid.t + 25, set_by: USER.id, updated_at: new Date().toISOString() };
+        const vm = { event_ref: 's:' + id + ':' + ev.sig, match_id: id, rec: EV_FORM.vid.rec, a: Math.max(0, EV_FORM.vid.t), b: EV_FORM.vid.t + 30, set_by: USER.id, updated_at: new Date().toISOString() };
         const { error } = await SB.from('event_moments').upsert(vm, { onConflict: 'event_ref' }); if (error) throw error;
         EVMOM[vm.event_ref] = vm;
       }
@@ -8754,7 +8781,7 @@ function evBarList(m, rec){
     if (e.gone || e.half) continue;
     let t = null;
     if (e.rec === rec && e.t != null) t = e.t;
-    else { const r = recTime(e, mk, stop); if (r) t = r.t + 5 + 30; }
+    else { const r = recTime(e, mk, stop); if (r) t = r.t; }   // (the minute's start: a tap leads there)
     if (t == null) continue;
     const n1 = e.p ? String(e.n || evNum(e.mid, e.side, e.p)) : '', n2 = e.p2 ? String(e.n2 || evNum(e.mid, e.side, e.p2)) : '';
     const what = e.k === 'sub' ? `Смяна: ↑ ${who(e.p, n1)}${e.p2 ? ' ↓ ' + who(e.p2, n2) : ''}` : `${EV_BAR_NAME[e.k] || 'Момент'}${e.p ? ': ' + who(e.p, n1) : ''}`;
