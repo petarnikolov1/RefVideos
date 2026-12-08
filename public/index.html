@@ -1341,6 +1341,7 @@
   @keyframes vcin{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
   @keyframes vcfade{from{opacity:0}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.vct.go .vctb,.vcatopen.in .vcban,.vcatopen.in .vcback{animation:none}}
+  .aulg{display:flex;flex-wrap:wrap;gap:6px 14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0} .aulg label{font-size:14px;display:flex;gap:6px;align-items:center}
   .htlog{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;max-height:44vh;overflow:auto;font-size:13.5px}
   .htlog .ok{color:var(--accent)} .htlog .no{color:var(--rc)} .htshots{display:flex;flex-wrap:wrap;gap:6px;max-height:40vh;overflow:auto} .htshots img{width:150px;border-radius:6px;border:1px solid var(--line)}
   .apick{max-width:520px} .apick.wide{max-width:680px;width:min(680px,94vw)}
@@ -5029,7 +5030,7 @@ function rlSetupStart(){
   if (s && !src) rlNeedConnect(s.m);
   if (!root || !src || !root.querySelector('.rvslot')) return;
   const mk = rlMarks(String(s.m.id))[s.rec] || {}, k = halves(mk, []);
-  const at = mk.k1 == null ? 0 : mk.k2 == null && k ? Math.max(0, k.k2 - 120) : 0;
+  const at = mk.k1 == null ? halfGuess(s.m).k1 : mk.k2 == null && k ? Math.max(0, k.k2 - 120) : 0;
   const want = s.keep != null ? s.keep : at, v = rlVid(src);
   rlUse(v, null, null, root);
   // (the same <video> as the match's moments: the recording is already open)
@@ -6773,7 +6774,7 @@ function drawAccount(box){
       ${ebfuCard()}${approved() ? sharedInCard() : ''}`;
     // my matches in ebfu.net first: the name in the top right corner opens them
     if (approved()) box.insertAdjacentHTML('afterbegin', `<div class="card hist" id="histBox">${histHtml()}</div>`);
-    if (isAdmin() && EBFU) box.insertAdjacentHTML('beforeend', '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Тест: дали часовникът на записите от Първа лига се разчита и как изглежда почивката в аматьорски запис.</p><div class="bar"><button data-ht="open">Тест: автоматични полувремена</button></div></div>');
+    if (isAdmin() && EBFU) box.insertAdjacentHTML('beforeend', '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Началата на полувремената от часовника горе вляво на записите (безплатно, в браузъра).</p><div class="bar"><button class="primary" data-au="open">Отбележи автоматично</button><button data-ht="open">Тест</button></div></div>');
     return;
   }
   const tab = ACC_TAB, blocked = tab === 'ebfu' && recentFails().length >= 2;
@@ -7409,6 +7410,158 @@ document.addEventListener('click', e => {
   else if (b.dataset.ht === 'close' && !HT.busy) { HT.open = false; htPaint(); }
   else if (b.dataset.ht === 'go') htRun();
 });
+/* ======================= the halves marked automatically (admins) ======================= */
+// For every match of the chosen leagues with a recording in ebfu.net and the halves not marked: the recording's match clock
+// in the top left corner read on a few frames (Tesseract, free, in the browser: no AI). Two frames that give the same start
+// (±3 s): it is saved as the start of that half (marked automatic). No clock: left for a member, with the suggestion of
+// HALF_GUESS. Each recording is opened through the site (/ebfu/file) with the admin's ebfu.net connection.
+const AUTO = { open: false, busy: false, stop: false, lgs: new Set(['efbet', 'mrbit']), log: [], done: 0, of: 0, saved: 0, none: 0, odd: 0, stats: [] };
+const autoSay = (t, cls) => { AUTO.log.push({ t, cls }); if (AUTO.log.length > 400) AUTO.log.shift(); autoPaint(); };
+function autoPaint(){
+  let d = $('#autoBox');
+  if (!AUTO.open) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'autoBox'; d.className = 'catedbg'; document.body.appendChild(d); }
+  const box = d.querySelector('.htlog'), keep = box && box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  d.innerHTML = `<div class="catedbox apick wide" role="dialog" aria-modal="true" aria-labelledby="auT">
+    <h2 id="auT">Отбележи полувремената автоматично</h2>
+    <p class="muted">За всеки мач със запис в ebfu.net и неотбелязани полувремена: часовникът горе вляво се разчита на няколко кадъра (безплатно, в браузъра). Два кадъра с едно и също начало → записва се като автоматично. Без часовник: остава за член, с предложение. Около 20–40 MB и 1 минута на мач — оставете страницата отворена.</p>
+    <fieldset class="aulg"${AUTO.busy ? ' disabled' : ''}><legend>Първенства</legend>${Object.entries(LEAGUES).map(([k, l]) => `<label><input type="checkbox" data-aulg="${k}"${AUTO.lgs.has(k) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</fieldset>
+    ${AUTO.of ? `<p class="hsum"><b>${AUTO.done} от ${AUTO.of}</b> записа · записани: ${AUTO.saved} · без часовник: ${AUTO.none} · за проверка: ${AUTO.odd}</p>` : ''}
+    <ul class="htlog">${AUTO.log.map(x => `<li class="${x.cls || ''}">${x.t}</li>`).join('')}</ul>
+    <div class="bar">${AUTO.busy ? `<button data-au="stop">${AUTO.stop ? 'Спира след този запис…' : 'Спри'}</button>` : '<button class="primary" data-au="go">Старт</button>'}<button data-au="close"${AUTO.busy ? ' disabled' : ''}>Затвори</button></div></div>`;
+  const nb = d.querySelector('.htlog'); if (nb && (keep || !box)) nb.scrollTop = nb.scrollHeight;
+}
+// the clock on a frame: the top left corner (a larger part), else the top band
+async function autoClock(ocr, v, t){
+  const c = await htFrame(v, t, 1280);
+  for (const [fw, fh] of [[0.5, 0.24], [1, 0.3]]) {
+    const cw = Math.round(c.width * fw), ch = Math.round(c.height * fh), x = document.createElement('canvas'), up = fw < 1 ? 2.5 : 1.6;
+    x.width = Math.round(cw * up); x.height = Math.round(ch * up);
+    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, 0, 0, cw, ch, 0, 0, x.width, x.height);
+    const k = htClock(((await ocr.recognize(x)).data.text || ''));
+    if (k && k.mm <= 130) return k;
+  }
+  return null;
+}
+// the start that most of the frames agree on (two within 3 s), else null
+function autoAgree(list){
+  let best = null;
+  for (const a of list) { const near = list.filter(b => Math.abs(b - a) <= 3); if (near.length >= 2 && (!best || near.length > best.length)) best = near; }
+  return best ? Math.round(best.reduce((s, x) => s + x, 0) / best.length * 10) / 10 : null;
+}
+async function autoOne(ocr, m, rec, url){
+  const v = await htVideo(url), dur = v.duration;
+  const k1s = [], k2s = [], tries = [];
+  // (a recording shorter than a match — a part of it: the same points, in proportion)
+  const sc = dur < 5400 ? dur / 6000 : 1;
+  const read = async t0 => { const t = t0 * sc; if (t <= 0 || t >= dur - 2) return null; const k = await autoClock(ocr, v, t); tries.push({ t: Math.round(t), k: k ? k.mm * 60 + k.ss : null }); return k ? { ...k, t } : null; };
+  // the first half: two frames; neither has a clock → none
+  for (const t of [420, 900]) { const k = await read(t); if (k && k.mm < 45) k1s.push(k.t - (k.mm * 60 + k.ss)); }
+  if (!k1s.length) { for (const t of [1500]) { const k = await read(t); if (k && k.mm < 45) k1s.push(k.t - (k.mm * 60 + k.ss)); } }
+  if (!k1s.length) { v.removeAttribute('src'); v.load(); return { none: true, dur, tries }; }
+  if (k1s.length < 2) for (const t of [1500, 2100]) { const k = await read(t); if (k && k.mm < 45) k1s.push(k.t - (k.mm * 60 + k.ss)); if (autoAgree(k1s) != null) break; }
+  const k1 = autoAgree(k1s);
+  // the second half: from 50 minutes after the first start to near the end (a clock from 45:00, or one that starts at 0 again)
+  const base = k1 != null ? k1 : k1s[0];
+  for (const t of [base / sc + 3300, base / sc + 4100, dur / sc - 1300, dur / sc - 700, base / sc + 3700]) {
+    if (t < base / sc + 2900) continue;
+    const k = await read(t); if (!k) continue;
+    const sec = k.mm * 60 + k.ss;
+    const k2c = k.mm >= 45 ? k.t - (sec - 2700) : k.t - sec;
+    // (the second start: 45 minutes or more after the first, and not more than 85)
+    if (k2c >= base + 45 * 60 * sc && k2c <= base + 85 * 60 * Math.max(sc, 1)) k2s.push(k2c);
+    if (autoAgree(k2s) != null) break;
+  }
+  const k2 = autoAgree(k2s);
+  v.removeAttribute('src'); v.load();
+  return { k1, k2, dur, tries };
+}
+async function autoSave(m, rec, k1, k2){
+  const row = { rec, match_id: String(m.id), set_by: USER.id, updated_at: new Date().toISOString(), auto: true };
+  if (k1 != null) row.k1 = k1; if (k2 != null) row.k2 = k2;
+  let { error } = await SB.from('recording_marks').upsert(row, { onConflict: 'rec' });
+  if (error && /auto/.test(error.message || '')) { delete row.auto; ({ error } = await SB.from('recording_marks').upsert(row, { onConflict: 'rec' })); }
+  if (error) throw error;
+  (MARKS[String(m.id)] = MARKS[String(m.id)] || {})[rec] = { ...((MARKS[String(m.id)] || {})[rec] || {}), ...row };
+}
+async function autoRun(){
+  if (AUTO.busy || !EBFU || !SB) { if (!EBFU) autoSay('Свържете ebfu.net в Профил.', 'no'); return; }
+  Object.assign(AUTO, { busy: true, stop: false, log: [], done: 0, of: 0, saved: 0, none: 0, odd: 0, stats: [] }); autoPaint();
+  try {
+    // 1. the matches with recordings: each league's finished rounds asked of ebfu.net
+    const all = [];
+    for (const lg of AUTO.lgs) {
+      if (AUTO.stop) break;
+      await loadFootball(lg);
+      for (let w = 0; w < 40 && !FB.data[lg] && FB.loading[lg]; w++) await new Promise(ok => setTimeout(ok, 500));
+      const d = FB.data[lg]; if (!d) { autoSay(esc(LEAGUES[lg]) + ': не се зареди', 'no'); continue; }
+      const done = d.matches.filter(m => m.status === 'finished' && Date.now() - Date.parse(m.kickoff) > 3 * 3600e3);
+      const rounds = [...new Set(done.map(m => m.round))].sort((a, b) => b - a);
+      autoSay(`${esc(LEAGUES[lg])}: ${rounds.length} кръга, търся записите…`);
+      for (const r of rounds) {
+        if (AUTO.stop) break;
+        if (!done.some(m => m.round === r && !(EBFU_V.m[lg + '|' + m.id]))) continue;
+        ebfuLook(lg, r);
+        for (let w = 0; w < 90; w++) { await new Promise(ok => setTimeout(ok, 500)); if (EBFU_RUN !== lg + '|' + r && !EBFU_Q.includes(lg + '|' + r) && w > 1) break; }
+      }
+      done.forEach(m => { const g = EBFU_V.m[lg + '|' + m.id]; if (g && g.v) g.v.forEach((x, j) => all.push({ m, rec: recKey(m, x, j), url: x.url })); });
+    }
+    // 2. those with no halves marked
+    const marks = {};
+    for (let i = 0; i < all.length; i += 150) {
+      const ids = [...new Set(all.slice(i, i + 150).map(x => String(x.m.id)))];
+      const { data } = await SB.from('recording_marks').select('rec,match_id,k1,k2').in('match_id', ids);
+      (data || []).forEach(r => { marks[r.rec] = r; });
+    }
+    const doneMatch = new Set(Object.values(marks).filter(r => r.k1 != null && r.k2 != null).map(r => String(r.match_id)));
+    const todo = all.filter(x => !doneMatch.has(String(x.m.id)) && !(marks[x.rec] && marks[x.rec].k1 != null && marks[x.rec].k2 != null));
+    AUTO.of = todo.length;
+    autoSay(`<b>${todo.length}</b> записа без отбелязани полувремена.`);
+    if (!todo.length) return;
+    if (!window.Tesseract) await loadScript(TESS_JS);
+    const ocr = await Tesseract.createWorker('eng');
+    await ocr.setParameters({ tessedit_char_whitelist: '0123456789:-', tessedit_pageseg_mode: '11' });
+    const doneNow = new Set();
+    for (const x of todo) {
+      if (AUTO.stop) break;
+      if (doneNow.has(String(x.m.id))) { AUTO.done++; continue; }   // (the match's other recording: one is enough)
+      const name = `<span data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</span> (${esc(LG_SHORT[x.m.league] || x.m.league)}, ${esc(String(x.m.kickoff).slice(0, 10))})`;
+      try {
+        const r = await autoOne(ocr, x.m, x.rec, x.url);
+        const had = marks[x.rec] || {};
+        if (r.none) { AUTO.none++; autoSay(`${name}: без часовник — остава за член`, ''); }
+        else if (r.k1 == null && r.k2 == null) { AUTO.odd++; autoSay(`${name}: часовникът не се разчете ясно — за проверка`, 'no'); }
+        else {
+          await autoSave(x.m, x.rec, had.k1 != null ? null : r.k1, had.k2 != null ? null : r.k2);
+          if (r.k1 != null && r.k2 != null) { AUTO.saved++; doneNow.add(String(x.m.id)); } else AUTO.odd++;
+          const f = s => s == null ? '—' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+          autoSay(`${name}: 1-во ${f(r.k1)} · 2-ро ${f(r.k2)}${r.k1 != null && r.k2 != null ? '' : ' — едното за проверка'}`, r.k1 != null && r.k2 != null ? 'ok' : 'no');
+          if (r.k1 != null && r.k2 != null) AUTO.stats.push({ lg: x.m.league, k1: r.k1, gap: Math.round(r.k2 - r.k1) });
+        }
+      } catch (e) { AUTO.odd++; autoSay(`${name}: ${esc(e.message || e)}`, 'no'); }
+      AUTO.done++; autoPaint();
+    }
+    await ocr.terminate();
+    mineMarked();
+  } catch (e) { autoSay('Спря: ' + esc(e.message || e), 'no'); }
+  finally {
+    // (for the developer: how far into the recordings the halves start, by league — the suggestions are made from it)
+    if (AUTO.stats.length) SB.from('ebfu_reports').insert({ report: { stage: 'autohalves', stats: AUTO.stats.slice(0, 400), saved: AUTO.saved, none: AUTO.none, odd: AUTO.odd } }).then(() => {}, () => {});
+    AUTO.busy = false; autoSay(AUTO.stop ? 'Спряно.' : 'Готово.', 'ok');
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-au]'); if (!b) return;
+  if (b.dataset.au === 'open') { AUTO.open = true; autoPaint(); }
+  else if (b.dataset.au === 'close' && !AUTO.busy) { AUTO.open = false; autoPaint(); }
+  else if (b.dataset.au === 'go') autoRun();
+  else if (b.dataset.au === 'stop') { AUTO.stop = true; autoPaint(); }
+});
+document.addEventListener('change', e => { const c = e.target.closest('[data-aulg]'); if (c) { c.checked ? AUTO.lgs.add(c.dataset.aulg) : AUTO.lgs.delete(c.dataset.aulg); } });
+// a member marking a match with no clock: where the recording probably starts (by league; from the admins' observations and
+// the automatic results), and the second start 45 minutes + the added time + the league's usual break in the recording
+const HALF_GUESS = { efbet: { k1: 5, gap: 30 }, mrbit: { k1: 5, gap: 30 } };
+const halfGuess = m => HALF_GUESS[m && m.league] || { k1: 0, gap: 0 };
 /* ======================= the profile photo ======================= */
 // A member connected with ebfu.net: their photo in ebfu.net (read with their session, once a day), kept as their photo
 // here; a member who signs in with ebfu.net changes it only there. A member with an e-mail login uploads one (or takes it
@@ -8080,7 +8233,7 @@ async function memberNames(ids){
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
-    const [{ data, error }, lg] = await Promise.all([SB.from('recording_marks').select('rec,k1,k2,e1,e2,set_by').eq('match_id', id),
+    const [{ data, error }, lg] = await Promise.all([SB.from('recording_marks').select('rec,k1,k2,e1,e2,set_by,auto').eq('match_id', id),
       SB.from('recording_mark_log').select('id,rec,half,old,new,set_by,at,moved').eq('match_id', id).order('at', { ascending: false }).limit(80)]);
     if (error) throw error;
     MARKS[id] = Object.fromEntries((data || []).map(r => [r.rec, r]));
@@ -8282,7 +8435,7 @@ function evListHtml(m, where, row, rec){
     const t = k ? k[key] : null, est = k && k.est[key];
     const min = key === 'k1' ? "1'" : key === 'e1' ? (stop[0] ? `45+${esc(stop[0])}'` : "45'") : key === 'k2' ? "46'" : (stop[1] ? `90+${esc(stop[1])}'` : "90'");
     const go = t != null ? `<button class="evt" data-evt="${halfGo(key, t)}" data-evr="${rec.i}"${est ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${min}${est ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
-    const at = player ? `<span class="evw">${t != null ? (t < 0 ? `${hmsAt(t)}${est ? '≈' : ''}` : `в записа ${hms(t)}${est ? '≈' : ''}`) : 'не е отбелязано'}</span>` : '';
+    const at = player ? `<span class="evw">${t != null ? (t < 0 ? `${hmsAt(t)}${est ? '≈' : ''}` : `в записа ${hms(t)}${est ? '≈' : ''}`) : 'не е отбелязано'}${t != null && !est && rec && rec.mk && rec.mk.auto ? ' · автоматично (от часовника)' : ''}</span>` : '';
     const bf = player && key === 'k1' ? (MARK_BEFORE && MARK_BEFORE.mid === String(m.id)
       ? `<span class="mkbf"><label>Мачът започна <input data-mkbfin inputmode="decimal" placeholder="2:00" size="5" value="${t != null && t < 0 && !est ? hms(-t) : ''}"> преди записа</label><button class="small primary" data-mkbfok>Запази</button><button class="small" data-mkbfno>Откажи</button>${MARK_BEFORE.bad ? '<span class="err">Напишете минути и секунди, напр. 2:00 (до 60 мин).</span>' : ''}</span>`
       : `<button class="small" data-mkbefore title="Записът е започнал след началния сигнал">Преди записа…</button>`) : '';
@@ -8893,7 +9046,7 @@ let MARK_ASK = null;   // { mid, rec, half, t, was }
 // after the first half's start is marked, the recording goes 45 minutes and the added time on (to the break), wherever it is marked
 const MARK_JUMP = 45 * 60;
 // how far: 45 minutes and the first half's added time, where the statistics give it (45+3 → 48 minutes on)
-const markJumpOf = m => { const id = String(m.id), st = EVENTS[id], s = (st && st.row && st.row.stop) || (EVPOOL.stop && EVPOOL.stop[id]) || []; const add = Number(s[0]); return MARK_JUMP + (add > 0 && add < 20 ? add * 60 : 0); };
+const markJumpOf = m => { const id = String(m.id), st = EVENTS[id], s = (st && st.row && st.row.stop) || (EVPOOL.stop && EVPOOL.stop[id]) || []; const add = Number(s[0]); return MARK_JUMP + (add > 0 && add < 20 ? add * 60 : 0) + halfGuess(m).gap; };
 let MARK_BEFORE = null;   // the first half's start being set before the recording: { mid, bad }
 function markJump(m, rec, half, t){
   if (half !== 'k1' || t == null || !VPlayer.isOpen()) return;
@@ -8910,7 +9063,7 @@ async function saveMark(m, rec, half, t, sure){
   const warn = markWarn({ ...cur, [half]: t });
   if (!sure && ((was != null && Math.abs(was - t) >= 1) || warn.length)) { MARK_ASK = { mid: id, rec, half, t, was, warn, moved: markMoved(m, rec, half, t) }; eventsPaint(); return; }
   MARK_ASK = null;
-  const row = { rec, match_id: id, [half]: t, set_by: USER.id, updated_at: new Date().toISOString() };
+  const row = { rec, match_id: id, [half]: t, set_by: USER.id, updated_at: new Date().toISOString(), auto: false };   // (by hand: no longer the site's own)
   (MARKS[id] = MARKS[id] || {})[rec] = { ...cur, rec, [half]: row[half], set_by: USER.id };
   eventsPaint();
   const { error } = await SB.from('recording_marks').upsert(row, { onConflict: 'rec' });

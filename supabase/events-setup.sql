@@ -217,3 +217,6 @@ create policy "match user events: own or public change" on public.match_user_eve
   with check ((created_by = (select auth.uid()) and (base_sig is null or not private)) or (private.is_approved() and not private));
 create policy "match user events: own or public delete" on public.match_user_events for delete to authenticated
   using (created_by = (select auth.uid()) or (private.is_approved() and not private));
+
+-- recording_marks_auto: a half's start found by the site itself (the recording's match clock read), not marked by hand
+alter table public.recording_marks add column if not exists auto boolean not null default false;
