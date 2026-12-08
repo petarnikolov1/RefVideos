@@ -1341,6 +1341,8 @@
   @keyframes vcin{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
   @keyframes vcfade{from{opacity:0}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){.vct.go .vctb,.vcatopen.in .vcban,.vcatopen.in .vcback{animation:none}}
+  .htlog{list-style:none;margin:10px 0;padding:0;display:grid;gap:4px;max-height:44vh;overflow:auto;font-size:13.5px}
+  .htlog .ok{color:var(--accent)} .htlog .no{color:var(--rc)} .htshots{display:flex;flex-wrap:wrap;gap:6px} .htshots img{width:170px;border-radius:6px;border:1px solid var(--line)}
   .apick{max-width:520px} .apick.wide{max-width:680px;width:min(680px,94vw)}
   .apchoose{display:grid;gap:10px;margin:12px 0}
   .apopt{display:grid;gap:4px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
@@ -6771,6 +6773,7 @@ function drawAccount(box){
       ${ebfuCard()}${approved() ? sharedInCard() : ''}`;
     // my matches in ebfu.net first: the name in the top right corner opens them
     if (approved()) box.insertAdjacentHTML('afterbegin', `<div class="card hist" id="histBox">${histHtml()}</div>`);
+    if (isAdmin() && EBFU) box.insertAdjacentHTML('beforeend', '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Тест: дали часовникът на записите от Първа лига се разчита и как изглежда почивката в аматьорски запис.</p><div class="bar"><button data-ht="open">Тест: автоматични полувремена</button></div></div>');
     return;
   }
   const tab = ACC_TAB, blocked = tab === 'ebfu' && recentFails().length >= 2;
@@ -7251,6 +7254,144 @@ function histChange(e){
   const f = e.target.closest('[data-hf]'); if (f) { HIST.f[f.dataset.hf] = f.value; histPaint(); return true; }
   return false;
 }
+/* ======================= the automatic halves: a test (admins) ======================= */
+// From Профил (admins): one first-league recording and one of my amateur recordings, read with my ebfu.net connection.
+// The first: a few frames, the match clock in the top left corner read by Tesseract (free, in the browser, no AI). The
+// second: small frames every 2 minutes from the 40th, the share of the pitch's green, of the bibs' bright colours and of
+// the rest (the players). What it finds is shown, and sent to the developer (numbers and the clock's small crop only).
+const TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const HT = { open: false, log: [], busy: false };
+const htSay = (t, cls) => { HT.log.push({ t, cls }); htPaint(); };
+function htPaint(){
+  let d = $('#htBox');
+  if (!HT.open) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'htBox'; d.className = 'catedbg'; document.body.appendChild(d); }
+  d.innerHTML = `<div class="catedbox apick wide" role="dialog" aria-modal="true" aria-labelledby="htT">
+    <h2 id="htT">Тест: автоматични полувремена</h2>
+    <p class="muted">Отваря един запис от Първа лига и един ваш аматьорски запис с връзката ви с ebfu.net и само чете: няколко кадъра, часовника горе вляво, цветовете на терена. Около 20–40 MB. Резултатът отива и при разработчика (само числа и малкия изрез на часовника).</p>
+    <ul class="htlog">${HT.log.map(x => `<li class="${x.cls || ''}">${x.t}</li>`).join('')}</ul>
+    <div class="htshots"></div>
+    <div class="bar">${HT.busy ? LOADING('Работя…', true) : '<button class="primary" data-ht="go">Старт</button>'}<button data-ht="close">Затвори</button></div></div>`;
+  (HT.shots || []).forEach(u => { const i = new Image(); i.src = u; i.alt = 'Изрез на часовника'; d.querySelector('.htshots').appendChild(i); });
+}
+// a frame of a recording (through the site, so its pixels can be read): <video> seeked, drawn on a canvas
+function htVideo(url){
+  return new Promise((ok, no) => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.crossOrigin = 'anonymous';
+    v.src = '/ebfu/file?u=' + encodeURIComponent(url);
+    const t = setTimeout(() => no(new Error('записът не се отвори за 60 s')), 60000);
+    v.addEventListener('loadedmetadata', () => { clearTimeout(t); ok(v); }, { once: true });
+    v.addEventListener('error', () => { clearTimeout(t); no(new Error('записът не се отвори')); }, { once: true });
+  });
+}
+function htFrame(v, at, w){
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error('кадърът при ' + Math.round(at) + ' s не дойде')), 45000);
+    v.addEventListener('seeked', () => {
+      let done = false;
+      const go = () => { if (done) return; done = true; clearTimeout(t); const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * (v.videoHeight || 9) / (v.videoWidth || 16)); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); ok(c); };
+      // (the frame shown after the seek; a browser that tells nothing: drawn a moment later)
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go);
+      setTimeout(go, 700);
+    }, { once: true });
+    v.currentTime = at;
+  });
+}
+const htClock = txt => { const m = String(txt).match(/(\d{1,3})\s*[:.]\s*(\d{2})/); return m && +m[2] < 60 ? { mm: +m[1], ss: +m[2] } : null; };
+async function htFirstLeague(){
+  htSay('<b>1. Първа лига</b>: търся запис…');
+  await loadFootball('efbet');
+  for (let w = 0; w < 40 && !FB.data.efbet && FB.loading.efbet; w++) await new Promise(r => setTimeout(r, 500));
+  const d = FB.data.efbet; if (!d) throw new Error('Първа лига не се зареди');
+  const done = d.matches.filter(m => m.status === 'finished' && Date.now() - Date.parse(m.kickoff) > 864e5).sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+  let m = null, url = '';
+  for (const r of [...new Set(done.map(x => x.round))].slice(0, 3)) {
+    ebfuLook('efbet', r);
+    for (let w = 0; w < 60 && !m; w++) {
+      await new Promise(ok => setTimeout(ok, 500));
+      m = done.find(x => x.round === r && (EBFU_V.m['efbet|' + x.id] || {}).v && EBFU_V.m['efbet|' + x.id].v.length) || null;
+      if (!m && EBFU_RUN !== 'efbet|' + r && !EBFU_Q.includes('efbet|' + r) && w > 4) break;
+    }
+    if (m) { url = EBFU_V.m['efbet|' + m.id].v[0].url; break; }
+  }
+  if (!m) throw new Error('не намерих запис от Първа лига в ebfu.net');
+  htSay(`Запис: <span data-noi18n>${esc(teamName(m.home_name))} – ${esc(teamName(m.away_name))}</span> (${esc(m.kickoff.slice(0, 10))})`);
+  const v = await htVideo(url), dur = v.duration;
+  htSay(`Дължина: ${Math.round(dur / 60)} мин. Зареждам разчитането на текст…`);
+  if (!window.Tesseract) await loadScript(TESS_JS);
+  const ocr = await Tesseract.createWorker('eng');
+  await ocr.setParameters({ tessedit_char_whitelist: '0123456789:-', tessedit_pageseg_mode: '11' });
+  const at = [5, 600, 1500, Math.min(dur - 60, 3300), Math.max(3400, dur - 1800), Math.max(3500, dur - 600)].filter((x, i, a) => x > 0 && x < dur && a.indexOf(x) === i);
+  const frames = [];
+  HT.shots = [];
+  for (const t of at) {
+    const c = await htFrame(v, t, 1280);
+    // the top left corner, larger, grey, strong contrast
+    const cw = Math.round(c.width * 0.36), ch = Math.round(c.height * 0.16), x = document.createElement('canvas');
+    x.width = cw * 3; x.height = ch * 3;
+    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, 0, 0, cw, ch, 0, 0, x.width, x.height);
+    const r = await ocr.recognize(x), txt = (r.data.text || '').replace(/\s+/g, ' ').trim(), k = htClock(txt);
+    const shot = (() => { const s = document.createElement('canvas'); s.width = 360; s.height = Math.round(360 * ch / cw); s.getContext('2d').drawImage(c, 0, 0, cw, ch, 0, 0, s.width, s.height); return s.toDataURL('image/jpeg', 0.7); })();
+    HT.shots.push(shot);
+    const sec = k ? k.mm * 60 + k.ss : null, half = k ? (k.mm < 45 ? 1 : 2) : 0, start = k ? Math.round(t - (half === 1 ? sec : sec - 45 * 60)) : null;
+    frames.push({ t: Math.round(t), txt: txt.slice(0, 60), clock: k ? `${k.mm}:${String(k.ss).padStart(2, '0')}` : null, half, start, shot });
+    htSay(`При ${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')} от записа: „${esc(txt.slice(0, 40)) || '—'}“ ${k ? `→ часовник ${k.mm}:${String(k.ss).padStart(2, '0')} → ${half}. полувреме започва при ${start} s` : '→ няма часовник'}`, k ? 'ok' : 'no');
+  }
+  await ocr.terminate(); v.removeAttribute('src'); v.load();
+  const k1 = frames.filter(f => f.half === 1).map(f => f.start), k2 = frames.filter(f => f.half === 2).map(f => f.start);
+  htSay(`<b>Първо полувреме</b>: ${k1.length ? k1.join(', ') + ' s' : 'не е разчетено'} · <b>второ</b>: ${k2.length ? k2.join(', ') + ' s' : 'не е разчетено'}`, k1.length && k2.length ? 'ok' : 'no');
+  return { match: String(m.id), dur: Math.round(dur), w: v.videoWidth, h: v.videoHeight, frames };
+}
+// colours of a small frame: the pitch's green, the bibs' bright colours (yellow, orange, lime), the rest on the green
+function htColours(c){
+  const g = c.getContext('2d'), { data } = g.getImageData(0, Math.round(c.height * 0.25), c.width, Math.round(c.height * 0.6));
+  let green = 0, bib = 0, other = 0, n = 0, bright = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], gg = data[i + 1], b = data[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), s = mx ? (mx - mn) / mx : 0;
+    let h = 0; if (mx !== mn) { h = mx === r ? ((gg - b) / (mx - mn)) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; h = (h * 60 + 360) % 360; }
+    n++; bright += mx;
+    if (h > 70 && h < 160 && s > 0.2 && mx > 40) green++;
+    else if (s > 0.6 && mx > 170 && ((h >= 20 && h <= 75) || (h > 75 && h < 100 && mx > 200))) bib++;
+    else other++;
+  }
+  return { green: +(green / n).toFixed(3), bib: +(bib / n).toFixed(4), other: +(other / n).toFixed(3), light: Math.round(bright / n) };
+}
+async function htAmateur(){
+  htSay('<b>2. Аматьорски запис</b>: търся ваш запис…');
+  if (!HIST.by[histSeasonNow()]) await histRead('');
+  const rows = (HIST.by[histSeasonNow()] || {}).matches || [];
+  const r = rows.find(x => (x.videos || []).length && !/efbet|първа/i.test(x.comp) && /трета|до \d+ години|жени|областна/i.test(x.comp)) || rows.find(x => (x.videos || []).length);
+  if (!r) throw new Error('нямате запис в ebfu.net за този сезон');
+  htSay(`Запис: <span data-noi18n>${esc(r.home)} – ${esc(r.away)}</span>, ${esc(r.comp)}`);
+  const v = await htVideo(r.videos[0].url), dur = v.duration, out = [];
+  htSay(`Дължина: ${Math.round(dur / 60)} мин. Кадри през равни интервали след първото полувреме…`);
+  // (a short recording: from 40% of it, more often)
+  const t0 = Math.min(40 * 60, Math.floor(dur * 0.4)), step = dur < 50 * 60 ? Math.max(5, Math.round(dur / 40)) : 120;
+  for (let t = t0; t < Math.min(dur - 2, 100 * 60); t += step) {
+    const c = await htFrame(v, t, 192), col = htColours(c);
+    out.push({ t, ...col });
+    htSay(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} от записа: зелено ${Math.round(col.green * 100)}% · манишки ${(col.bib * 100).toFixed(2)}% · друго ${Math.round(col.other * 100)}%`);
+  }
+  v.removeAttribute('src'); v.load();
+  return { comp: r.comp, dur: Math.round(dur), samples: out };
+}
+async function htRun(){
+  if (HT.busy || !EBFU) { if (!EBFU) htSay('Свържете ebfu.net в Профил.', 'no'); return; }
+  HT.busy = true; HT.log = []; htPaint();
+  const rep = { stage: 'halftest', ua: navigator.userAgent.slice(0, 120) };
+  try { rep.first = await htFirstLeague(); } catch (e) { rep.firstErr = String(e.message || e); htSay('Първа лига: ' + esc(rep.firstErr), 'no'); }
+  try { rep.amateur = await htAmateur(); } catch (e) { rep.amErr = String(e.message || e); htSay('Аматьорски запис: ' + esc(rep.amErr), 'no'); }
+  const { error } = await SB.from('ebfu_reports').insert({ report: rep });
+  htSay(error ? 'Резултатът не се изпрати: ' + esc(error.message) : 'Готово. Резултатът е изпратен на разработчика.', error ? 'no' : 'ok');
+  HT.busy = false; htPaint();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ht]'); if (!b) return;
+  if (b.dataset.ht === 'open') { HT.open = true; htPaint(); }
+  else if (b.dataset.ht === 'close' && !HT.busy) { HT.open = false; htPaint(); }
+  else if (b.dataset.ht === 'go') htRun();
+});
 /* ======================= the profile photo ======================= */
 // A member connected with ebfu.net: their photo in ebfu.net (read with their session, once a day), kept as their photo
 // here; a member who signs in with ebfu.net changes it only there. A member with an e-mail login uploads one (or takes it
