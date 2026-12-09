@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=5a8e7e9b"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=8f5dd73a"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -815,6 +815,7 @@
   .slimb:hover{color:var(--text,inherit)}
   .swl{position:absolute;z-index:0;display:flex;align-items:center;gap:10px;padding-left:18px;border-radius:18px;background:#5d6b64;color:#fff;font-weight:600;transition:background .15s}
   .swl.full{background:var(--ok,#1f8a4c)}
+  .swl b{max-width:8.5em;line-height:1.2}
   .swl svg{width:40px;height:40px;fill:none;stroke-width:3}
   .swl .t{stroke:rgba(255,255,255,.3)}
   .swl .f{stroke:#fff;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
@@ -11069,7 +11070,7 @@ function openMatch(lg, id){
   openMatchPage(lg, id);
 }
 // swipe a story card to the right to mark it read (A4): a check ring fills while you drag;
-// "Още" before the threshold, "Пуснете" when full. Release when full = read. Else the card goes back.
+// "Маркиране като прочетено" before the threshold, "Прочетено" when full. Release when full = read. Else the card goes back.
 function swipeRead(container, redraw){
   let st = null;
   const R = 2 * Math.PI * 17;
@@ -11108,7 +11109,7 @@ function swipeRead(container, redraw){
       const layer = document.createElement('div');
       layer.className = 'swl'; layer.setAttribute('aria-hidden', 'true');
       layer.style.cssText = `top:${card.offsetTop}px;left:${card.offsetLeft}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px`;
-      layer.innerHTML = `<svg viewBox="0 0 40 40"><circle class="t" cx="20" cy="20" r="17"/><circle class="f" cx="20" cy="20" r="17" stroke-dasharray="0 ${R}"/><path class="k" d="m13 20.5 5 5 9-10"/></svg><b>Още</b>`;
+      layer.innerHTML = `<svg viewBox="0 0 40 40"><circle class="t" cx="20" cy="20" r="17"/><circle class="f" cx="20" cy="20" r="17" stroke-dasharray="0 ${R}"/><path class="k" d="m13 20.5 5 5 9-10"/></svg><b>Маркиране като прочетено</b>`;
       card.parentNode.insertBefore(layer, card);
       const cr = card.getBoundingClientRect(), lr = layer.getBoundingClientRect();   // (line it up with the card exactly)
       layer.style.top = card.offsetTop + cr.top - lr.top + 'px'; layer.style.left = card.offsetLeft + cr.left - lr.left + 'px';
@@ -11123,7 +11124,7 @@ function swipeRead(container, redraw){
     if (full !== st.full) {
       st.full = full;
       st.layer.classList.toggle('full', full);
-      st.layer.querySelector('b').textContent = full ? 'Пуснете' : 'Още';
+      st.layer.querySelector('b').textContent = full ? 'Прочетено' : 'Маркиране като прочетено';
       if (full && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
     }
   });
