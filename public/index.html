@@ -1491,6 +1491,13 @@
   #reels .rev:not(.paused) .rov{opacity:0 !important} #reels .rev .rov{pointer-events:none !important}
   #reels .rpp .i-play,#reels .paused .rpp .i-pause{display:none}
   #reels .paused .rpp .i-play{display:block}
+  #reels .rbad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:64px 24px 24px;text-align:center}
+  #reels .rbadtx{display:flex;flex-direction:column;gap:8px;max-width:420px}
+  #reels .rbadtx b{font:800 22px/1.2 var(--f-head);color:#ff8a93}
+  #reels .rbadtx>span{font-size:16px;line-height:1.35;color:#e1ece5}
+  #reels .rbadundo{height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff55;background:none;color:#cfe3d6;font:600 14px var(--f-body);cursor:pointer}
+  #reels .rbadbtn{min-width:44px;padding:0 10px}
+  #reels .rbadbtn.sure{border-color:#ff8a93;color:#ff8a93}
   #reels .rbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;padding:18px 10px 8px;background:linear-gradient(#0000,#000c)}
   #reels .rbar button{min-width:40px;height:40px;background:none}
   #reels .rbar select{height:36px}
@@ -4488,7 +4495,8 @@ function momClick(e){
 // theirs), the newest match first, each with its moment in the recording — the moment it was marked at, or its minute
 // through the recording's half marks — and ➕ to make it a moment of Videos (20 seconds before a marked moment to 40 after
 // it; a minute's: 15 seconds before it starts to 75 after)
-let EVPOOL = { at: 0, busy: false, list: [], err: '' }, EVP_HIDE = new Set(), EVMOM = {};   // EVMOM: the events' shortened moments (event_moments), by event   // EVP_HIDE: the events this member dismissed
+let EVPOOL = { at: 0, busy: false, list: [], err: '' }, EVP_HIDE = new Set(), EVMOM = {}, EVBAD = {};   // EVBAD: the moments marked as a corrupted recording (moment_broken), by event
+   // EVMOM: the events' shortened moments (event_moments), by event   // EVP_HIDE: the events this member dismissed
 const EVP = { kind: '', all: false, rec: false, hidden: false, n: 40 };
 const EVP_KINDS = [['', 'Всички'], ['card', 'Картони'], ['off', 'Засади'], ['pen', 'Дузпи'], ['goal', 'Голове'], ['var', 'ВАР'], ['note', 'Бележки и моменти']];
 const evpKind = e => ['y', 'yr', 'r'].includes(e.k) ? 'card' : /засад|офсайд|offside/i.test([e.why, e.what, e.txt].join(' ')) ? 'off'
@@ -4498,13 +4506,15 @@ async function loadEventPool(force){
   EVPOOL.busy = true;
   if (VIEW === 'videos') { LIST_KEY = ''; renderVideos(); }
   try {
-    const [ue, se, mk, dm, em] = await Promise.all([
+    const [ue, se, mk, dm, em, bd] = await Promise.all([
       SB.from('match_user_events').select('*').order('id').limit(20000),
       SB.from('match_events').select('match_id,league,events,stop').limit(3000),
       SB.from('recording_marks').select('rec,match_id,k1,k2,e1,e2').limit(20000),
       SB.from('moment_dismissals').select('event_ref').limit(20000),
-      SB.from('event_moments').select('event_ref,rec,a,b').limit(20000)]);
+      SB.from('event_moments').select('event_ref,rec,a,b').limit(20000),
+      SB.from('moment_broken').select('event_ref,set_by').limit(20000)]);
     for (const r of [ue, se, mk]) if (r.error) throw r.error;
+    if (!bd.error) EVBAD = Object.fromEntries((bd.data || []).map(x => [x.event_ref, x]));
     if (!em.error) for (const x of em.data || []) EVMOM[x.event_ref] = x;
     EVP_HIDE = new Set(dm.error ? [] : (dm.data || []).map(r => r.event_ref));
     if (!REASONS) { const r = await SB.from('event_reason_names').select('src,dst'); if (!r.error) REASONS = Object.fromEntries((r.data || []).map(x => [x.src, x.dst])); }
@@ -4546,7 +4556,7 @@ function evPoolHtml(){
   const have = new Map(VIDEOS.filter(v => v.event_ref).map(v => [v.event_ref, v]));
   // (the same situation already in Videos from another event — the statistics' card and a member's mark of it)
   const same = x => { if (!x.at || have.has(x.ref)) return null; const p = momProposal(x.m, x.e, x.at); return momDup(x.at.rec, p.a, p.b); };
-  const base = EVPOOL.list.filter(x => (EVP.all || (!have.has(x.ref) && !same(x))) && (!EVP.rec || x.at) && (EVP.hidden || !EVP_HIDE.has(x.ref)));
+  const base = EVPOOL.list.filter(x => (EVP.all || (!have.has(x.ref) && !same(x))) && (!EVP.rec || x.at) && (EVP.hidden || !EVP_HIDE.has(x.ref)) && !EVBAD[x.ref]);   // (a corrupted recording: not offered)
   const list = base.filter(x => !EVP.kind || evpKind(x.e) === EVP.kind), n = k => base.filter(x => !k || evpKind(x.e) === k).length;
   const row = x => {
     const v = have.get(x.ref) || same(x), m = x.m, sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–', hid = EVP_HIDE.has(x.ref);
@@ -4685,12 +4695,17 @@ const rlOver = (setup) => `<div class="rov">
     ${setup ? '' : '<button data-rlk="mute" aria-label="Звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg></button><button data-rlk="full" aria-label="На цял екран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>'}</div>`;
 const rlConnect = () => `<div class="rmsg"><p>Моментите се пускат от записите във видеоархива на ebfu.net, с вашия профил там.</p><button class="primary" data-rlpop>Свържи ebfu.net</button></div>`;
 function rlEv(it, idx){
-  const st = rlState(it.m);
+  const st = rlState(it.m), bad = EVBAD[it.x.ref];
+  // a corrupted recording: two lines in the middle, what is wrong and what happened (no player)
+  if (bad) return `<div class="rev rbad" data-rli="${idx}"><div class="rbadtx"><b>Видеото е повредено</b>
+      <span>${esc(it.x.e.min ? it.x.e.min + "' " : '')}${evText(it.x.e)} · <span data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</span></span></div>
+      ${USER && (bad.set_by === USER.id || isAdmin()) ? `<button class="rbadundo" data-rlok="${idx}">Не е повредено</button>` : ''}</div>`;
   return `<div class="rev" data-rli="${idx}">
     <div class="revtop"><b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
     <div class="rvwrap"><div class="rvslot"></div>${rlOver(false)}<div class="rwait" hidden></div></div>
     <div class="revbot"><div class="revtx"><div data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</div>
       <div class="muted">${it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
+      <button class="rtrim rbadbtn" data-rlbad="${idx}" title="Записът на този момент е повреден: не се добавя във Видео и се показва само като текст" aria-label="Повредено видео">⚠</button>
       <button class="rtrim" data-rltrim="${idx}" title="Скъсете момента или вижте по-широко и целия мач">✎ Редактирай</button></div></div>`;
 }
 function rlPaint(){
@@ -4853,7 +4868,7 @@ function rlStart(){
   if (!list) return;
   const it = REELS.items[REELS.i], keep = new Set();
   let on = null;
-  if (it && it.type === 'ev' && !REELS.setup) {
+  if (it && it.type === 'ev' && !REELS.setup && !EVBAD[it.x.ref]) {
     const slide = list.children[REELS.i] && list.children[REELS.i].querySelector('.rev'), wait = slide && slide.querySelector('.rwait');
     const src = rlSrc(it.x.at.rec);
     if (slide && !src) { wait.hidden = false; wait.innerHTML = rlWaitMsg(it); rlNeedConnect(it.m); }
@@ -4868,7 +4883,7 @@ function rlStart(){
   for (const v of RL_POOL.values()) if (v !== on && !(REELS.setup && v._rl)) { v.pause(); if (v._rl && v._rl.root.classList.contains('rev')) { rlHold().appendChild(v); v._rl = null; } }
   for (let j = REELS.i + 1; j < Math.min(REELS.items.length, REELS.i + 8) && keep.size < 3; j++) {
     const x = REELS.items[j];
-    if (x.type !== 'ev') continue;
+    if (x.type !== 'ev' || EVBAD[x.x.ref]) continue;
     const s = rlSrc(x.x.at.rec);
     if (!s || keep.has(s)) continue;
     keep.add(s);
@@ -4896,7 +4911,7 @@ function rlKey(k){
 // moments one after another from this one, turned sideways on a phone; a swipe up or down goes on to the next or back,
 // as in the list; closing it comes back to the list at the moment it was on
 function rlFullscreen(){
-  const evs = REELS.items.map((x, i) => ({ x, i })).filter(o => o.x.type === 'ev' && rlSrc(o.x.x.at.rec));
+  const evs = REELS.items.map((x, i) => ({ x, i })).filter(o => o.x.type === 'ev' && !EVBAD[o.x.x.ref] && rlSrc(o.x.x.at.rec));
   if (!evs.length) return;
   const cur = REELS.items[REELS.i], start = Math.max(0, evs.findIndex(o => o.x === cur)), v0 = rlVideo();
   const items = evs.map(({ x }) => { const url = rlSrc(x.x.at.rec);
@@ -4913,6 +4928,23 @@ function rlFullscreen(){
       rlPaint();
     } });
   VPlayer.fullscreen();
+}
+// ⚠: the moment's recording is corrupted (a second tap confirms); for everyone: two lines in Кадри, not offered or added in Видео
+async function rlBad(idx, on, btn){
+  const it = REELS.items[idx];
+  if (!it || it.type !== 'ev' || !SB || !USER) return;
+  if (on && !btn.classList.contains('sure')) {
+    btn.classList.add('sure'); btn.textContent = '⚠ Повредено видео?';
+    clearTimeout(btn._t); btn._t = setTimeout(() => { btn.classList.remove('sure'); btn.textContent = '⚠'; }, 4000);
+    return;
+  }
+  const ref = it.x.ref;
+  const { error } = on ? await SB.from('moment_broken').insert({ event_ref: ref, match_id: String(it.m.id), rec: it.x.at ? it.x.at.rec : null })
+    : await SB.from('moment_broken').delete().eq('event_ref', ref);
+  if (error && !(on && error.code === '23505')) { toast('Не се запази: ' + error.message); return; }
+  if (on) EVBAD[ref] = { event_ref: ref, set_by: USER.id }; else delete EVBAD[ref];
+  toast(on ? 'Отбелязано като повредено видео' : 'Отбелязано като здраво видео');
+  rlPaint();
 }
 function rlGo(d){
   const list = $('#reels .rlist');
@@ -5102,7 +5134,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull]');
+  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -5115,6 +5147,8 @@ document.addEventListener('click', e => {
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
   else if ('rlpopclose' in d) { REELS.pop = false; REELS.popNo = true; rlPaint(); }
   else if (d.rltrim) rlTrim(Number(d.rltrim));
+  else if (d.rlbad) rlBad(Number(d.rlbad), true, t);
+  else if (d.rlok) rlBad(Number(d.rlok), false, t);
   else if ('rlfull' in d) rlFull();
   else if ('rlbefore' in d && REELS.setup) { const v = $('#reels .rsetup .rvid'); REELS.setup.before = true; REELS.setup.keep = v ? v.currentTime : null; REELS.setup.cued = null; REELS.setup.paused = v ? v.paused : false; rlPaint(); const i = $('#reels .rsbefore input'); if (i) i.focus(); }
   else if ('rlbfno' in d && REELS.setup) { const v = $('#reels .rsetup .rvid'); REELS.setup.before = false; REELS.setup.bfBad = false; REELS.setup.keep = v ? v.currentTime : null; REELS.setup.cued = null; rlPaint(); }
@@ -5191,6 +5225,7 @@ async function evpHide(ref, hide){
 // Видео“ adds it. A recording this member's look at the archive hasn't found yet is looked for first.
 let MOM_WAIT = '';   // the event waiting for its recording, to be reviewed once it is found
 function evpReview(ref){
+  if (EVBAD[ref]) { toast('Видеото на този момент е повредено.'); return; }
   const x = EVPOOL.list.find(y => y.ref === ref);
   if (!x || !x.at) return;
   const fake = { ebfu_rec: x.at.rec }, rec = momRecording(fake), { lg, mid } = momRec(fake);
@@ -8566,6 +8601,7 @@ function evMomBtn(m, ev, rec, stop){
   const ref = evRef(m, ev), have = VIDEOS.find(v => v.event_ref === ref);
   const at = !have && evMoment(ev, rec.key, rec.mk, stop), p = at && momProposal(m, ev, at), dup = have || (p && momDup(rec.key, p.a, p.b));
   if (dup) return `<span class="evmom on" title="${esc(I18N.tr('Вече във Видео'))}: ${esc(dup.title)}">✓ 🎬</span>`;
+  if (EVBAD[ref]) return '';   // (a corrupted recording)
   return at ? `<button class="evedit evmom" data-evmom="${esc(ref)}" title="${esc(I18N.tr('Момент във Видео: преглед'))}" aria-label="${esc(I18N.tr('Момент във Видео'))}">🎬</button>` : '';
 }
 // the players a form offers: the match sheet's squads (ebfu.net), each "number First Last" (the middle name left out)
