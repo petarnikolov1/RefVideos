@@ -38,7 +38,7 @@ window.BGRW_EN = {
     'Национални отбори': 'National teams', 'Шампионска лига': 'Champions League', 'Лига Европа': 'Europa League', 'Лига на конференциите': 'Conference League',
     'Англия': 'England', 'Испания': 'Spain', 'Италия': 'Italy', 'Германия': 'Germany', 'Франция': 'France', 'Евротурнири': 'European cups', 'Топ 5 лиги': 'Top 5 leagues',
     'Всички': 'All', 'Подредба': 'Order', 'Най-новите първо': 'Newest first', 'Най-важните първо': 'Most important first',
-    'Само новите': 'Only new', 'Само водещите сайтове': 'Only the leading outlets', 'Само горещите': 'Only hot', 'Скрий прочетените': 'Hide read',
+    'Само новите': 'Only new', 'Само водещите сайтове': 'Only the leading outlets', 'Само горещите': 'Only hot', 'Скрий прочетените': 'Hide read', 'Пуснете': 'Release',
     'Готово': 'Done', 'Махни': 'Remove', 'Изчисти всички': 'Clear all', 'Мачове и класиране': 'Matches and table', 'Мачове и класирания': 'Matches and tables',
     'Днес': 'Today', 'Вчера': 'Yesterday', 'Горещо': 'Hot', 'Ново': 'New', '✓ Прочетено': '✓ Read', 'Прочетено': 'Mark read', 'Непрочетено': 'Mark unread',
     '▴ Скрий': '▴ Hide', '▾ Подробно и видео': '▾ Details and video', 'Дубликат': 'Duplicate', '▶ Видео': '▶ Video',

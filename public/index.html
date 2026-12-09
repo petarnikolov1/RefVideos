@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=91c144b6"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=5a8e7e9b"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -805,6 +805,21 @@
   .smeta .ndot{width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:-4px;flex:0 0 auto}
   .smeta .svid{color:var(--text);font-weight:650}
   .smeta .sread{color:var(--ok)}
+  .card.story:not(.slim){touch-action:pan-y}
+  .card.story.slim{margin:6px 0;padding:0;border:0;background:none;box-shadow:none}
+  .slimb{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;
+    background:var(--card);opacity:.8;color:var(--muted);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+  .slimb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slimb svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--ok);stroke-width:2}
+  .slimb svg path{stroke-linecap:round;stroke-linejoin:round}
+  .slimb:hover{color:var(--text,inherit)}
+  .swl{position:absolute;z-index:0;display:flex;align-items:center;gap:10px;padding-left:18px;border-radius:18px;background:#5d6b64;color:#fff;font-weight:600;transition:background .15s}
+  .swl.full{background:var(--ok,#1f8a4c)}
+  .swl svg{width:40px;height:40px;fill:none;stroke-width:3}
+  .swl .t{stroke:rgba(255,255,255,.3)}
+  .swl .f{stroke:#fff;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+  .swl .k{stroke:#fff;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
+  .swl.full .k{opacity:1}
   .smeta .stog{margin-left:auto;display:inline-flex;align-items:center;gap:3px;min-height:40px;padding:0 2px 0 12px;border:0;background:none;color:var(--muted);font:600 13.5px/1 var(--f-body);cursor:pointer;white-space:nowrap}
   .smeta .stog svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
   .smeta .stog:hover{color:var(--text)}
@@ -3494,6 +3509,8 @@ async function restoreArticle(aid, btn){
 }
 // a story of many articles lists its first eight; "Още 16 статии" the rest
 const ARTS_SHOWN = 8, ARTS_ALL = new Set();
+const SLIM_OPEN = new Set();   // read stories that the user opened again from their thin row
+const SLIM_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>';
 function storyCard(s, dayed, grouped, hero){
   dayed = dayed === true;          // only withDays says the card sits under its day's heading (map() passes an index here)
   grouped = grouped === true;      // …and under its match's heading, so the card doesn't repeat the match
@@ -3501,6 +3518,9 @@ function storyCard(s, dayed, grouped, hero){
   // (an article twice — the same headline from another outlet or a copy of the site — once)
   const arts = s.arts.filter(a => !DUP.has(a.aid) || a === s.rep), read = storyRead(s), r = s.rep, open = EXPANDED.has(s.key), n = arts.length;
   const worldTags = VIEW === 'world' || (VIEW === 'results' && isWorld(FB.league));
+  // a read story (A3): a thin grey row with its title; a tap opens the full card again
+  if (read && !open && !hero && !SLIM_OPEN.has(s.key))
+    return `<article class="card story slim" data-key="${esc(s.key)}"><button class="slimb" data-act="slim" aria-label="Прочетено: ${esc(r.title)}. Отвори">${SLIM_CHK}<span>${esc(r.title)}</span></button></article>`;
   const M = storyMedia(s), vid = storyHasVideo(s, M);
   const meta = `<div class="smeta">${s.hasNew && !read ? '<i class="ndot" aria-hidden="true"></i><span class="vh">Ново</span>' : ''}` +
     `<span class="ssrc">${langTag(r)}${esc(srcName(r.src))}</span><time>${esc(dayed ? hhmm(s.date) : fmtDate(s.date))}</time>` +
@@ -11048,10 +11068,74 @@ function openMatch(lg, id){
   FB.open.clear(); FB.want = ''; RES_KEY = '';
   openMatchPage(lg, id);
 }
+// swipe a story card to the right to mark it read (A4): a check ring fills while you drag;
+// "Още" before the threshold, "Пуснете" when full. Release when full = read. Else the card goes back.
+function swipeRead(container, redraw){
+  let st = null;
+  const R = 2 * Math.PI * 17;
+  const end = (ok) => {
+    const g = st; st = null; if (!g || !g.on) return;
+    const { card, layer } = g, slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.style.transition = slow ? 'transform .22s ease' : '';
+    if (ok) {
+      card.style.transform = `translateX(${g.w + 30}px)`;
+      const s = buildStories().find(x => x.key === card.dataset.key);
+      setTimeout(() => { layer.remove(); if (s) { SLIM_OPEN.delete(s.key); setRead(s.arts.map(a => a.aid), true); redraw(); } }, slow ? 200 : 0);
+    } else {
+      card.style.transform = '';
+      setTimeout(() => { layer.remove(); card.style.cssText = ''; }, slow ? 230 : 0);
+    }
+    // the drag is not a tap: the click after it must not open the article
+    const eat = e => { e.preventDefault(); e.stopPropagation(); };
+    window.addEventListener('click', eat, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 400);
+  };
+  container.addEventListener('pointerdown', e => {
+    if (st || e.button > 0 || !e.isPrimary) return;
+    const card = e.target.closest('.card.story');
+    if (!card || card.matches('.slim,.read') || !container.contains(card)) return;
+    if (e.target.closest('button,input,select,textarea,video,iframe,.panel')) return;
+    st = { card, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, w: card.offsetWidth };
+  });
+  container.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { st = null; return; }
+      if (dx < 14 || dx < Math.abs(dy) * 1.3) return;
+      const { card } = st;
+      try { card.setPointerCapture(e.pointerId); } catch (_) {}
+      const layer = document.createElement('div');
+      layer.className = 'swl'; layer.setAttribute('aria-hidden', 'true');
+      layer.style.cssText = `top:${card.offsetTop}px;left:${card.offsetLeft}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px`;
+      layer.innerHTML = `<svg viewBox="0 0 40 40"><circle class="t" cx="20" cy="20" r="17"/><circle class="f" cx="20" cy="20" r="17" stroke-dasharray="0 ${R}"/><path class="k" d="m13 20.5 5 5 9-10"/></svg><b>Още</b>`;
+      card.parentNode.insertBefore(layer, card);
+      const cr = card.getBoundingClientRect(), lr = layer.getBoundingClientRect();   // (line it up with the card exactly)
+      layer.style.top = card.offsetTop + cr.top - lr.top + 'px'; layer.style.left = card.offsetLeft + cr.left - lr.left + 'px';
+      layer.style.width = cr.width + 'px'; layer.style.height = cr.height + 'px';
+      card.style.position = 'relative'; card.style.zIndex = '1'; card.style.transition = 'none'; card.style.touchAction = 'none';
+      Object.assign(st, { on: true, layer, lim: Math.max(120, st.w * 0.4), x: e.clientX - 14 });
+    }
+    e.preventDefault();
+    const m = Math.max(0, e.clientX - st.x), p = Math.min(1, m / st.lim), full = p >= 1;
+    st.card.style.transform = `translateX(${full ? st.lim + (m - st.lim) * 0.25 : m}px)`;
+    st.layer.querySelector('.f').setAttribute('stroke-dasharray', `${(p * R).toFixed(1)} ${R}`);
+    if (full !== st.full) {
+      st.full = full;
+      st.layer.classList.toggle('full', full);
+      st.layer.querySelector('b').textContent = full ? 'Пуснете' : 'Още';
+      if (full && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+    }
+  });
+  container.addEventListener('dragstart', e => { if (st) e.preventDefault(); });   // (no native drag of the photo or the link)
+  container.addEventListener('pointerup', e => { if (st && e.pointerId === st.id) end(!!st.full); });
+  container.addEventListener('pointercancel', e => { if (st && e.pointerId === st.id) end(false); });
+}
 // clicks inside story cards (news feed and match panels): open / mark read / look for videos again / upload
 function bindStoryEvents(container, redraw){
-  const onLink = e => { const a = e.target.closest('a[data-aid]'); if (a) setRead([a.dataset.aid], true); };
+  const onLink = e => { const a = e.target.closest('a[data-aid]'); if (a) { const c = a.closest('.card'); if (c) SLIM_OPEN.add(c.dataset.key); setRead([a.dataset.aid], true); } };
   container.addEventListener('click', onLink);
+  swipeRead(container, redraw);
   container.addEventListener('auxclick', onLink);
   container.addEventListener('click', e => {
     const g = e.target.closest('[data-gomatch]');
@@ -11068,7 +11152,8 @@ function bindStoryEvents(container, redraw){
     const card = b.closest('.card'), s = card && buildStories().find(x => x.key === card.dataset.key); if (!s) return;
     if (b.dataset.act === 'arts') { ARTS_ALL.has(s.key) ? ARTS_ALL.delete(s.key) : ARTS_ALL.add(s.key); redraw(); }
     if (b.dataset.act === 'expand') { EXPANDED.has(s.key) ? EXPANDED.delete(s.key) : EXPANDED.add(s.key); if (EXPANDED.has(s.key)) queueExtract(extractTargets(s), true, true); redraw(); }
-    if (b.dataset.act === 'read') setRead(s.arts.map(a => a.aid), !storyRead(s));
+    if (b.dataset.act === 'slim') { SLIM_OPEN.add(s.key); redraw(); }
+    if (b.dataset.act === 'read') { const on = !storyRead(s); if (on) SLIM_OPEN.delete(s.key); setRead(s.arts.map(a => a.aid), on); }
     if (b.dataset.act === 'addvid') addArticleVideo(s, b.dataset.vkey, b);
     if (b.dataset.act === 'mvid') { MSEL[s.key] = MSEL[s.key] === b.dataset.vid ? '' : b.dataset.vid; redraw(); }
     if (b.dataset.act === 'upload') { artPickOpen(s); return; }
