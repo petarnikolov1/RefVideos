@@ -1425,7 +1425,7 @@
   #reels .rlist{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
   #reels .rlist::-webkit-scrollbar{display:none}
   #reels .rslide{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  #reels .rempty,#reels .loading{position:absolute;inset:0;display:grid;place-items:center;color:#b9cbbf}
+  #reels .rempty,#reels .loading:not(.rev,.rsvid,.rsetup){position:absolute;inset:0;display:grid;place-items:center;color:#b9cbbf}
   #reels .rnote{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:12px}
   /* the match card */
   #reels .rcard{width:min(440px,calc(100% - 28px));box-sizing:border-box;border-radius:24px;padding:22px 20px 18px;display:flex;flex-direction:column;gap:14px;text-align:center;
