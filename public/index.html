@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=8f5dd73a"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=2ec3dd7c"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
