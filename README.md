@@ -223,3 +223,5 @@ To use a different Supabase project, run `supabase-setup.sql` there and change t
 ## Running it locally
 
 Open `public/index.html` in a browser. News, results and accounts come from Supabase; video finding needs the Cloudflare worker.
+
+**ebfu.net pop-up everywhere it is needed.** When a recording from ebfu.net's archive is needed and there is no ebfu.net session (never connected, or it ran out), the ebfu.net form opens at once as a pop-up over the page: on a match page (the whole match), when a match's moment is opened in Видео, and as soon as ebfu.net says the session has run out (on any page). „Свържи ebfu.net“ links open the same pop-up instead of going to Профил. **Затвори** closes it until the next page or the next thing that needs it. In Кадри their own form opens at once and **Затвори** closes Кадри, because nothing there works without ebfu.net. The password goes once to ebfu.net and is not kept.
