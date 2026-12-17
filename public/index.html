@@ -9848,8 +9848,8 @@ function bansByMatch(matches, posts){
   }
   return out;
 }
-// the referees of a match: the committee's appointments, with the towns, the delegate and the observer from the match
-// sheet (ebfu.net) when there is one; no appointments, the sheet's referees
+// the referees of a match: the match sheet's (ebfu.net, the BFU's own and the latest: a referee changed after the
+// committee's list shows there), with the committee's appointments only for what the sheet doesn't have yet
 const roleSort = (a, b) => (ROLE_ORDER.indexOf(a.r) + 1 || 99) - (ROLE_ORDER.indexOf(b.r) + 1 || 99);
 const offSrc = url => /bfunion/.test(url || '') ? 'Съдийска комисия на БФС' : /ebfu/.test(url || '') ? 'БФС Електронно първенство' : 'БФС, Трета лига';
 function crewOf(m){
@@ -9857,7 +9857,10 @@ function crewOf(m){
   const sheet = s && s.officials && s.officials.length ? s.officials.filter(x => x && x.n) : [];
   let crew = o && o.crew && o.crew.length ? o.crew.filter(c => c && c.n && !/:/.test(c.n)).map(c => ({ ...c })) : [];
   let src = crew.length ? { url: o.src_url, title: o.src_title } : null;
-  if (!crew.length && sheet.length) { crew = sheet.map(x => ({ r: x.r, n: x.n })); src = { url: SHEET_SRC, title: 'протокол на мача' }; }
+  // the sheet names the referee: its team replaces the committee's, role by role (the committee's only fills a role the
+  // sheet leaves out)
+  if (sheet.some(x => x.r === 'ГС')) { crew = [...sheet.map(x => ({ r: x.r, n: x.n })), ...crew.filter(c => !sheet.some(x => x.r === c.r))]; src = { url: SHEET_SRC, title: 'протокол на мача' }; }
+  else if (!crew.length && sheet.length) { crew = sheet.map(x => ({ r: x.r, n: x.n })); src = { url: SHEET_SRC, title: 'протокол на мача' }; }
   if (!crew.length) return null;
   const town = new Map(sheet.map(x => [shortName(x.n), x.town]));
   crew.forEach(c => { c.t = town.get(shortName(c.n)) || ''; });

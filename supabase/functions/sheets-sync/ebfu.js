@@ -13,7 +13,8 @@ export const BASE = 'https://ebfu.net/teams/';
 // the competitions read, by ebfu's label: efbet Лига, Втора лига (ВПФЛ), the Third League's four groups (В ЮЗ South-West,
 // В СЗ North-West, В СИ North-East, В ЮИ South-East), the elite youth groups U18–U15 and the Bulgarian Cup
 export const LEAGUES = { 'efbet Лига': 'efbet', 'ВПФЛ': 'mrbit', 'В ЮЗ': 'sw3', 'В СЗ': 'nw3', 'В СИ': 'ne3', 'В ЮИ': 'se3',
-  'U18': 'u18', 'U17': 'u17', 'U16': 'u16', 'U15': 'u15', 'Купа на България': 'cup' };
+  'U18': 'u18', 'U17': 'u17', 'U16': 'u16', 'U15': 'u15', 'Купа': 'cup', 'Купа на България': 'cup' };
+// (ebfu labels the Bulgarian Cup just "Купа")
 // the refereeing roles, as the site's other referee data writes them (football_officials.crew: { r, n })
 export const ROLES = {
   'главен съдия': 'ГС', 'асистент съдия 1': 'АС1', 'асистент съдия 2': 'АС2', 'четвърти съдия': '4-ТИ', 'вар': 'ВАР', 'авар': 'АВАР',
@@ -190,6 +191,37 @@ export function pair(ours, theirs, tz = 'Europe/Sofia'){
   return out;
 }
 const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+
+// a day and ebfu's time ("2026-12-12", "13:30", Sofia time) → the moment, ISO (UTC)
+export function sofiaIso(day, hm){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day)) || !/^\d{1,2}:\d{2}$/.test(String(hm).trim())) return null;
+  const [y, mo, d] = String(day).split('-').map(Number), [h, mi] = String(hm).trim().split(':').map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi || 0);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(guess)).map(p => [p.type, p.value]));
+  const shown = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return new Date(guess - (shown - guess)).toISOString();
+}
+// the days around a match's day that ebfu may list it on instead (a match moved by a day or two that our fixtures
+// still have on the old day): nearest first
+export const NEAR_DAYS = [1, -1, 2, -2, 3, -3];
+export const addDays = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+// is it time to read a match's sheet again? (m: { kickoff }, s: the saved sheet or undefined, now: ms)
+//  · days ahead: for the referees, every 3 hours until the sheet has them, then every 6 hours (an appointment can change);
+//  · the 6 hours before kick-off: every 10 minutes until both elevens are in, then every 20 (a referee or a player can
+//    still change);
+//  · one last read at kick-off (from 10 minutes before), and one after it (the final sheet, with any late change).
+const MIN = 60e3, HOUR = 60 * MIN;
+export function due(m, s, now){
+  const t = Date.parse(m.kickoff), f = s && s.fetched_at ? Date.parse(s.fetched_at) : 0, age = now - f;
+  if (t - now > 6 * HOUR) return !s || age > (s.found && s.officials && s.officials.length ? 6 : 3) * HOUR;
+  if (!s) return true;
+  if (!s.found) return age > (s.tries >= 3 ? 60 : 9) * MIN;            // not paired yet: again soon, later once an hour
+  if (now >= t - 10 * MIN && f < t - 10 * MIN && now < t + 3 * HOUR) return true;   // the last check, at kick-off
+  if (now < t) return s.complete ? age > 19 * MIN : age > 9 * MIN;      // before kick-off
+  return f < t + 10 * MIN && now > t + 15 * MIN;                        // once after kick-off: the final sheet
+}
 
 // a sheet is complete when both teams have their eleven
 export const complete = s => !!(s && s.teams && s.teams.length >= 2 && s.teams.every(t => t.xi.length >= 11));

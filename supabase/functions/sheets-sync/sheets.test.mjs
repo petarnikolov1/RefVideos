@@ -55,7 +55,8 @@ const sl = list.find(x => x.id === '9a682');
 ok(sl && sl.league === 'efbet' && sl.time === '14:45' && sl.home === 'ПФК Славия 1913' && sl.homeTown === 'София' && sl.away === 'ПФК Арда Кърджали 1924' && sl.venue === 'Славия - гр.София', 'a match: league, time, teams, towns, stadium');
 ok(list.filter(x => x.league === 'sw3').length === 9 && list.filter(x => x.league === 'mrbit').length === 6 && list.filter(x => x.league === 'efbet').length === 2, 'labels: В ЮЗ → sw3, ВПФЛ → mrbit, efbet Лига → efbet');
 ok(list.filter(x => x.league === 'u15').length === 1 && list.filter(x => x.league === 'ne3').length === 1 && list.filter(x => x.league === 'se3').length === 1, 'labels: U15 → u15, В СИ → ne3, В ЮИ → se3');
-ok(E.parseList(listHtml.replace(/>U15</, '>Купа<')).filter(x => x.league === null).map(x => x.label).join() === 'Купа', 'other competitions are left out (league null)');
+ok(E.parseList(listHtml.replace(/>U15</, '>Жени<')).filter(x => x.league === null).map(x => x.label).join() === 'Жени', 'other competitions are left out (league null)');
+ok(E.parseList(listHtml.replace(/>U15</, '>Купа<')).filter(x => x.league === 'cup').length === 1, 'ebfu\'s "Купа" is the Bulgarian Cup');
 
 // our matches of that day (football_matches)
 const ours = [
@@ -153,6 +154,35 @@ ok(!E.readable(E.parseSheet('<html><body><p>Грешка</p></body></html>')) &&
 {
   const t = E.parseSheet(sheetHtml.replace('Никола Антонов Попов - гр.София', 'Тони Бонев Пандарски1 - гр.София').replace('Дениз Пиринов Соколов - гр.София', 'Димитър Димитров Димитров. - гр.София'));
   ok(t.officials[0].n === 'Тони Бонев Пандарски' && t.officials[1].n === 'Димитър Димитров Димитров' && t.officials[0].town === 'София', 'sheet: a stray digit or dot after a name goes');
+}
+
+// ebfu's time is Sofia's: winter UTC+2, summer UTC+3
+ok(E.sofiaIso('2026-12-12', '13:30') === '2026-12-12T11:30:00.000Z', 'Sofia time in winter');
+ok(E.sofiaIso('2026-08-01', '20:45') === '2026-08-01T17:45:00.000Z', 'Sofia time in summer');
+ok(E.sofiaIso('2026-12-12', '') === null, 'no time, no moment');
+ok(E.addDays('2026-12-31', 1) === '2027-01-01' && E.addDays('2026-03-01', -1) === '2026-02-28', 'days around a day');
+
+// a youth match our fixtures have on 5 Dec, that ebfu lists on 6 Dec: paired with that day's list
+{
+  const moved = [{ id: 'u18:x', league: 'u18', kickoff: '2026-12-05T11:30:00Z', home_name: 'Локомотив София 1929 (София)', away_name: 'Локомотив (Горна Оряховица)' }];
+  const dec6 = [{ id: 'abc12', league: 'u18', time: '13:30', home: 'ФК Локомотив Сф U18', homeTown: 'София', away: 'ОФК Локомотив Горна Оряховица U18', awayTown: 'Горна Оряховица' },
+    { id: 'abc13', league: 'u18', time: '11:00', home: 'ПФК Ботев ПД U18', homeTown: 'Пловдив', away: 'ПФК Септември Сф U18', awayTown: 'София' }];
+  const p = E.pair(moved, dec6);
+  ok(p.get('u18:x') && p.get('u18:x').id === 'abc12', 'a moved youth match is found on the next day\'s list');
+  ok(E.pair(moved, dec6.filter(x => x.id !== 'abc12')).size === 0, 'and not paired with another match');
+}
+
+// when a sheet is read again
+{
+  const H = 3600e3, M = 60e3, ko = Date.parse('2026-12-12T11:30:00Z'), m = { kickoff: new Date(ko).toISOString() };
+  const S = (at, x = {}) => ({ found: true, complete: true, tries: 0, officials: [{ r: 'ГС', n: 'А Б' }], fetched_at: new Date(at).toISOString(), ...x });
+  ok(E.due(m, undefined, ko - 3 * 864e5), 'days ahead, never read: read');
+  ok(!E.due(m, S(ko - 2 * 864e5), ko - 2 * 864e5 + 5 * H) && E.due(m, S(ko - 2 * 864e5), ko - 2 * 864e5 + 7 * H), 'days ahead with referees: every 6 hours');
+  ok(!E.due(m, S(ko - 15 * M), ko - 12 * M), 'complete, 15 minutes before: not yet');
+  ok(E.due(m, S(ko - 15 * M), ko - 8 * M), 'the last check at kick-off (from 10 minutes before)');
+  ok(!E.due(m, S(ko - 8 * M), ko + 5 * M), 'checked at kick-off: not again until after it');
+  ok(E.due(m, S(ko - 8 * M), ko + 16 * M) && !E.due(m, S(ko + 16 * M), ko + 60 * M), 'once after kick-off, then left alone');
+  ok(E.due(m, S(ko - 30 * M), ko + 20 * M), 'missed the kick-off check: read after it');
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exitCode = fails ? 1 : 0;
