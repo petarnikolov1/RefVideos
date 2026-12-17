@@ -14,6 +14,7 @@ const src = [
   "const SEARCH = { value: 'x' }; const $ = () => SEARCH;",
   "let VIEW = 'bg'; const MATCHES_OF = new Map(); const matchNewsIndex = () => ({ byStory: MATCHES_OF }); let LINK_UNTIL = Infinity; const cardLinks = s => MATCHES_OF.get(s.key) || []; const teamName = n => n; const compOf = () => null;",
   "const LEAGUES = { efbet: 'efbet Лига', mrbit: 'Mr Bit Втора лига', sw3: 'Трета лига Югозапад' };",
+  cut('const CUP_ROUNDS =', 'const BFC_URL ='),
   cut('const BG_DAYS =', 'const bgDate ='),
   cut('// World competitions on the Results page', '// a short fingerprint'),
   cut('// The feed a day at a time', '// The round filter'),

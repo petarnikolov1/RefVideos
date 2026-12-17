@@ -19,7 +19,7 @@ window.BGRW_EN = {
     'Наряд': 'Appointment', 'Съдийска бригада': 'Referees\' team', 'срещу': 'vs', 'Няма предстоящ наряд в ebfu.net.': 'No coming appointment in ebfu.net.',
     'Прочети пак текущия сезон': 'Read the current season again', 'Няма мачове в този сезон.': 'No matches in this season.', 'Опитай пак': 'Try again',
     'Рапорт на съдията': 'Referee\'s report', 'Доклад на съдийския наблюдател': 'Referee observer\'s report', '✕ Затвори': '✕ Close',
-    'Втора лига': 'Second League', 'Трета лига': 'Third League', 'Първа лига': 'First League', 'Купа на България': 'Bulgarian Cup', 'Жени': 'Women',
+    'Втора лига': 'Second League', 'Трета лига': 'Third League', 'Първа лига': 'First League', 'Купа на България': 'Bulgarian Cup', 'Жени': 'Women', 'Предварителен кръг': 'Preliminary round', '1/16-финал': 'Round of 32', '1/8-финал': 'Round of 16', '1/4-финал': 'Quarter-final', '1/2-финал': 'Semi-final',
     'Чете се от ebfu.net с вашия профил и се вижда само от вас. Нищо не се пази в сайта.': 'Read from ebfu.net with your account and seen only by you. Nothing is kept on the site.',
     'Свържете профила си в ebfu.net по-долу и тук ще видите всички мачове, в които сте участвали: видеото, рапорта и доклада на наблюдателя — по сезони и за цялото време.': 'Connect your ebfu.net account below to see here every match you took part in: the video, the report and the observer\'s report — by season and all time.',
     // the top bar, the sections

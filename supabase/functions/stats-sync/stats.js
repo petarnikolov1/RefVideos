@@ -98,7 +98,8 @@ export function assign(items, matches, round) {
      ид - missed penalty, съд / пс - a new referee / assistant, спр / пдн / прк - stopped / resumed / abandoned
      + 2 мин.   the half's added time;  пвр - in the half-time break;  кр - after the end
    The team codes ("сла", "арда") are the ones of the "схеми:" lines, home first. */
-export const STATS_PAGES = [['efbet', 'a'], ['mrbit', 'b']];
+// (the Bulgarian Cup: kb-1 … kb-6, the preliminary round to the final, the same page as a league round's)
+export const STATS_PAGES = [['efbet', 'a'], ['mrbit', 'b'], ['cup', 'kb']];
 export const statsUrl = (letter, round, season = SEASON) => { const y = +String(season).slice(0, 4); return `https://bulgarian-football.com/archive/${y}-${y + 1}/stats/${letter}-${round}.html`; };
 const EV_KIND = { 'жк': 'y', 'чк': 'r', 'см': 'sub', 'вар': 'var', 'отм': 'void', 'ид': 'miss', 'съд': 'ref', 'пс': 'ref', 'спр': 'stop', 'пдн': 'go', 'прк': 'end', 'нбс': 'left' };
 // "45+6" → { m: 45, x: 6, h: 1 }; "пвр" → the break; "88-90+1" (a VAR review) → its start

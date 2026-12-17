@@ -39,7 +39,7 @@ returns table (id text, league text, kickoff timestamptz, home_name text, away_n
 language sql stable security definer set search_path = public as $$
   select m.id, m.league, m.kickoff, m.home_name, m.away_name
   from public.football_matches m left join public.match_sheets s on s.match_id = m.id
-  where m.league in ('efbet', 'mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15')
+  where m.league in ('efbet', 'mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15', 'cup')
     and m.kickoff < now() - interval '6 hours' and m.kickoff > now() - interval '200 days'
     and (s.match_id is null or (not s.found and s.tries < 3 and s.fetched_at < now() - interval '1 day'))
   order by m.kickoff desc

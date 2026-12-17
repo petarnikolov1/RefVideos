@@ -10,8 +10,9 @@
 // Plain JS so it runs in the Supabase Edge Function and can be tested with Node (matches.test.mjs).
 import * as N from './news.js';
 
-export const MATCH_LEAGUES = ['efbet', 'mrbit', 'sw3'];
-export const LEAGUE_DIV = { efbet: 'd1', mrbit: 'd2', sw3: 'd3' };
+// (the Bulgarian Cup: its matches as league 'cup', the news feed's division 'cup')
+export const MATCH_LEAGUES = ['efbet', 'mrbit', 'sw3', 'cup'];
+export const LEAGUE_DIV = { efbet: 'd1', mrbit: 'd2', sw3: 'd3', cup: 'cup' };
 // the European cups count when a club's nearest match is worked out ("Левски" two days after a Europa League game)
 const EURO_LEAGUES = ['uefa.champions', 'uefa.europa', 'uefa.europa.conf'];
 export const ALL_LEAGUES = [...MATCH_LEAGUES, ...EURO_LEAGUES];
@@ -33,7 +34,7 @@ const TEAM_KEY = {
   'ЦСКА София II': 'cska2', 'ЦСКА II': 'cska2', 'Черноморец 1919 Бургас': 'chernomorets', 'Черноморец': 'chernomorets', 'Янтра 2019': 'yantra', 'Янтра': 'yantra',
   'Беласица': 'belasitsa', 'Миньор': 'minyor', 'Струмска слава 1927': 'strumska', 'Сливнишки герой': 'slivnishki',
   'Пирин 1941 (Разлог)': 'pirinrz', 'Септември (Симитли)': 'septsim', 'Ботев 1937 (Ихтиман)': 'botih', 'Балкан 1929 (Ботевград)': 'balkan',
-  'Банско тийм (Банско)': 'bansko', 'Етрополе (Етрополе)': 'etropole', 'Кюстендил (Кюстендил)': 'kyustendil',
+  'Нефтохимик 1962': 'neftochimic', 'Нефтохимик': 'neftochimic', 'Банско тийм (Банско)': 'bansko', 'Етрополе (Етрополе)': 'etropole', 'Кюстендил (Кюстендил)': 'kyustendil',
   'ОФК Костинброд 2012 (Костинброд)': 'kostinbrod', 'Оборище (Панагюрище)': 'oborishte',
   'Levski Sofia': 'levski', 'CSKA Sofia': 'cska', 'Ludogorets Razgrad': 'ludo', 'Ludogorets': 'ludo', 'CSKA 1948 Sofia': 'cska48', 'CSKA 1948': 'cska48',
   'Lokomotiv Plovdiv': 'lokpd', 'Cherno More Varna': 'chm', 'Arda Kardzhali': 'arda', 'Botev Plovdiv': 'botpd', 'Slavia Sofia': 'slavia',
@@ -57,7 +58,10 @@ const looseWord = c => { const w = c.label.split(' ')[0];
 
 // one team of a match: its club key, how a headline names it (strict, loose), how it is searched, its town
 export function team(name){
-  const k = TEAM_KEY[name] || TEAM_KEY[teamName(name)];
+  // (a town in brackets that is not the club's own: another club of that name — the cup's "Черноморец (Балчик)" is not
+  // Черноморец Бургас)
+  const own = String(name).match(/\(([^)]+)\)\s*$/), k0 = TEAM_KEY[name] || TEAM_KEY[teamName(name)];
+  const k = k0 && !TEAM_KEY[name] && own && N.OWN_TOWN[k0] && !new RegExp(`^(?:${N.OWN_TOWN[k0]})$`, 'u').test(own[1].trim()) ? null : k0;
   if (k && CLUB[k]) {
     const c = CLUB[k];
     return { k, club: true, re: c.re, loose: looseWord(c), q: SEARCH_AS[k] || [c.label.split(' ')[0]],
@@ -147,7 +151,9 @@ export function whichMatch(title, t, ctx, strict = true){
   return m;
 }
 function findMatch(title, t, ctx, strict){
-  if (RX_YOUTH.test(title) || N.RX.cup.test(title) || RX_WOMEN.test(title)) return null;
+  // "Купа на България": only the cup's matches; the Supercup is not one of them
+  const cupTitle = N.RX.cup.test(title);
+  if (RX_YOUTH.test(title) || RX_WOMEN.test(title) || (cupTitle && /суперкуп/iu.test(title))) return null;
   const txt = N.teamText(title), named = new Set(N.clubsIn(title));
   // the loose names are looked for where no club is named in full ("Локомотив София" is not also a loose "Локо")
   let unnamed = null;
@@ -167,7 +173,7 @@ function findMatch(title, t, ctx, strict){
   for (; i < L.length; i++) {
     const m = L[i], dt = t - m._t;
     if (dt < lo) break;
-    if (!MATCH_LEAGUES.includes(m.league) || !m._h || !m._a) continue;
+    if (!MATCH_LEAGUES.includes(m.league) || !m._h || !m._a || (cupTitle && m.league !== 'cup')) continue;
     const sh = has(m._h), sa = has(m._a);
     // ("Левски II" is not Левски: clubsIn leaves out a club named only as its reserve team)
     let score = 0;
@@ -182,8 +188,13 @@ function findMatch(title, t, ctx, strict){
     let rest = txt;
     for (const [T, s] of [[m._h, sh], [m._a, sa]]) if (s) rest = rest.replace(gre(s === 2 ? T.re : T.loose), blank);
     if (N.clubsIn(rest).length) continue;
+    // (the same two clubs in the cup and in the league days apart: the nearer match)
     if (score > top) { best = m; top = score; tie = false; }
-    else if (best !== m) tie = true;
+    else if (best !== m) {
+      const nb = Math.abs(t - best._t), nm = Math.abs(t - m._t);
+      if (best.league !== m.league && (best.league === 'cup' || m.league === 'cup') && Math.abs(nb - nm) > DAY) { if (nm < nb) { best = m; tie = false; } }
+      else tie = true;
+    }
   }
   return tie ? null : best;
 }
