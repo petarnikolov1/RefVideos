@@ -477,6 +477,12 @@
   .mref.none{color:var(--muted);font-size:12.5px}
   .mref .rp{display:inline-flex;align-items:baseline;white-space:nowrap;margin-right:10px}
   .mtop.bare{justify-content:flex-start}
+  .mmoved{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;margin:0 0 6px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--accent);font:650 13.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
+  .mmoved:hover{background:var(--chip)}
+  .mcard.flash{outline:2px solid var(--accent);outline-offset:2px;transition:outline-color 1.2s}
+  .mcb.rec .ic{color:var(--accent);font-size:11px}
+  .mh-moved{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin-top:8px;font-size:13.5px}
+  .mh-moved a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:650}
   .crewbtn{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:999px}
   .crew{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--chip)}
   .crew dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 16px;margin:0}
@@ -4216,7 +4222,8 @@ async function momFind(v){
   // (the archive's round is paired with the league's own matches)
   if (!FB.data[lg] || !FB.data[lg].matches.some(x => String(x.id) === mid)) await loadFootball(lg, true);
   if (!FB.data[lg]) { MOM_ASKED.delete(rk); return; }
-  ebfuLook(lg, m.round);
+  const fm = FB.data[lg].matches.find(x => String(x.id) === String(mid));
+  if (fm) ebfuLookM(fm); else ebfuLook(lg, m.round);
 }
 // the moment playing and the next two: their recordings are looked for
 function momFindAround(id){
@@ -4669,7 +4676,7 @@ async function rlAsk(m){
     const L = REELS.fbLoad = REELS.fbLoad || {};   // (one load of a league for all its matches)
     await (L[m.league] = L[m.league] || loadFootball(m.league, true));
   }
-  if (FB.data[m.league]) ebfuLook(m.league, m.round);
+  if (FB.data[m.league]) ebfuLookM(m);
 }
 const rlSrc = rec => { const r = momRecording({ ebfu_rec: rec }); return r ? r.url : ''; };
 const rlWhen = m => { if (!m.kickoff) return ''; const t = Date.parse(m.kickoff);
@@ -8012,8 +8019,9 @@ function ebfuForget(){ EBFU_V.m = {}; EBFU_V.r = {}; EBFU_V.x = {}; saveJSON(EBF
 const ebfuDone = m => !!LEAGUES[m.league] && m.status === 'finished';
 // whether the match's round should be looked at (again) now
 function ebfuWants(m){
-  if (!ebfuDone(m) || !EBFU || !EBFU.session || !approved() || EBFU_ERR[m.league + '|' + m.round]) return false;   // after an error: only „Опитай пак“
-  const got = EBFU_V.m[m.league + '|' + m.id], age = Date.now() - (EBFU_V.r[m.league + '|' + m.round] || 0);
+  const rks = ebfuRounds(m).map(r => m.league + '|' + r);
+  if (!ebfuDone(m) || !EBFU || !EBFU.session || !approved() || rks.every(k => EBFU_ERR[k])) return false;   // after an error: only „Опитай пак“
+  const got = EBFU_V.m[m.league + '|' + m.id], age = Date.now() - Math.max(...rks.map(k => EBFU_V.r[k] || 0));
   if (!got) return age > 15 * 60e3;
   // one club's recording: the other club's may follow, in the first days
   return got.v.length < 2 && age > 6 * 3600e3 && Date.now() - Date.parse(m.kickoff) < 10 * 864e5;
@@ -8037,7 +8045,7 @@ async function ebfuNext(){
     // the archive's season and its number for each league, re-read once a week (they change every season)
     const fresh = EBFU.seasonAt && Date.now() - EBFU.seasonAt < 7 * 864e5;
     // (the cup's rounds are not numbered like a league's: ebfu.net's page is told by its days)
-    const days = lg === 'cup' ? [...new Set(((FB.data[lg] || {}).matches || []).filter(x => x.round === round && x.kickoff).map(x => { const d = new Date(x.kickoff); return (d.getMonth() + 1) + '-' + d.getDate(); }))] : undefined;
+    const days = lg === 'cup' ? [...new Set(((FB.data[lg] || {}).matches || []).filter(x => (x.round === round || playedRound(x) === round) && x.kickoff).map(x => { const d = new Date(x.kickoff); return (d.getMonth() + 1) + '-' + d.getDate(); }))] : undefined;
     const j = await ebfuCall('week', { session: EBFU.session, league: lg, round, days, season: fresh ? EBFU.season : undefined, comp: fresh ? (EBFU.comp || {})[lg] : undefined });
     if (!EBFU) { /* disconnected meanwhile */ }
     else if (!j.ok) {
@@ -8069,10 +8077,13 @@ function ebfuReport(key, report){
 }
 // the round's cards → our matches
 function ebfuKeep(lg, round, cards, layout){
-  const d = FB.data[lg], ours = d ? d.matches.filter(x => x.round === round) : [], pairs = ebfuPair(ours, cards), now = Date.now();
+  // a moved match can be listed under its own round or under the round it was played with: both pages are paired with it
+  const d = FB.data[lg], ours = d ? d.matches.filter(x => x.round === round || playedRound(x) === round) : [], pairs = ebfuPair(ours, cards), now = Date.now();
   for (const m of ours) {
     const k = lg + '|' + m.id, c = pairs.get(String(m.id));
     if (c && c.videos.length) EBFU_V.m[k] = { v: c.videos.map(v => ({ url: v.url, by: v.by })), at: now };
+    // (moved, and not on this page: the other round's page may list it, so it isn't marked as missing here)
+    if (!c && ebfuRounds(m).length > 1) continue;
     // (read from the videos' titles, the round lists only the matches with a video: one without is just not uploaded)
     if (c || !cards.length || layout === 'titles') delete EBFU_V.x[k]; else if (ebfuDone(m)) EBFU_V.x[k] = 1;
   }
@@ -8332,11 +8343,14 @@ function fullHtml(m){
   if (!EBFU) return box(EBFU_EXPIRED
     ? `${p(EBFU_EXPIRED === 'relogin' ? 'Свържете ebfu.net отново (еднократно), за да може сайтът да чете видеоархива.' : 'Връзката с ebfu.net изтече. Свържете се отново, за да гледате целия мач тук.')}<div class="bar"><a class="btn" href="#account" data-ebfu-go>Свържи ebfu.net</a></div>`
     : `${p('Свържете профила си в ebfu.net, за да гледате тук целия мач от видеоархива. Паролата се използва веднъж за вход и не се пази.')}<div class="bar"><a class="btn" href="#account" data-ebfu-go>Свържи ebfu.net</a></div>`);
-  if (EBFU_RUN === rk || EBFU_Q.includes(rk) || !EBFU_V.r[rk] && !EBFU_ERR[rk]) return box(LOADING('Търсим записа в ebfu.net…', true));
-  const when = EBFU_V.r[rk] ? `<span class="muted">проверено в ${esc(sofiaParts(new Date(EBFU_V.r[rk]).toISOString()).time)}</span>` : '';
-  const again = `<div class="bar"><button class="small" data-ebfu-again>${EBFU_ERR[rk] ? 'Опитай пак' : 'Провери пак'}</button>${EBFU_ERR[rk] ? '' : when}</div>`;
-  if (EBFU_ERR[rk]) return box(p(esc(EBFU_ERR[rk])) + again);
-  if (EBFU_V.x[k]) return box(p(`Мачът не се намери във видеоархива на ebfu.net за ${esc(rndName(m.league, m.round))}.`) + again);
+  // (a moved match: both its rounds' pages are looked at; it waits while either is still being read)
+  const rs = ebfuRounds(m), rks = rs.map(r => m.league + '|' + r);
+  if (rks.some(x => EBFU_RUN === x || EBFU_Q.includes(x)) || rks.every(x => !EBFU_V.r[x] && !EBFU_ERR[x])) return box(LOADING('Търсим записа в ebfu.net…', true));
+  const at = Math.max(...rks.map(x => EBFU_V.r[x] || 0)), err = rks.every(x => EBFU_ERR[x] || !EBFU_V.r[x]) && rks.map(x => EBFU_ERR[x]).find(Boolean);
+  const when = at ? `<span class="muted">проверено в ${esc(sofiaParts(new Date(at).toISOString()).time)}</span>` : '';
+  const again = `<div class="bar"><button class="small" data-ebfu-again>${err ? 'Опитай пак' : 'Провери пак'}</button>${err ? '' : when}</div>`;
+  if (err) return box(p(esc(err)) + again);
+  if (EBFU_V.x[k]) return box(p(`Мачът не се намери във видеоархива на ebfu.net за ${esc(rs.map(r => rndName(m.league, r)).join(' и '))}.`) + again);
   return box(p('Отборите още не са качили записа в ebfu.net.') + again);
 }
 // the section again, in place (the rest of the page stays as it is)
@@ -9773,14 +9787,33 @@ function roundCores(ms){
     out.set(r, { mid, t0: core[0], t1: core[core.length - 1] }); }
   return out;
 }
-// the round a moved match is played with: the round whose days are nearest to its new date (at most 4 days away)
+// the round a moved match is played with: the round whose days are nearest to its new date (at most 4 days away; a
+// match played midweek between two rounds goes with the nearer one, up to 10 days away)
+const isMoved = (m, cores) => { const t = Date.parse(m.kickoff), own = cores.get(m.round);
+  return Number.isFinite(t) && m.status !== 'postponed' && !!own && Math.abs(t - own.mid) > 4 * 864e5; };
 function movedTo(m, cores){
-  const t = Date.parse(m.kickoff), own = cores.get(m.round);
-  if (!Number.isFinite(t) || m.status === 'postponed' || !own || Math.abs(t - own.mid) <= 4 * 864e5) return null;
-  let best = null, bd = 4 * 864e5;
-  for (const [r, c] of cores) { if (r === m.round) continue; const dd = t < c.t0 ? c.t0 - t : t > c.t1 ? t - c.t1 : 0; if (dd <= bd) { bd = dd; best = r; } }
-  return best;
+  if (!isMoved(m, cores)) return null;
+  const t = Date.parse(m.kickoff);
+  for (const lim of [4, 10]) {
+    let best = null, bd = lim * 864e5;
+    for (const [r, c] of cores) { if (r === m.round) continue; const dd = t < c.t0 ? c.t0 - t : t > c.t1 ? t - c.t1 : 0; if (dd <= bd) { bd = dd; best = r; } }
+    if (best != null) return best;
+  }
+  return null;
 }
+// a match's two places: the round it belongs to and the round it was (or will be) played with, when it was moved
+// (postponed, then played weeks later); null when it is played with its own round
+const MOVED = new WeakMap();
+function playedRound(m){
+  const d = FB.data[m.league];
+  if (!d || !d.matches || !LEAGUES[m.league]) return null;
+  let c = MOVED.get(d.matches);
+  if (!c) { const cores = roundCores(d.matches); c = new Map(d.matches.map(x => [String(x.id), movedTo(x, cores)])); MOVED.set(d.matches, c); }
+  return c.get(String(m.id)) ?? null;
+}
+// the rounds of ebfu.net's archive a match's recording can be listed under: its own, and the one it was played with
+const ebfuRounds = m => { const h = playedRound(m); return h != null && h !== m.round ? [m.round, h] : [m.round]; };
+function ebfuLookM(m){ for (const r of ebfuRounds(m)) ebfuLook(m.league, r); }
 function defaultRound(ms){
   const played = ms.filter(m => m.status === 'finished' || m.status === 'live');
   if (!played.length) return Math.min(...ms.map(m => m.round));
@@ -10002,10 +10035,22 @@ function artsBtn(m, page){
     : `<a class="mcb" href="${matchHref(m)}/news" data-mcart="${id}">${ICO.news}${lbl}</a>`;
   return `<span class="mcn" data-mcn="${id}"${page ? ' data-page' : ''}>${inner}</span>`;
 }
+// a played match's recording on its card (the same in both rounds of a moved match): the whole match from ebfu.net when
+// it was found, else the match's video reports; both open the match page
+function recBtn(m){
+  if (m.status !== 'finished') return '';
+  const got = EBFU_V.m[m.league + '|' + m.id];
+  if (got && got.v.length) return `<a class="mcb rec" href="${matchHref(m)}/full"><span class="ic" aria-hidden="true">▶</span>Целият мач</a>`;
+  if (m.short_video || m.long_video || otherVids(m).length) return `<a class="mcb rec" href="${matchHref(m)}"><span class="ic" aria-hidden="true">▶</span>Видео</a>`;
+  return '';
+}
 // a match in the round's list: when, the teams and the score open its page; under them the articles about it and the
 // referees (a tap opens the referee team in place). Under a Bulgarian round's heading the card doesn't repeat the league
 // and the round; a world round's cards name their group.
 function matchCard(m, top){
+  // top: a line above the time; { text, rnd } for a moved match — its other round, as a link to it
+  let moved = null;
+  if (top && typeof top === 'object' && top.text) { moved = top; top = ''; }
   if (typeof top !== 'string') top = '';     // also called straight from Array.map
   const played = m.status === 'finished' || m.status === 'live', id = String(m.id);
   const score = played ? `<div class="mscore${m.status === 'live' ? ' live' : ''}">${m.home_score ?? ''}:${m.away_score ?? ''}</div>`
@@ -10013,7 +10058,8 @@ function matchCard(m, top){
   const c = crewOf(m), open = FB.open.has('crew:' + id);
   const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
   const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
-  return `<div class="mcard" data-mid="${esc(id)}">
+  return `<div class="mcard${moved ? ' moved' : ''}" data-mid="${esc(id)}">
+    ${moved ? `<button class="mmoved" data-rnd="${esc(String(moved.rnd))}" data-rnd-mid="${esc(id)}"><span>${esc(moved.text)}</span><span aria-hidden="true">›</span></button>` : ''}
     <a class="mcmain" href="${matchHref(m)}">
     <div class="mtop${top ? '' : ' bare'}">${top ? `<span>${esc(top)}</span>` : ''}<span>${esc(matchWhen(m))}${m.status === 'live' ? '<span class="livetag">на живо</span>' : ''}</span></div>
     <div class="mrow">
@@ -10021,7 +10067,7 @@ function matchCard(m, top){
       ${score}
       <div class="mteam away">${logoHtml(m.away_logo, m.away_name)}<span class="tname">${esc(teamName(m.away_name))}</span></div>
     </div></a>
-    <div class="mcbar">${artsBtn(m, false)}${refs}</div>${crew}
+    <div class="mcbar">${recBtn(m)}${artsBtn(m, false)}${refs}</div>${crew}
   </div>`;
 }
 // ── the match page (#match/<league>/<id>): a pitch strip with the score in the centre circle, then the referee team,
@@ -10030,6 +10076,13 @@ function roundLabelOf(m){
   if (LEAGUES[m.league]) return rndName(m.league, m.round);
   const d = FB.data[m.league], r = d && d.rounds && d.rounds.find(x => x.matches.some(y => String(y.id) === String(m.id)));
   return r ? (r.ko ? (m.note || r.label) : r.label) : '';
+}
+// a moved match's page: both its places, each a link to that round on Results
+function movedLine(m){
+  const h = LEAGUES[m.league] ? playedRound(m) : null;
+  if (h == null) return '';
+  const L = r => `<a href="#results" data-mround="${r}">${esc(rndName(m.league, r))}</a>`;
+  return `<div class="mh-moved"><span>Отложен мач от ${L(m.round)}, ${m.status === 'finished' ? 'игран' : 'играе се'} в ${L(h)}</span></div>`;
 }
 function matchPageHtml(m){
   const lg = m.league, comp = LEAGUES[lg] || (compOf(lg) || {}).name || '', rl = roundLabelOf(m);
@@ -10044,7 +10097,7 @@ function matchPageHtml(m){
       <div class="mh-score${played ? '' : ' pre'}${m.status === 'live' ? ' live' : ''}"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/></svg><span class="sc">${esc(sc)}</span></div>
       <div class="mh-team">${logoHtml(m.away_logo, m.away_name)}<b>${esc(teamName(m.away_name))}</b></div>
     </div>
-    <div class="mh-sub">${sub}</div></section>`;
+    <div class="mh-sub">${sub}</div>${movedLine(m)}</section>`;
   const sec = (title, body) => `<section class="msec"><h2>${title}</h2>${body}</section>`;
   const c = crewOf(m), d = FB.data[lg];
   const crew = c ? sec('Съдийски екип', `<ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul>
@@ -10080,7 +10133,7 @@ function renderMatchPage(box, force){
   if (LEAGUES[lg]) FB.round[lg] = m.round;
   else if (d.rounds) { const gi = d.rounds.findIndex(r => r.matches.some(x => String(x.id) === String(id))); if (gi >= 0) FB.round[lg] = gi; }
   if (LEAGUES[lg]) { loadMatchCoverage(lg, [m]); loadSheets(lg, [m]); }
-  if (ebfuWants(m)) ebfuLook(lg, m.round);   // the whole match from ebfu.net
+  if (ebfuWants(m)) ebfuLookM(m);   // the whole match from ebfu.net (both rounds of a moved match)
   { const ev = EVENTS[String(m.id)], recent = m.kickoff && Math.abs(Date.now() - Date.parse(m.kickoff)) < 864e5;   // what happened, minute by minute
     loadEvents(m, !!(ev && ev.at && recent && Date.now() - ev.at > 5 * 60e3)); }
   const idx = MP_SEEN !== lg + '|' + id && matchNewsSoon();
@@ -10316,7 +10369,7 @@ function standingsHtml(lg, inner){
     ${lt.live ? '<p class="muted">На живо: мачовете, които се играят в момента, са включени с текущия резултат (+ показва точките от тях) и таблицата се обновява сама.</p>' : ''}
     <p class="muted">М мачове · П победи · Р равни · З загуби · ГР голова разлика · Т точки · форма: последните мачове, най-новият вдясно${lg === 'mrbit' ? ' · голове и форма — изчислени от резултатите' : world || lg === 'sw3' ? ' · форма — изчислена от резултатите' : ''}</p>`;
 }
-let RES_KEY = '';
+let RES_KEY = '', MOVED_FOCUS = '';
 function renderResults(force){
   const box = $('#resultsBox');
   if (AUTH === 'off' || AUTH === 'error') { box.innerHTML = '<div class="warn">Мачовете изискват връзка с базата данни, която в момента не е достъпна.</div>'; return; }
@@ -10345,10 +10398,15 @@ function renderResults(force){
   loadSheets(lg, list);
   const days = list.map(m => m.kickoff).filter(Boolean).sort(), core = cores.get(r);
   const span = core ? spanLabel(core.t0, core.t1) : days.length ? (() => { const a = sofiaParts(days[0]), b = sofiaParts(days[days.length - 1]); return a.d === b.d && a.m === b.m ? `${a.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`; })() : '';
-  const movedTop = m => { if (m.round !== r) return `Отложен мач от ${rndName(lg, m.round)}`;
-    const h = movedTo(m, cores); return h ? `Отложен, ${m.status === 'finished' ? 'игран' : 'играе се'} в ${rndName(lg, h)}` : ''; };
+  // (each a link to the other round, where the same match stands too)
+  const movedTop = m => { if (m.round !== r) return { text: `Отложен мач от ${rndName(lg, m.round)}`, rnd: m.round };
+    const h = movedTo(m, cores), w = m.status === 'finished' ? 'игран' : 'играе се';
+    if (h) return { text: `Отложен, ${w} в ${rndName(lg, h)}`, rnd: h };
+    // (moved to days of no round: its date)
+    return isMoved(m, cores) ? `Отложен, ${w} на ${sofiaParts(m.kickoff).d} ${sofiaParts(m.kickoff).m}` : ''; };
   const withVid = list.filter(m => m.short_video || m.long_video || otherVids(m).length).length, finished = list.filter(m => m.status === 'finished').length;
-  const key = [lg, r, d.ver, SHEETS.ver, [...FB.open].join(',')].join('|');
+  const recs = list.filter(m => (EBFU_V.m[lg + '|' + m.id] || { v: [] }).v.length).length;
+  const key = [lg, r, d.ver, SHEETS.ver, recs, [...FB.open].join(',')].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;   // keep playing videos alive across background refreshes
   if (!force && keepPlayer(box, lg)) return;
   RES_KEY = key;
@@ -10368,6 +10426,8 @@ function renderResults(force){
       : BFC_URL[lg] ? `Резултати и класиране: <a href="${bfcUrl(lg)}" target="_blank" rel="noopener">bulgarian-football.com</a>`
       : `Резултати и класиране: ${lg === 'efbet' ? '<a href="https://efbetleague.com/matches" target="_blank" rel="noopener">efbetleague.com</a>' : '<a href="https://mr-bit.bg/vtora-liga/" target="_blank" rel="noopener">mr-bit.bg</a>'} · Наряди: <a href="https://bfunion.bg/%D0%A1%D1%8A%D0%B4%D0%B8%D0%B9%D1%81%D0%BA%D0%B0-%D0%BA%D0%BE%D0%BC%D0%B8%D1%81%D0%B8%D1%8F" target="_blank" rel="noopener">bfunion.bg</a> · Видео: YouTube (Gong.bg и други)`} · обновява се на всеки 30 минути</p>`;
   afterMatchNews(box);
+  if (MOVED_FOCUS) { const el = box.querySelector(`.mcard[data-mid="${CSS.escape(MOVED_FOCUS)}"]`); MOVED_FOCUS = '';
+    if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }
   // an old #table link opens Results at the table
   if (SCROLL_TO === 'standings') { const el = document.getElementById('standings'); if (el) { el.scrollIntoView({ block: 'start' }); SCROLL_TO = null; } }
 }
@@ -10468,7 +10528,9 @@ function initFootballUI(){
     const lg = e.target.closest('button[data-lg]');
     if (lg) { FB.league = lg.dataset.lg; FB.last[sectOf(FB.league)] = FB.league; saveJSON('bgRefWatch.fbLeague', FB.league); FB.open.clear(); renderResults(true); return; }
     const nav = e.target.closest('[data-rnd]');
-    if (nav && !nav.disabled) { FB.round[FB.league] = Number(nav.dataset.rnd); FB.open.clear(); renderResults(true); return; }
+    if (nav && !nav.disabled) { e.preventDefault(); MOVED_FOCUS = nav.dataset.rndMid || ''; FB.round[FB.league] = Number(nav.dataset.rnd); FB.open.clear(); renderResults(true); return; }
+    const mr = e.target.closest('[data-mround]');   // the match page: to one of a moved match's rounds on Results
+    if (mr && FB.match) { e.preventDefault(); const lg = FB.match.lg; MOVED_FOCUS = String(FB.match.id); FB.league = lg; FB.round[lg] = Number(mr.dataset.mround); location.hash = 'results'; return; }
     const rp = e.target.closest('button.rrplay[data-review]');
     if (rp) { const k = rp.dataset.review, was = FB.open.has(k); FB.open.clear(); if (!was) FB.open.add(k); renderResults(true); return; }
     const oc = e.target.closest('button.orow[data-oth]');
@@ -10488,7 +10550,7 @@ function initFootballUI(){
       if (m && st && !st.marked) soloOpen(m, st.r); else if (m) ebfuPlay(m, Number(fp.dataset.ebfuPlay)); return; }
     if (e.target.closest('[data-ebfu-again]') && FB.match) {
       const d = FB.data[FB.match.lg], m = d && d.matches.find(x => String(x.id) === String(FB.match.id));
-      if (m) { delete EBFU_ERR[m.league + '|' + m.round]; ebfuLook(m.league, m.round); }
+      if (m) { for (const r of ebfuRounds(m)) delete EBFU_ERR[m.league + '|' + r]; ebfuLookM(m); }
       return;
     }
     if (e.target.closest('[data-ebfu-go]')) { if (USER) { e.preventDefault(); ebfuGate(null, true); return; } EBFU_BACK = location.hash; return; }   // to Profile, and back here once connected
