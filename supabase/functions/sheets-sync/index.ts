@@ -14,7 +14,7 @@
 //   * with what is left of the run (max sheets, about 110 seconds), this season's earlier matches without a sheet, newest first.
 // One request lists a day's matches; two read a match's sheet (choosing the match, then the sheet). Our matches are
 // paired with ebfu's by league, day, time and the words of the teams' names and towns (ebfu.js, sheets.test.mjs).
-// Body (JSON, all optional): { max: 24 (sheets read in a run), backfill: true, ids: ["efbet:…"] (read these only),
+// Body (JSON, all optional): { max: 32 (sheets read in a run), backfill: true, ids: ["efbet:…"] (read these only),
 //   dry: false (read and show, don't save), labels: ["YYYY-MM-DD", …] (only list those days' competitions, as ebfu labels them) }.
 import * as E from './ebfu.js';
 
