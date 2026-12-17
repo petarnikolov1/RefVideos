@@ -16,7 +16,7 @@
 create or replace function public.football_video_queue(n int) returns setof public.football_matches
 language sql stable security definer set search_path = '' as $$
   select * from public.football_matches m
-  where m.league in ('efbet', 'mrbit') and m.status = 'finished' and m.kickoff < now() - interval '2 hours'
+  where m.league in ('efbet', 'mrbit', 'cup') and m.status = 'finished' and m.kickoff < now() - interval '2 hours'
     and (
       (m.short_video is not null and (not (m.short_video ? 'embed') or coalesce(m.short_video->>'channel', '') !~* 'gong'))
       or (m.long_video is not null and (not (m.long_video ? 'embed') or coalesce(m.long_video->>'channel', '') !~* 'gong'))

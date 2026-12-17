@@ -3602,7 +3602,7 @@ function dayHead(t, now = Date.now()){
 // under that match (its score, its round, how many stories), at the place of its first story: a round's evening
 // otherwise showed "Ботев Враца 1:1 ЦСКА 1948" three times in a row, once on each card.
 function matchHead(m, n){
-  const lg = m.league, where = LEAGUES[lg] ? `${m.round} кръг` : (compOf(lg) || {}).name || '';
+  const lg = m.league, where = LEAGUES[lg] ? rndName(lg, m.round) : (compOf(lg) || {}).name || '';
   const played = m.status === 'finished' || m.status === 'live';
   return `<button class="mghead" data-gomatch="${esc(lg)}|${esc(m.id)}" title="Страницата на мача, с всичко писано за него">` +
     `<span class="mgt">${esc(teamName(m.home_name))}</span><b class="mgs${m.status === 'live' ? ' live' : ''}">${played ? `${esc(m.home_score ?? '')}:${esc(m.away_score ?? '')}` : '–'}</b><span class="mgt">${esc(teamName(m.away_name))}</span>` +
@@ -4677,7 +4677,7 @@ const rlWhen = m => { if (!m.kickoff) return ''; const t = Date.parse(m.kickoff)
 function rlCard(it){
   const m = it.m, st = rlState(m), sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–', ref = rlRef(it.id);
   return `<div class="rcard">
-    <div class="rclg">${esc(LEAGUES[m.league] || '')}${m.round ? ` · ${esc(m.round)} кръг` : ''}</div>
+    <div class="rclg">${esc(LEAGUES[m.league] || '')}${m.round ? ` · ${esc(rndName(m.league, m.round))}` : ''}</div>
     <div class="rcteams" data-noi18n>
       <div class="rct">${logoHtml(m.home_logo, m.home_name)}<b>${esc(teamName(m.home_name))}</b></div>
       <div class="rcsc">${esc(sc)}</div>
@@ -7324,7 +7324,7 @@ function histDocPaint(){
 }
 // the video: the match's own full-match player (its events on the bar, the half marks, the side menu) when the match is
 // one of the site's (this season's leagues and youth groups); else the recording alone
-const HIST_LG = [[/efbet/i, 'efbet'], [/втора\s+(?:професионална\s+)?лига/i, 'mrbit'], [/югозапад/i, 'sw3'], [/северозапад/i, 'nw3'], [/североизточ/i, 'ne3'], [/югоизточ/i, 'se3']];
+const HIST_LG = [[/купа\s+на\s+българия/i, 'cup'], [/efbet/i, 'efbet'], [/втора\s+(?:професионална\s+)?лига/i, 'mrbit'], [/югозапад/i, 'sw3'], [/северозапад/i, 'nw3'], [/североизточ/i, 'ne3'], [/югоизточ/i, 'se3']];
 function histLeague(comp){
   const c = String(comp || '');
   if (/девойки|жени/i.test(c)) return '';
@@ -8036,7 +8036,9 @@ async function ebfuNext(){
   try {
     // the archive's season and its number for each league, re-read once a week (they change every season)
     const fresh = EBFU.seasonAt && Date.now() - EBFU.seasonAt < 7 * 864e5;
-    const j = await ebfuCall('week', { session: EBFU.session, league: lg, round, season: fresh ? EBFU.season : undefined, comp: fresh ? (EBFU.comp || {})[lg] : undefined });
+    // (the cup's rounds are not numbered like a league's: ebfu.net's page is told by its days)
+    const days = lg === 'cup' ? [...new Set(((FB.data[lg] || {}).matches || []).filter(x => x.round === round && x.kickoff).map(x => { const d = new Date(x.kickoff); return (d.getMonth() + 1) + '-' + d.getDate(); }))] : undefined;
+    const j = await ebfuCall('week', { session: EBFU.session, league: lg, round, days, season: fresh ? EBFU.season : undefined, comp: fresh ? (EBFU.comp || {})[lg] : undefined });
     if (!EBFU) { /* disconnected meanwhile */ }
     else if (!j.ok) {
       if (j.expired || j.relogin) { EBFU_EXPIRED = j.relogin ? 'relogin' : true; EBFU = null; saveJSON(EBFU_KEY, null); EBFU_Q = []; ebfuGate(null, true); }   // (Кадри: the form, if this round is needed — reelsFound below)
@@ -8334,7 +8336,7 @@ function fullHtml(m){
   const when = EBFU_V.r[rk] ? `<span class="muted">проверено в ${esc(sofiaParts(new Date(EBFU_V.r[rk]).toISOString()).time)}</span>` : '';
   const again = `<div class="bar"><button class="small" data-ebfu-again>${EBFU_ERR[rk] ? 'Опитай пак' : 'Провери пак'}</button>${EBFU_ERR[rk] ? '' : when}</div>`;
   if (EBFU_ERR[rk]) return box(p(esc(EBFU_ERR[rk])) + again);
-  if (EBFU_V.x[k]) return box(p(`Мачът не се намери във видеоархива на ebfu.net за ${esc(m.round)} кръг.`) + again);
+  if (EBFU_V.x[k]) return box(p(`Мачът не се намери във видеоархива на ebfu.net за ${esc(rndName(m.league, m.round))}.`) + again);
   return box(p('Отборите още не са качили записа в ebfu.net.') + again);
 }
 // the section again, in place (the rest of the page stays as it is)
@@ -8358,10 +8360,10 @@ function ebfuPaint(){
 //   page doesn't undo it) and can word a card's reason once for every match (event_reason_names).
 // Where each half starts in a club's recording is marked in the player, once for everyone (recording_marks); from then
 // on the minutes lead to that moment of the recording.
-const STATS_LG = new Set(['efbet', 'mrbit']), USER_LG = new Set(['sw3', 'nw3', 'ne3', 'se3']);
+const STATS_LG = new Set(['efbet', 'mrbit', 'cup']), USER_LG = new Set(['sw3', 'nw3', 'ne3', 'se3']);
 const EVENT_LG = new Set([...STATS_LG, ...USER_LG]);
 // every Bulgarian league: a member's own (private) notes of a match, which they may share with other members
-const NOTE_LG = new Set(['efbet', 'mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15']);
+const NOTE_LG = new Set(['efbet', 'mrbit', 'cup', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15']);
 const canNote = m => approved() && NOTE_LG.has(m.league);
 const EV_PRIV_K = new Set(['dispute', 'warn']);   // kinds that are private unless chosen otherwise
 let MEMBER_NAMES = {};    // members' names by id: whose notes were shared with me, whom I shared with
@@ -9411,7 +9413,7 @@ function ebfuPlay(m, i, at){
   VPlayer.open({ items, index: Math.min(i, items.length - 1), at: at > 0 ? at : 0, tab: NOTE_LG.has(m.league) && approved() ? 'info' : 'queue',
     details: (x, box) => {
       const j = items.indexOf(x), v = got.v[j] || {}, by = got.v.length > 1 && ebfuBy(m, v);
-      box.innerHTML = `<div class="vinfo"><div class="vmeta"><span>${esc(LEAGUES[m.league])}</span><span>·</span><span>${esc(m.round)} кръг</span><span>·</span><span>${esc(matchWhen(m))}</span></div>
+      box.innerHTML = `<div class="vinfo"><div class="vmeta"><span>${esc(LEAGUES[m.league])}</span><span>·</span><span>${esc(rndName(m.league, m.round))}</span><span>·</span><span>${esc(matchWhen(m))}</span></div>
         <h3 class="finfo-t" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</h3>
         <p class="desc">Целият мач от видеоархива на ebfu.net${by ? `, записът на <span data-noi18n>${esc(teamName(by))}</span>` : ''}.</p>
         ${approved() ? momNewHtml(recKey(m, v, j)) : ''}
@@ -9539,17 +9541,24 @@ const FB_SEASON = '2026/27';
 const teamName = n => String(n || '').replace(/^(?:ПФК|ФК)\s+/, '').replace(/\s+\([^)]*\)$/, '');
 // the Bulgarian leagues: the two professional ones, the Third League's four groups and the elite youth groups (the clubs'
 // championships U18–U15); the Third League and the youth groups are read from bulgarian-football.com by refs-sync
-const LEAGUES = { efbet: 'efbet Лига', mrbit: 'Mr Bit Втора лига', sw3: 'Трета лига Югозапад', nw3: 'Трета лига Северозапад',
+const LEAGUES = { efbet: 'efbet Лига', mrbit: 'Mr Bit Втора лига', cup: 'Купа на България', sw3: 'Трета лига Югозапад', nw3: 'Трета лига Северозапад',
   ne3: 'Трета лига Североизток', se3: 'Трета лига Югоизток', u18: 'Юноши U18', u17: 'Юноши U17', u16: 'Юноши U16', u15: 'Юноши U15' };
+// the Bulgarian Cup's rounds by number (bulgarian-football.com's: its statistics pages kb-1 … kb-6). BFU numbers them
+// from the 1/16 finals ("I кръг" = 1/16-финал), so its appointments are moved one on (refs-sync)
+const CUP_ROUNDS = { 1: 'Предварителен кръг', 2: '1/16-финал', 3: '1/8-финал', 4: '1/4-финал', 5: '1/2-финал', 6: 'Финал' };
+// a round as words: "15 кръг", the cup's "1/8-финал"; rndTitle: the Results page's heading ("Кръг 15 от 30")
+const rndName = (lg, r) => lg === 'cup' ? CUP_ROUNDS[r] || `${r} кръг` : `${r} кръг`;
+const rndTitle = (lg, r, total) => lg === 'cup' ? CUP_ROUNDS[r] || `Кръг ${r}` : `Кръг ${r} от ${total}`;
+const rndOpt = (lg, r) => lg === 'cup' ? CUP_ROUNDS[r] || `Кръг ${r}` : `Кръг ${r}`;
 const BFC_URL = { sw3: 'yugozapadna-treta-liga', nw3: 'severozapadna-treta-liga', ne3: 'severoiztochna-treta-liga', se3: 'yugoiztochna-treta-liga',
   u18: 'elitna-grupa-u18', u17: 'elitna-grupa-u17', u16: 'elitna-grupa-u16', u15: 'elitna-grupa-u15' };
 const bfcUrl = lg => `https://bulgarian-football.com/${BFC_URL[lg]}.html`;
 // how Results lists them: a row each for the professional leagues, the Third League's groups and the youth groups
-const LG_ROWS = [['', ['efbet', 'mrbit']], ['Трета лига', ['sw3', 'nw3', 'ne3', 'se3']], ['Юноши', ['u18', 'u17', 'u16', 'u15']]];
+const LG_ROWS = [['', ['efbet', 'mrbit', 'cup']], ['Трета лига', ['sw3', 'nw3', 'ne3', 'se3']], ['Юноши', ['u18', 'u17', 'u16', 'u15']]];
 const LG_SHORT = { sw3: 'Югозапад', nw3: 'Северозапад', ne3: 'Североизток', se3: 'Югоизток', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
 const YOUTH_LG = new Set(['u18', 'u17', 'u16', 'u15']);
-const OFFICIAL_LG = new Set(['efbet', 'mrbit', 'sw3']);   // the leagues whose committees' referee appointments are read (the others' referees: the match sheets)
-const VIDEO_LEAGUES = ['efbet', 'mrbit'];   // the leagues whose match reports are looked for on YouTube
+const OFFICIAL_LG = new Set(['efbet', 'mrbit', 'cup', 'sw3']);   // the leagues whose committees' referee appointments are read (the others' referees: the match sheets)
+const VIDEO_LEAGUES = ['efbet', 'mrbit', 'cup'];   // the leagues whose match reports are looked for on YouTube
 const FB = { league: (loadJSON('bgRefWatch.fbLeague') || 'efbet'), round: {}, data: {}, table: {}, loading: {}, err: '', open: new Set(), oth: {},
   comps: null, compsLoading: false, last: {}, want: '', mnOpen: new Set(), goMatch: '', refSel: {}, covAll: new Set() };
 // the Results sections: the Bulgarian leagues, then the world competitions (read from ESPN by the world-sync job)
@@ -9847,7 +9856,7 @@ const hasSheet = s => !!(s && s.found && [s.home, s.away].some(x => x && x.xi &&
 // ── the match sheets: the teams' starting elevens, substitutes and coaches, and the refereeing team, from BFU's
 // electronic championship (ebfu.net; sheets-sync reads it every 10 minutes). Loaded a round at a time.
 // the leagues whose match sheets (squads and referees) ebfu.net has: all the Bulgarian ones the site follows
-const SHEET_LEAGUES = ['efbet', 'mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15'], SHEET_SRC = 'https://ebfu.net/teams/';
+const SHEET_LEAGUES = ['efbet', 'mrbit', 'cup', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15'], SHEET_SRC = 'https://ebfu.net/teams/';
 const SHEETS = { byMatch: new Map(), at: new Map(), busy: false, ver: 0 };
 async function loadSheets(lg, ms){
   if (!SB || !SHEET_LEAGUES.includes(lg) || SHEETS.busy) return;
@@ -10018,7 +10027,7 @@ function matchCard(m, top){
 // ── the match page (#match/<league>/<id>): a pitch strip with the score in the centre circle, then the referee team,
 // the players who sit it out, the squads, the videos and the articles
 function roundLabelOf(m){
-  if (LEAGUES[m.league]) return `${m.round} кръг`;
+  if (LEAGUES[m.league]) return rndName(m.league, m.round);
   const d = FB.data[m.league], r = d && d.rounds && d.rounds.find(x => x.matches.some(y => String(y.id) === String(m.id)));
   return r ? (r.ko ? (m.note || r.label) : r.label) : '';
 }
@@ -10128,7 +10137,7 @@ async function shareMatch(){
 }
 // "Обзор на кръга" — the round's review show (Diema, uploaded by Gong.bg), shown above the round's matches
 function roundReviewHtml(lg, r, list, d){
-  if (!VIDEO_LEAGUES.includes(lg)) return '';
+  if (!VIDEO_LEAGUES.includes(lg) || lg === 'cup') return '';   // (no round review show for the cup)
   const v = d.reviews && d.reviews[r], k = `review:${lg}:${r}`;
   if (!v) {
     // a note only once most of the round has been played; the review is usually up a day or two later
@@ -10336,8 +10345,8 @@ function renderResults(force){
   loadSheets(lg, list);
   const days = list.map(m => m.kickoff).filter(Boolean).sort(), core = cores.get(r);
   const span = core ? spanLabel(core.t0, core.t1) : days.length ? (() => { const a = sofiaParts(days[0]), b = sofiaParts(days[days.length - 1]); return a.d === b.d && a.m === b.m ? `${a.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`; })() : '';
-  const movedTop = m => { if (m.round !== r) return `Отложен мач от ${m.round} кръг`;
-    const h = movedTo(m, cores); return h ? `Отложен, ${m.status === 'finished' ? 'игран' : 'играе се'} в ${h} кръг` : ''; };
+  const movedTop = m => { if (m.round !== r) return `Отложен мач от ${rndName(lg, m.round)}`;
+    const h = movedTo(m, cores); return h ? `Отложен, ${m.status === 'finished' ? 'игран' : 'играе се'} в ${rndName(lg, h)}` : ''; };
   const withVid = list.filter(m => m.short_video || m.long_video || otherVids(m).length).length, finished = list.filter(m => m.status === 'finished').length;
   const key = [lg, r, d.ver, SHEETS.ver, [...FB.open].join(',')].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;   // keep playing videos alive across background refreshes
@@ -10346,8 +10355,8 @@ function renderResults(force){
   box.dataset.shown = lg;   // not data-lg: the clicks inside would read as a league switch
   box.innerHTML = leagueBar() + `<div class="roundnav">
       <button data-rnd="${r - 1}" ${r <= rounds[0] ? 'disabled' : ''} aria-label="Предишен кръг">‹</button>
-      <div class="mid"><h2>Кръг ${r} от ${total}</h2><div class="muted">${esc(span)}${finished && VIDEO_LEAGUES.includes(lg) ? ` · видео за ${withVid} от ${finished} мача` : ''}</div>
-        <select id="rndSel" aria-label="Кръг">${rounds.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>Кръг ${x}</option>`).join('')}</select></div>
+      <div class="mid"><h2>${esc(rndTitle(lg, r, total))}</h2><div class="muted">${esc(span)}${finished && VIDEO_LEAGUES.includes(lg) ? ` · видео за ${withVid} от ${finished} мача` : ''}</div>
+        <select id="rndSel" aria-label="Кръг">${rounds.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(rndOpt(lg, x))}</option>`).join('')}</select></div>
       <button data-rnd="${r + 1}" ${r >= total ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
     ${roundReviewHtml(lg, r, list, d)}
     ${list.map(m => matchCard(m, movedTop(m))).join('')}
@@ -10355,6 +10364,7 @@ function renderResults(force){
     ${standingsHtml(lg)}
     <p class="muted">${lg === 'sw3'
       ? 'Резултати и класиране: <a href="https://bulgarian-football.com/yugozapadna-treta-liga.html" target="_blank" rel="noopener">bulgarian-football.com</a> · Наряди и наказания: <a href="https://bfu-tournaments.com/leagues/third-sw/news" target="_blank" rel="noopener">bfu-tournaments.com</a>'
+      : lg === 'cup' ? 'Резултати: <a href="https://bulgarian-football.com/kupa-na-bulgaria.html" target="_blank" rel="noopener">bulgarian-football.com</a> · Наряди: <a href="https://bfunion.bg/%D0%A1%D1%8A%D0%B4%D0%B8%D0%B9%D1%81%D0%BA%D0%B0-%D0%BA%D0%BE%D0%BC%D0%B8%D1%81%D0%B8%D1%8F" target="_blank" rel="noopener">bfunion.bg</a> · Видео: ebfu.net и YouTube'
       : BFC_URL[lg] ? `Резултати и класиране: <a href="${bfcUrl(lg)}" target="_blank" rel="noopener">bulgarian-football.com</a>`
       : `Резултати и класиране: ${lg === 'efbet' ? '<a href="https://efbetleague.com/matches" target="_blank" rel="noopener">efbetleague.com</a>' : '<a href="https://mr-bit.bg/vtora-liga/" target="_blank" rel="noopener">mr-bit.bg</a>'} · Наряди: <a href="https://bfunion.bg/%D0%A1%D1%8A%D0%B4%D0%B8%D0%B9%D1%81%D0%BA%D0%B0-%D0%BA%D0%BE%D0%BC%D0%B8%D1%81%D0%B8%D1%8F" target="_blank" rel="noopener">bfunion.bg</a> · Видео: YouTube (Gong.bg и други)`} · обновява се на всеки 30 минути</p>`;
   afterMatchNews(box);
@@ -10736,14 +10746,14 @@ function mnContext(){
     const found = cand.filter(t => t.re.test(title) && !(t.bg && CLUB_BY_K[t.k] && reserveOnly(CLUB_BY_K[t.k], title)));   // "Левски II" is not Левски
     if (!found.length) return null;
     // which competitions it can be about: the ones the news analysis named; the European cups when the headline says
-    // Europe/UEFA; none for the Bulgarian Cup (not on the Results page); otherwise its tab's competitions
+    // Europe/UEFA; the Bulgarian Cup's matches for "Купа на България" (not the Supercup, not a cup abroad); otherwise its tab's competitions
     const comps = x.comps.map(c => c === 'nat' ? 'nat' : COMP_LG[c]).filter(Boolean);
-    const euro = RX_EURO.test(title) || (!x.world && RX_ABROAD.test(title)), cup = RX_CUP.test(title), fifa = /(?<![\p{L}])(?:ФИФА|FIFA)(?![\p{L}])/u.test(title) && !x.world;
+    const euro = RX_EURO.test(title) || (!x.world && RX_ABROAD.test(title)), cup = RX_CUP.test(title), bgCup = cup && !x.world && !/Суперкуп/u.test(title) && /(?<![\p{L}])Куп(?:а|ата)(?![\p{L}])/u.test(title), fifa = /(?<![\p{L}])(?:ФИФА|FIFA)(?![\p{L}])/u.test(title) && !x.world;
     // (a club of a big league in a headline about a UEFA appointment — "След като изгони звездата на Байерн, Кабаков получи
     // нов наряд от УЕФА" — is about the European cups, not the league)
     const byComps = comps.length && !(euro && comps.every(c => c !== 'nat' && !EURO_LG.includes(c)));
     const ok = m => byComps ? comps.includes(m.league) || (comps.includes('nat') && m._g === 'nat')
-      : euro ? m._g === 'euro' : cup || fifa ? false : (x.bg && (m._g === 'bg' || m._g === 'euro')) || (x.world && m._g !== 'bg');   // ("Ботев Враца получи наказание от ФИФА")
+      : euro ? m._g === 'euro' : bgCup ? m.league === 'cup' : cup || fifa ? false : (x.bg && (m._g === 'bg' || m._g === 'euro')) || (x.world && m._g !== 'bg');   // ("Ботев Враца получи наказание от ФИФА")
     // decisions, cards, complaints, "след мача": the last match; an appointment: the next one (an appointment's wording wins
     // over a complaint or a VAR word in the same headline); anything else: the nearer of the two
     const postCats = x.cats.some(c => POST.includes(c));
@@ -10965,7 +10975,7 @@ function prebuildLinks(){
 // The Bulgarian leagues number their rounds themselves; the five big leagues' and the European cups' rounds are worked
 // out from the fixture list, as on the Results page. A round's days are those of most of its matches: a match postponed
 // by weeks doesn't stretch them (efbet Лига's 10th round: 18–21 Sep, one match on 3 Dec).
-const LG_DIV = { efbet: 'd1', mrbit: 'd2', sw3: 'd3', nw3: 'd3', ne3: 'd3', se3: 'd3', u18: 'youth', u17: 'youth', u16: 'youth', u15: 'youth' };
+const LG_DIV = { efbet: 'd1', mrbit: 'd2', cup: 'cup', sw3: 'd3', nw3: 'd3', ne3: 'd3', se3: 'd3', u18: 'youth', u17: 'youth', u16: 'youth', u15: 'youth' };
 const spanLabel = (a, b) => { const x = sofiaParts(new Date(a).toISOString()), y = sofiaParts(new Date(b).toISOString());
   return x.m !== y.m ? `${x.d} ${x.m} – ${y.d} ${y.m}` : x.d === y.d ? `${x.d} ${x.m}` : `${x.d}–${y.d} ${x.m}`; };
 function buildRounds(matches, comps){
@@ -10985,7 +10995,7 @@ function buildRounds(matches, comps){
   for (const lg of Object.keys(LEAGUES)) {
     const byNo = new Map();
     for (const m of matches) if (m.league === lg && m.round != null && m.kickoff) { if (!byNo.has(m.round)) byNo.set(m.round, []); byNo.get(m.round).push(m); }
-    add(lg, LEAGUES[lg], [...byNo].sort((a, b) => a[0] - b[0]).map(([no, ms]) => ({ id: lg + '|' + no, no: Number(no), label: `Кръг ${no}`, ms })));
+    add(lg, LEAGUES[lg], [...byNo].sort((a, b) => a[0] - b[0]).map(([no, ms]) => ({ id: lg + '|' + no, no: Number(no), label: rndOpt(lg, Number(no)), ms })));
   }
   for (const c of comps) {
     const ms = matches.filter(m => m.league === c.key && m.kickoff);
@@ -11159,7 +11169,7 @@ function matchLinks(s, from = 0, to = 3){
   if (!ms.length) return '';
   const k = to - from;
   return `<div class="mlinks">${ms.slice(0, k).map(m => {
-    const lg = m.league, where = LEAGUES[lg] ? `${m.round} кръг` : (compOf(lg) || {}).name || '';
+    const lg = m.league, where = LEAGUES[lg] ? rndName(lg, m.round) : (compOf(lg) || {}).name || '';
     const score = m.status === 'finished' || m.status === 'live' ? `${m.home_score ?? ''}:${m.away_score ?? ''}` : '–';
     return `<button class="mlink" data-gomatch="${esc(lg)}|${esc(m.id)}" title="Страницата на мача, с всичко писано за него">${esc(teamName(m.home_name))} <b>${esc(score)}</b> ${esc(teamName(m.away_name))}<span class="muted">· ${esc(where)}</span><span class="mgo" aria-hidden="true">›</span></button>`;
   }).join('')}${ms.length > k ? `<span class="muted mmore">+ още ${ms.length - k} ${ms.length - k > 1 ? 'мача' : 'мач'}</span>` : ''}</div>`;

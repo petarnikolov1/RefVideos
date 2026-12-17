@@ -86,7 +86,7 @@ async function rankOthers(list: any[], keep: any[] = []) {
 }
 // Gong posts its reports within a day or two: recent matches are retried on the back-off schedule (up to 8 times),
 // a match older than 10 days gets one search
-const LEAGUE_NAME: Record<string, string> = { efbet: 'efbet Лига', mrbit: 'Втора лига' };
+const LEAGUE_NAME: Record<string, string> = { efbet: 'efbet Лига', mrbit: 'Втора лига', cup: 'Купа на България' };
 const maxTries = (m: any) => Date.now() - Date.parse(m.kickoff) > 10 * 864e5 ? 1 : 8;
 const BACKOFF_H = [0, 3, 12, 24, 72];
 
@@ -189,11 +189,12 @@ Deno.serve(async (req) => {
     try {
       const queue: any[] = await rpc('football_video_queue', { n });
       const teamRows: any[] = await rest(`football_standings?select=league,team_name&season=eq.${encodeURIComponent(L.SEASON)}`);
-      const teams: Record<string, Set<string>> = { efbet: new Set(), mrbit: new Set() };
-      for (const t of teamRows) teams[t.league]?.add(t.team_name);
+      // (the Bulgarian Cup: the clubs of both leagues, and its amateur clubs as the queue names them)
+      const teams: Record<string, Set<string>> = { efbet: new Set(), mrbit: new Set(), cup: new Set() };
+      for (const t of teamRows) { teams[t.league]?.add(t.team_name); if (t.league === 'efbet' || t.league === 'mrbit') teams.cup.add(t.team_name); }
       for (const m of queue) { teams[m.league]?.add(m.home_name); teams[m.league]?.add(m.away_name); }
-      const aliases = { efbet: L.teamAliases([...teams.efbet]), mrbit: L.teamAliases([...teams.mrbit]) } as Record<string, any>;
-      const qnames = { efbet: L.queryNames([...teams.efbet]), mrbit: L.queryNames([...teams.mrbit]) } as Record<string, Map<string, string>>;
+      const aliases = Object.fromEntries(Object.entries(teams).map(([k, t]) => [k, L.teamAliases([...t])])) as Record<string, any>;
+      const qnames = Object.fromEntries(Object.entries(teams).map(([k, t]) => [k, L.queryNames([...t])])) as Record<string, Map<string, string>>;
       for (const m of queue) {
         if (Date.now() - started > 100000) break;                       // stay well inside the time limit
         const cur: Record<string, any> = { short: m.short_video, long: m.long_video };
@@ -270,11 +271,12 @@ Deno.serve(async (req) => {
     try {
       const queue: any[] = await rpc('football_ref_queue', { n: nr4 });
       const teamRows: any[] = await rest(`football_standings?select=league,team_name&season=eq.${encodeURIComponent(L.SEASON)}`);
-      const teams: Record<string, Set<string>> = { efbet: new Set(), mrbit: new Set() };
-      for (const t of teamRows) teams[t.league]?.add(t.team_name);
+      // (the Bulgarian Cup: the clubs of both leagues, and its amateur clubs as the queue names them)
+      const teams: Record<string, Set<string>> = { efbet: new Set(), mrbit: new Set(), cup: new Set() };
+      for (const t of teamRows) { teams[t.league]?.add(t.team_name); if (t.league === 'efbet' || t.league === 'mrbit') teams.cup.add(t.team_name); }
       for (const m of queue) { teams[m.league]?.add(m.home_name); teams[m.league]?.add(m.away_name); }
-      const aliases = { efbet: L.teamAliases([...teams.efbet]), mrbit: L.teamAliases([...teams.mrbit]) } as Record<string, any>;
-      const qnames = { efbet: L.queryNames([...teams.efbet]), mrbit: L.queryNames([...teams.mrbit]) } as Record<string, Map<string, string>>;
+      const aliases = Object.fromEntries(Object.entries(teams).map(([k, t]) => [k, L.teamAliases([...t])])) as Record<string, any>;
+      const qnames = Object.fromEntries(Object.entries(teams).map(([k, t]) => [k, L.queryNames([...t])])) as Record<string, Map<string, string>>;
       for (const m of queue) {
         if (Date.now() - started > 100000) break;
         const home = qnames[m.league]?.get(m.home_name) ?? L.searchName(m.home_name), away = qnames[m.league]?.get(m.away_name) ?? L.searchName(m.away_name);

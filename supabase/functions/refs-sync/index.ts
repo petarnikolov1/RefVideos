@@ -175,7 +175,8 @@ Deno.serve(async (req) => {
     if (Date.now() - started > 100000) { off.stoppedEarly = true; break; }
     try {
       const a = R.parseAppointments(await page(x.url));
-      const round = a.round ?? x.round;
+      // (the cup's post body counts BFU's way: its title's round, already moved on, counts)
+      const round = x.league === 'cup' ? x.round ?? a.round : a.round ?? x.round;
       const { assigned, unmatched } = R.assign(a.items, await fixturesOf(x.league), round);
       off.posts++;
       for (const { item, match } of assigned) offRows.set(match.id, { match_id: match.id, league: x.league, season: R.SEASON, round: match.round ?? round, crew: item.crew,

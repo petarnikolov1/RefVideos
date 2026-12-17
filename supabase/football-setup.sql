@@ -185,7 +185,7 @@ $$;
 create or replace function public.football_ref_queue(n int) returns setof public.football_matches
 language sql stable security definer set search_path = '' as $$
   select * from public.football_matches m
-  where m.league in ('efbet', 'mrbit') and m.status = 'finished' and m.kickoff >= '2026-07-01' and m.kickoff < now() - interval '3 hours'
+  where m.league in ('efbet', 'mrbit', 'cup') and m.status = 'finished' and m.kickoff >= '2026-07-01' and m.kickoff < now() - interval '3 hours'
     and m.ref_tries < case when m.kickoff < now() - interval '10 days' then 1 else 3 end
     and (m.ref_checked_at is null or m.ref_checked_at < now() - case m.ref_tries when 0 then interval '0' when 1 then interval '20 hours' else interval '2 days' end)
   order by (m.kickoff > now() - interval '10 days') desc, m.ref_checked_at nulls first, m.kickoff desc

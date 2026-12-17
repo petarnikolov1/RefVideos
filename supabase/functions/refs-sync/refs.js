@@ -105,6 +105,15 @@ export function parseBfutList(html) {
 export function appointmentPost(title) {
   const t = String(title);
   if (!/съдийски\s+на[а-я]{4,8}ния/i.test(t)) return null;   // also the misspelt "Съдийски нанзачения 7 кръг"
+  // the Bulgarian Cup ("Съдийски назначения Sesame Купа на България - II кръг"): BFU counts its rounds from the 1/16 finals,
+  // the site from the preliminary round (bulgarian-football.com's kb-1 … kb-6), so "I кръг" is round 2 and the final round 6
+  if (/купа\s+на\s+българия/i.test(t) && !/суперкупа|афл|аматьор|женск|юнош|дюф|футзал/i.test(t)) {
+    if (/сезон\s*20\d\d/i.test(t) && !/сезон\s*2026\s*[/-]\s*(?:20)?27/i.test(t)) return null;
+    const f = t.match(/1\s*\/\s*(16|8|4|2)/), n = t.match(/\b([IVXL]+)\s+КРЪГ/i) || t.match(/(\d+)\s*(?:-?(?:ти|ви|ри|ми))?\s+кръг/i);
+    const round = /предварител/i.test(t) ? 1 : f ? { 16: 2, 8: 3, 4: 4, 2: 5 }[f[1]] : /(?<![\p{L}\/])финал/iu.test(t) ? 6
+      : n ? (/^\d+$/.test(n[1]) ? +n[1] : roman(n[1])) + 1 : null;
+    return { league: 'cup', round };
+  }
   if (/купа|cup|суперкупа|женск|юнош|дюф|футзал|plus|elite|елит/i.test(t)) return null;
   if (/сезон\s*20\d\d/i.test(t) && !/сезон\s*2026\s*[/-]\s*(?:20)?27/i.test(t)) return null;
   const league = /efbet/i.test(t) ? 'efbet' : /mr\.?\s*bit|втора/i.test(t) ? 'mrbit' : /трета|югозапад/i.test(t) ? 'sw3' : null;

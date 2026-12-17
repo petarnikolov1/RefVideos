@@ -987,11 +987,11 @@ async function scriptLogin(first, jar, username, password, diag) {
    teams' short names, the score, the stadium, and a blue camera button for each video a club uploaded (the home team's,
    sometimes the visitors' too), which plays https://ebfu.net/videoFile.php?stream_token=… (an MP4, any site can play it).
    The member's page pairs the cards with its own matches. */
-export const EBFU_LABEL = { efbet: 'efbet Лига', mrbit: 'ВПФЛ', sw3: 'В ЮЗ', nw3: 'В СЗ', ne3: 'В СИ', se3: 'В ЮИ', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
+export const EBFU_LABEL = { efbet: 'efbet Лига', mrbit: 'ВПФЛ', cup: 'Купа на България', sw3: 'В ЮЗ', nw3: 'В СЗ', ne3: 'В СИ', se3: 'В ЮИ', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
 // the archive's other competitions (their names keep a league from taking another group's number)
-const EBFU_OTHER = ['Купа', 'Купа АФЛ', 'Купа на България', 'ProCup', 'WU16', 'WU17', 'WU19', 'Жени', 'U19', 'U14', 'U13'];
+const EBFU_OTHER = ['Купа', 'Купа АФЛ', 'ProCup', 'WU16', 'WU17', 'WU19', 'Жени', 'U19', 'U14', 'U13'];
 // how the round's page names each league in its heading ("2026-2027, ЮгоЗападна IMPERIABET Трета Лига, 18 кръг")
-const EBFU_HEAD = { efbet: /efbet/i, mrbit: /втора\s+лига|впфл/i, sw3: /югозапад/i, nw3: /северозапад/i, ne3: /североизточ/i, se3: /югоизточ/i,
+const EBFU_HEAD = { efbet: /efbet/i, mrbit: /втора\s+лига|впфл/i, cup: /купа\s+на\s+българия/i, sw3: /югозапад/i, nw3: /северозапад/i, ne3: /североизточ/i, se3: /югоизточ/i,
   u18: /до\s*18|u\s*18/i, u17: /до\s*17|u\s*17/i, u16: /до\s*16|u\s*16/i, u15: /до\s*15|u\s*15/i };
 // the menu → { season (the one chosen), tiles: [{ label, comp, round }] }
 export function ebfuTiles(html) {
@@ -1073,14 +1073,18 @@ function ebfuSketch(html, from) {
   return { kb: Math.round(h.length / 1024), html: h.slice(i).replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '').replace(/\s(?:style|src|href|srcset|alt)="[^"]*"/gi, '')
     .replace(/stream_token=[\w.-]+/g, 'stream_token=…').replace(/\s+/g, ' ').slice(0, 24000) };
 }
-// body: { league, round, season?, comp? } → the round's cards. Never opens ebfu.net's start page: that ends the session.
+// body: { league, round, season?, comp?, days? } → the round's cards. The Bulgarian Cup's rounds may be numbered otherwise
+// on ebfu.net (the BFU counts from the 1/16 finals): its tiles are tried nearest number first, and the right page is the
+// one whose matches are on the round's days (days: ['12-13', …], month-day). Never opens ebfu.net's start page: that ends the session.
 async function ebfuWeekVideos(session, body, diag) {
   if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
   const league = String(body.league || ''), label = EBFU_LABEL[league], round = Math.floor(Number(body.round));
   if (!label || !(round > 0 && round < 99)) return { ok: false, error: 'unknown league or round' };
   const jar = jarFrom(session), keep = { keepSession: true }, expired = () => ({ ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' });
   let season = /^\d{4}-\d{4}$/.test(String(body.season || '')) ? String(body.season) : null;
-  let comp = /^\d{1,6}$/.test(String(body.comp || '')) ? String(body.comp) : null, comps = null, tried = new Set(), inspect = null;
+  const cup = league === 'cup', days = new Set((Array.isArray(body.days) ? body.days : []).map(String).filter(d => /^\d{1,2}-\d{1,2}$/.test(d)).slice(0, 40));
+  // (the cup: a cached number is the competition's, but its round may not be ours, so the menu is always read)
+  let comp = !cup && /^\d{1,6}$/.test(String(body.comp || '')) ? String(body.comp) : null, comps = null, tried = new Set(), inspect = null;
   const gone = pg => pg.toIndex || isLoginPage(pg.text, pg.url);
   // the menu: the season, and the league's competition numbers (a round's tile must be there)
   const readMenu = async () => {
@@ -1090,15 +1094,24 @@ async function ebfuWeekVideos(session, body, diag) {
     comps = {}; for (const x of t.tiles) if (x.label && !comps[x.label]) comps[x.label] = x.comp;
     season = season || t.season;
     if (!t.tiles.length || !/class="videoChampWeek/.test(a.text)) inspect = { ...inspect, menu: ebfuSketch(a.text, /showChampWeek/), tiles: t.tiles.length };
+    if (cup) {
+      const near = x => x.round === round ? 0 : x.round === round - 1 ? 1 : x.round === round + 1 ? 2 : 3 + Math.abs(x.round - round);
+      const ours = t.tiles.filter(x => x.label === label).sort((a, b) => near(a) - near(b));
+      return { cands: ours.map(x => x.comp + '-' + x.round), any: t.tiles.length > 0 };
+    }
     const mine = [...new Set(t.tiles.filter(x => x.label === label && x.round === round).map(x => x.comp))];
     // a menu read some other way may not name every competition: then the ones with this round, nearest-named first
     const rest = [...new Set(t.tiles.filter(x => x.round === round && !x.label).map(x => x.comp))];
     return { cands: [...mine, ...rest], any: t.tiles.length > 0 };
   };
-  const open = c => ebfuFetch(EBFU_ARCHIVE, jar, { ...keep, method: 'POST', body: new URLSearchParams({ selectSeason: season, showChampWeek: c + '-' + round }).toString(),
+  // c: a competition's number, or (the cup) "<competition>-<round>"
+  const open = c => ebfuFetch(EBFU_ARCHIVE, jar, { ...keep, method: 'POST', body: new URLSearchParams({ selectSeason: season, showChampWeek: c.includes('-') ? c : c + '-' + round }).toString(),
     contentType: 'application/x-www-form-urlencoded', referer: EBFU_ARCHIVE }, diag);
   // the right page names this league and round in its heading (or, without one, in its videos' titles)
-  const right = w => w.heading ? +((w.heading.match(/(\d+)\s*кръг\s*$/i) || [])[1] || 0) === round && EBFU_HEAD[league].test(w.heading)
+  const onDays = w => w.cards.some(c => c.when && days.has(c.when.mo + '-' + c.when.d));
+  const right = w => cup ? (w.heading ? EBFU_HEAD.cup.test(w.heading) && !/АФЛ/i.test(w.heading) : w.cards.length > 0 && w.cards.every(c => !c.comp || EBFU_HEAD.cup.test(c.comp)))
+      && (days.size && w.cards.some(c => c.when) ? onDays(w) : w.heading ? +((w.heading.match(/(\d+)\s*кръг\s*$/i) || [])[1] || 0) === round : w.cards.every(c => c.round === round))
+    : w.heading ? +((w.heading.match(/(\d+)\s*кръг\s*$/i) || [])[1] || 0) === round && EBFU_HEAD[league].test(w.heading)
     : w.cards.length > 0 && w.cards.every(c => c.round === round && (!c.comp || EBFU_HEAD[league].test(c.comp)));
   const tryComp = async c => {
     tried.add(c);
@@ -1119,10 +1132,10 @@ async function ebfuWeekVideos(session, body, diag) {
     const m = await readMenu();
     if (!m) return expired();
     if (!m.any) return { ok: false, relogin: true, error: "ebfu.net's video archive could not be read with this session. Connect again.", inspect };
-    for (const c of m.cands.filter(c => !tried.has(c)).slice(0, 3)) { got = await tryComp(c); if (got === 'expired') return expired(); if (got) break; }
+    for (const c of m.cands.filter(c => !tried.has(c)).slice(0, cup ? 4 : 3)) { got = await tryComp(c); if (got === 'expired') return expired(); if (got) break; }
     if (!got) return { ok: true, season, comps, cards: [], none: 'round', session: jarStr(jar), inspect };
   }
-  return { ok: true, season, comp: got.comp, comps, heading: got.w.heading, cards: got.w.cards, layout: got.w.layout, session: jarStr(jar), inspect };
+  return { ok: true, season, comp: cup ? got.comp.split('-')[0] : got.comp, comps, heading: got.w.heading, cards: got.w.cards, layout: got.w.layout, session: jarStr(jar), inspect };
 }
 
 /* ---------------- /ebfu/history, /ebfu/doc: a member's own matches on ebfu.net ----------------

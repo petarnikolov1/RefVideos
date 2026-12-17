@@ -203,7 +203,9 @@ ok(bl2.length === 2 && bl2[0].url === 'https://bfunion.bg/news/52231/9' && bl2[0
 ok(JSON.stringify(R.appointmentPost(bl2[0].title)) === '{"league":"mrbit","round":15}' && !R.appointmentPost(bl2[1].title)
   && R.appointmentPost('СЪДИЙСКИ НАЗНАЧЕНИЯ EFBET ЛИГА - XII КРЪГ СЕЗОН 2026/27 (ВСИЧКИ МАЧОВЕ)').round === 12
   && R.appointmentPost('СЪДИЙСКИ НАЗНАЧЕНИЯ MR BIT ВТОРА ЛИГА - ЕДИНАДЕСЕТИ КРЪГ СЕЗОН 2026/27').league === 'mrbit'
-  && !R.appointmentPost('Съдийски назначения Sesame Купа на България - II кръг') && !R.appointmentPost('СЪДИЙСКИ НАЗНАЧЕНИЯ EFBET ЛИГА - XII КРЪГ СЕЗОН 2025/26')
+  && JSON.stringify(R.appointmentPost('Съдийски назначения Sesame Купа на България - II кръг')) === '{"league":"cup","round":3}'
+  && R.appointmentPost('Съдийски назначения Sesame Купа на България - 1/4-финал').round === 4 && R.appointmentPost('Съдийски назначения Купа на България - предварителен кръг').round === 1
+  && R.appointmentPost('Съдийски назначения Купа на България - финал').round === 6 && !R.appointmentPost('Съдийски назначения Купа на АФЛ - II кръг') && !R.appointmentPost('Съдийски назначения Суперкупа на България') && !R.appointmentPost('СЪДИЙСКИ НАЗНАЧЕНИЯ EFBET ЛИГА - XII КРЪГ СЕЗОН 2025/26')
   && R.appointmentPost('Съдийски назначения -16 кръг на ЮгоЗападна IMPERIABET Трета Лига,').league === 'sw3'
   && R.appointmentPost('Съдийски нанзачения 7 кръг на ЮгоЗападна IMPERIABET Трета Лига').round === 7 && !R.appointmentPost('Съдийска комисия към ЗС на БФС - София - промени'), 'which posts are appointments, of which league and round (also misspelt)');
 const bfut = `<a wire:navigate href="https://bfu-tournaments.com/news/nakazaniia-treta-liga-iuzg-15-krieg" class="border"> <div><img src="/x.png"></div> <div class="flex"> <h5 class="text-base"> Наказания Трета лига ЮЗГ - 15 кръг</h5> <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--> <div class="mt-auto"> <time class="text-xs"> <!--[if BLOCK]><![endif]--> 2 ноември 2026 0:00 <!--[if ENDBLOCK]><![endif]--></time></div></div></a>`;

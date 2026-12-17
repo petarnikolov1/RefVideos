@@ -19,7 +19,7 @@ const menu = `<html><body><form id="form" name="form" method="post"><div>Вид�
   ok(t.season === '2026-2027', 'the season chosen: ' + t.season);
   ok(t.tiles.length === 62 && t.tiles.find(x => x.label === 'efbet Лига' && x.round === 15)?.comp === '1149' && t.tiles.find(x => x.label === 'В ЮЗ' && x.round === 18)?.comp === '1141',
     'every round tile with its competition: ' + t.tiles.length);
-  ok(Object.values(EBFU_LABEL).join(',') === 'efbet Лига,ВПФЛ,В ЮЗ,В СЗ,В СИ,В ЮИ,U18,U17,U16,U15', 'the tiles\' names for the ten leagues');
+  ok(Object.values(EBFU_LABEL).join(',') === 'efbet Лига,ВПФЛ,Купа на България,В ЮЗ,В СЗ,В СИ,В ЮИ,U18,U17,U16,U15', 'the tiles\' names for the ten leagues and the cup');
 }
 
 const play = (home, away, comp, by, tok) => `onclick="startPlayer('<span class=##robotoBlack16## style=##display: inline-block; color: #000; font-weight: 500;##>${home} - ${away}<span style=##color: #666; font-weight: 300;##>, ${comp} - </span>12 Кръг<span style=##color: #666;##>, Сезон: </span>2026-2027</span><br><span class=##robotoBlack13## style=##color: #666;##>Видеото е качено от ${by}</span>','https://ebfu.net/videoFile.php?stream_token=${tok}');"`;

@@ -11,9 +11,9 @@
 
 export const BASE = 'https://ebfu.net/teams/';
 // the competitions read, by ebfu's label: efbet Лига, Втора лига (ВПФЛ), the Third League's four groups (В ЮЗ South-West,
-// В СЗ North-West, В СИ North-East, В ЮИ South-East) and the elite youth groups U18–U15
+// В СЗ North-West, В СИ North-East, В ЮИ South-East), the elite youth groups U18–U15 and the Bulgarian Cup
 export const LEAGUES = { 'efbet Лига': 'efbet', 'ВПФЛ': 'mrbit', 'В ЮЗ': 'sw3', 'В СЗ': 'nw3', 'В СИ': 'ne3', 'В ЮИ': 'se3',
-  'U18': 'u18', 'U17': 'u17', 'U16': 'u16', 'U15': 'u15' };
+  'U18': 'u18', 'U17': 'u17', 'U16': 'u16', 'U15': 'u15', 'Купа на България': 'cup' };
 // the refereeing roles, as the site's other referee data writes them (football_officials.crew: { r, n })
 export const ROLES = {
   'главен съдия': 'ГС', 'асистент съдия 1': 'АС1', 'асистент съдия 2': 'АС2', 'четвърти съдия': '4-ТИ', 'вар': 'ВАР', 'авар': 'АВАР',

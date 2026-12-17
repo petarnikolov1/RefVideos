@@ -131,5 +131,19 @@ ok(!dueIds({}, k + 30 * 864e5).includes('mrbit:17:hebar:lokgo'), 'a match still 
 ok(!MS.due(ctx, {}, now).some(m => m.status === 'scheduled'), 'only played matches are searched');
 ok(MS.due(ctx, {}, now)[0]._t >= MS.due(ctx, {}, now).at(-1)._t, 'newest matches first');
 
+// the Bulgarian Cup: "Купа на България" goes to the cup's match only; the same clubs in the league days apart: the nearer
+{
+  const c = MS.context([
+    M('efbet:levski:ludo', 'efbet', '2026-12-06T17:00:00Z', 'finished', 'Левски София', 'Лудогорец'),
+    M('cup:2026-27:levski-sofiya:ludogorets', 'cup', '2026-12-15T16:00:00Z', 'finished', 'Левски София', 'Лудогорец'),
+    M('cup:2026-27:chernomorets:etar', 'cup', '2026-10-03T11:00:00Z', 'finished', 'Черноморец (Балчик)', 'Етър Велико Търново'),
+  ]);
+  const w = (t, at) => { const m = MS.whichMatch(t, Date.parse(at), c); return m ? m.id : null; };
+  ok(w('Левски срещу Лудогорец за Купата на България: съдията', '2026-12-13T10:00:00Z') === 'cup:2026-27:levski-sofiya:ludogorets', 'a cup headline: the cup match, not the league one');
+  ok(w('Левски надви Лудогорец след продължения', '2026-12-16T08:00:00Z') === 'cup:2026-27:levski-sofiya:ludogorets'
+    && w('Левски и Лудогорец завършиха 1:1', '2026-12-07T08:00:00Z') === 'efbet:levski:ludo', 'the same clubs a week apart: the nearer match');
+  ok(!w('Левски и Лудогорец за Суперкупата на България', '2026-12-16T08:00:00Z'), 'the Supercup is not the cup');
+  ok(MS.team('Черноморец (Балчик)').k !== MS.team('Черноморец 1919 Бургас').k, 'Черноморец (Балчик) is not Черноморец Бургас');
+}
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
