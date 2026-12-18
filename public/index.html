@@ -4521,7 +4521,7 @@ async function loadEventPool(force){
     const [ue, se, mk, dm, em, bd] = await Promise.all([
       SB.from('match_user_events').select('*').order('id').limit(20000),
       SB.from('match_events').select('match_id,league,events,stop').limit(3000),
-      SB.from('recording_marks').select('rec,match_id,k1,k2,e1,e2').limit(20000),
+      SB.from('recording_marks').select('rec,match_id,k1,k2,e1,e2,k3,e3,k4,e4,kp').limit(20000),
       SB.from('moment_dismissals').select('event_ref').limit(20000),
       SB.from('event_moments').select('event_ref,rec,a,b').limit(20000),
       SB.from('moment_broken').select('event_ref,set_by').limit(20000)]);
@@ -8423,7 +8423,7 @@ async function memberNames(ids){
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
-    const [{ data, error }, lg] = await Promise.all([SB.from('recording_marks').select('rec,k1,k2,e1,e2,set_by,auto').eq('match_id', id),
+    const [{ data, error }, lg] = await Promise.all([SB.from('recording_marks').select('rec,k1,k2,e1,e2,k3,e3,k4,e4,kp,set_by,auto').eq('match_id', id),
       SB.from('recording_mark_log').select('id,rec,half,old,new,set_by,at,moved').eq('match_id', id).order('at', { ascending: false }).limit(80)]);
     if (error) throw error;
     MARKS[id] = Object.fromEntries((data || []).map(r => [r.rec, r]));
@@ -8431,20 +8431,25 @@ async function loadMarks(id){
     await memberNames(MARKLOG[id].map(r => r.set_by));
   } catch (e) { MARKS[id] = MARKS[id] || {}; }
 }
-// "45+6" → { h: 1, m: 45, x: 6 }; "почивка" → the break
+// "45+6" → { h: 1, m: 45, x: 6 }; "почивка" → the break; a cup match's extra time, 2×15: "91"…"105+2" → h 3,
+// "106"…"120+3" → h 4; its penalty shootout ("дузпи") → h 6
 function parseMin(s){
   const t = String(s || '').trim().replace(/['’′]/g, '');
   if (/^(пвр|почивка|ht)$/i.test(t)) return { min: 'пвр', h: 0, m: 45, x: 0 };
+  if (/^(дузпи|дузпа|пп|наказателни удари|pens?|penalties|so)$/i.test(t)) return { min: 'дузпи', h: 6, m: null, x: 0 };
   const mm = t.match(/^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?$/);
   if (!mm) return { min: t || null, h: null, m: null, x: 0 };
   const m = +mm[1], x = mm[2] ? +mm[2] : 0;
-  return { min: x ? `${m}+${x}` : String(m), h: m <= 45 ? 1 : m <= 90 ? 2 : 3, m, x };
+  return { min: x ? `${m}+${x}` : String(m), h: m <= 45 ? 1 : m <= 90 ? 2 : m <= 105 ? 3 : 4, m, x };
 }
 // where the halves start in a recording → [first, second] (one marked: the other from the first half's added time and a
 // 15-minute break, and approximate)
 // where the halves start (k1, k2) and end (e1, e2) in a recording: what members marked, the rest worked out from it (est):
 // a half is 45 minutes and its added time (the statistics', else 2 and 4), the break 15 minutes
-const HALF_KEYS = ['k1', 'e1', 'k2', 'e2'];
+// a cup match's extra time (its two halves of 15 minutes: k3–e3, k4–e4) and its penalty shootout (kp), in the same way:
+// extra time about 5 minutes after the second half's end, a minute or two between its halves, the shootout about 5 after
+const ET_KEYS = ['k3', 'e3', 'k4', 'e4', 'kp'];
+const HALF_KEYS = ['k1', 'e1', 'k2', 'e2', ...ET_KEYS];
 function halves(mk, stop){
   if (!mk || HALF_KEYS.every(k => mk[k] == null)) return null;
   const len1 = (45 + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (45 + (stop && stop[1] != null ? stop[1] : 4)) * 60, brk = 15 * 60;
@@ -8456,20 +8461,40 @@ function halves(mk, stop){
   if (k2 == null) k2 = k1 + len1 + brk;
   if (e1 == null) e1 = k1 + len1;
   if (e2 == null) e2 = k2 + len2;
+  // extra time: from what is marked of it, else from the second half's end
+  const et = 15 * 60, x3 = (stop && stop[2] != null ? stop[2] : 1) * 60, x4 = (stop && stop[3] != null ? stop[3] : 1) * 60;
+  let { k3, e3, k4, e4, kp } = mk;
+  if (k3 == null && e3 != null) k3 = e3 - et - x3;
+  if (k4 == null && e4 != null) k4 = e4 - et - x4;
+  if (k4 == null && e3 != null) k4 = e3 + 120;
+  if (k3 == null && k4 != null) k3 = k4 - 120 - et - x3;
+  if (k3 == null) k3 = e2 + 5 * 60;
+  if (e3 == null) e3 = k3 + et + x3;
+  if (k4 == null) k4 = e3 + 120;
+  if (e4 == null) e4 = k4 + et + x4;
+  if (kp == null) kp = e4 + 5 * 60;
   // (k1 below 0: the recording started after the kick-off — marked so, or worked out from the second half)
-  return { k1, e1: Math.max(0, e1), k2: Math.max(0, k2), e2: Math.max(0, e2), est: Object.fromEntries(HALF_KEYS.map(k => [k, mk[k] == null])) };
+  return { k1, e1: Math.max(0, e1), k2: Math.max(0, k2), e2: Math.max(0, e2), k3, e3, k4, e4, kp, est: Object.fromEntries(HALF_KEYS.map(k => [k, mk[k] == null])) };
 }
 // a minute of the match → seconds into the recording: exactly where the minute starts (85' → 84:00 of the match), never before
 function recTime(ev, mk, stop){
   const k = halves(mk, stop);
-  if (!k || ev.m == null) return null;
-  const t = ev.h === 1 ? k.k1 + (ev.m - 1 + (ev.x || 0)) * 60 : ev.h === 2 ? k.k2 + (ev.m - 46 + (ev.x || 0)) * 60 : ev.h === 0 ? k.k2 - 45 : null;
-  return t == null ? null : { t: Math.max(0, t), approx: ev.h === 1 ? k.est.k1 : k.est.k2 };
+  if (!k || (ev.m == null && ev.h !== 6)) return null;
+  if (ev.h === 6) return { t: Math.max(0, k.kp), approx: k.est.kp };
+  const t = ev.h === 1 ? k.k1 + (ev.m - 1 + (ev.x || 0)) * 60 : ev.h === 2 ? k.k2 + (ev.m - 46 + (ev.x || 0)) * 60 : ev.h === 0 ? k.k2 - 45
+    : ev.h === 3 ? k.k3 + (ev.m - 91 + (ev.x || 0)) * 60 : ev.h === 4 ? k.k4 + (ev.m - 106 + (ev.x || 0)) * 60 : null;
+  return t == null ? null : { t: Math.max(0, t), approx: ev.h === 1 ? k.est.k1 : ev.h === 3 ? k.est.k3 : ev.h === 4 ? k.est.k4 : k.est.k2 };
 }
 // a moment of the recording → the minute of the match ('' before the kick-off)
 function minuteAt(t, mk, stop){
   const k = halves(mk, stop);
   if (!k || t == null) return '';
+  // (extra time and the shootout only once marked: a league match's recording goes on after the end too)
+  if (!k.est.kp && t >= k.kp) return 'дузпи';
+  if (!k.est.k3 || !k.est.k4) {
+    if (t >= k.k4) { const n = Math.floor((t - k.k4) / 60) + 106; return n > 120 ? '120+' + (n - 120) : String(n); }
+    if (t >= k.k3) { const n = Math.floor((t - k.k3) / 60) + 91; return n > 105 ? '105+' + (n - 105) : String(n); }
+  }
   if (t >= k.k2) { const n = Math.floor((t - k.k2) / 60) + 46; return n > 90 ? '90+' + (n - 90) : String(n); }
   if (!k.est.e1 && t >= k.e1) return 'почивка';   // after the first half's final whistle (as marked)
   if (t >= k.k1) { const n = Math.floor((t - k.k1) / 60) + 1; return n > 45 ? '45+' + (n - 45) : String(n); }
@@ -8478,7 +8503,7 @@ function minuteAt(t, mk, stop){
 const evSig = e => [e.k, e.min, e.n || '', e.p || ''].join('|');
 const EV_FIELDS = ['k', 'min', 'h', 'm', 'x', 'side', 'n', 'p', 'p2', 'why', 's'];
 const pickEv = u => { const o = {}; for (const f of EV_FIELDS) if (u[f] != null && u[f] !== '') o[f] = u[f]; return o; };
-const H_ORDER = { 1: 0, 0: 1, 2: 2, 3: 3, 9: 4 };
+const H_ORDER = { 1: 0, 0: 1, 2: 2, 3: 3, 4: 4, 6: 5, 9: 6 };
 // the statistics' events with the admins' corrections, and the members' own, in the order of the match
 const mergedEvents = m => evMerge(EVENTS[String(m.id)], MARKS[String(m.id)] || {});
 // (st: the match's statistics row and members' rows, as loadEvents keeps them; mk: its recordings' half marks)
@@ -8585,7 +8610,17 @@ const LOCK = '<svg class="evlock" viewBox="0 0 16 16" aria-hidden="true"><rect x
 const UNLOCK = '<svg class="evlock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 4.9-.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 const trash = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const pencil = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 2.3l2.4 2.4-8 8-3 .6.6-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-const EV_HALF = { 1: '1-во полувреме', 0: 'Почивка', 2: '2-ро полувреме', 3: 'Продължения', 9: 'След края' };
+const EV_HALF = { 1: '1-во полувреме', 0: 'Почивка', 2: '2-ро полувреме', 3: '1-во продължение', 4: '2-ро продължение', 6: 'Дузпи', 9: 'След края' };
+// a cup match that went to extra time (or may: its rows are offered to mark in the player); one with a penalty shootout
+const etMatch = (m, list) => m.league === 'cup' && (/продълж|дузпи/i.test(m.note || '') || (list || []).some(e => [3, 4, 6].includes(e.h)) || m.status !== 'finished' || m.home_score === m.away_score);
+const shootout = (m, list) => /дузпи/i.test(m.note || '') || (list || []).some(e => e.h === 6);
+// the shootout's score from its kicks: "дузпи 4:3" in the note, else the kicks scored
+function shootScore(m, list){
+  const n = String(m.note || '').match(/дузпи\s*(\d+)\s*[:-]\s*(\d+)/i);
+  if (n) return [+n[1], +n[2]];
+  const k = (list || []).filter(e => e.h === 6 && e.k === 'pen' && !e.gone);
+  return k.length ? [k.filter(e => e.side === 'h').length, k.filter(e => e.side === 'a').length] : null;
+}
 let EV_FORM = null;   // the event being added or corrected: { mid, key: 'new' | 'sig:…' | 'uid:…', where: 'page' | 'player', rec, t, min }
 let EV_DEL = null;    // the event (or the half's mark: 'half:k1', with its recording) about to be deleted: { mid, where, key, rec }
 // who may change or delete an event: the admin every one (the statistics', any member's public event, their own notes) but
@@ -8608,7 +8643,11 @@ function evListHtml(m, where, row, rec){
   let items = list;
   if (player || k) {
     const of = h => list.filter(e => e.h === h);
-    items = [{ half: 'k1', h: 1 }, ...of(1), { half: 'e1', h: 1 }, ...of(0), { half: 'k2', h: 2 }, ...of(2), { half: 'e2', h: 2 }, ...list.filter(e => ![0, 1, 2].includes(e.h))];
+    items = [{ half: 'k1', h: 1 }, ...of(1), { half: 'e1', h: 1 }, ...of(0), { half: 'k2', h: 2 }, ...of(2), { half: 'e2', h: 2 }];
+    // a cup match: extra time's two halves and the shootout, marked the same way
+    if (etMatch(m, list)) items.push({ half: 'k3', h: 3 }, ...of(3), { half: 'e3', h: 3 }, { half: 'k4', h: 4 }, ...of(4), { half: 'e4', h: 4 },
+      ...(shootout(m, list) || player ? [{ half: 'kp', h: 6 }, ...of(6)] : []));
+    items.push(...list.filter(e => !items.includes(e) && !e.half));
   }
   const ask = player && rec && MARK_ASK && MARK_ASK.mid === String(m.id) && MARK_ASK.rec === rec.key ? MARK_ASK : null;
   const halfRow = key => {
@@ -8623,7 +8662,8 @@ function evListHtml(m, where, row, rec){
       <div class="evf-b"><button class="small primary" data-mkyes>${ask.was != null ? 'Смени' : 'Отбележи въпреки това'}</button><button class="small" data-mkno>${ask.was != null ? 'Остави както е' : 'Откажи'}</button></div></div></li>`;
     }
     const t = k ? k[key] : null, est = k && k.est[key];
-    const min = key === 'k1' ? "1'" : key === 'e1' ? (stop[0] ? `45+${esc(stop[0])}'` : "45'") : key === 'k2' ? "46'" : (stop[1] ? `90+${esc(stop[1])}'` : "90'");
+    const min = key === 'k1' ? "1'" : key === 'e1' ? (stop[0] ? `45+${esc(stop[0])}'` : "45'") : key === 'k2' ? "46'" : key === 'e2' ? (stop[1] ? `90+${esc(stop[1])}'` : "90'")
+      : key === 'k3' ? "91'" : key === 'e3' ? "105'" : key === 'k4' ? "106'" : key === 'e4' ? "120'" : 'дузпи';
     const go = t != null ? `<button class="evt" data-evt="${halfGo(key, t)}" data-evr="${rec.i}"${est ? ' title="Изчислено от другите отбелязани моменти"' : ''}>${min}${est ? '≈' : ''}</button>` : `<span class="evt">${min}</span>`;
     const at = player ? `<span class="evw">${t != null ? (t < 0 ? `${hmsAt(t)}${est ? '≈' : ''}` : `в записа ${hms(t)}${est ? '≈' : ''}`) : 'не е отбелязано'}${t != null && !est && rec && rec.mk && rec.mk.auto ? ' · автоматично (от часовника)' : ''}</span>` : '';
     const bf = player && key === 'k1' ? (MARK_BEFORE && MARK_BEFORE.mid === String(m.id)
@@ -8640,8 +8680,8 @@ function evListHtml(m, where, row, rec){
   for (const ev of items) {
     if (ev.h !== half) {
       half = ev.h;
-      const add = half === 1 ? stop[0] : half === 2 ? stop[1] : null;
-      out.push(`<li class="evh"><span>${EV_HALF[half] != null ? EV_HALF[half] : 'Без минута'}</span>${add != null ? `<span class="evw">+${esc(add)} мин.</span>` : ''}</li>`);
+      const add = half === 1 ? stop[0] : half === 2 ? stop[1] : half === 3 ? stop[2] : half === 4 ? stop[3] : null, sc = half === 6 ? shootScore(m, list) : null;
+      out.push(`<li class="evh"><span>${EV_HALF[half] != null ? EV_HALF[half] : 'Без минута'}</span>${add != null ? `<span class="evw">+${esc(add)} мин.</span>` : ''}${sc ? `<span class="evw">${sc[0]}:${sc[1]}</span>` : ''}</li>`);
     }
     if (ev.half) { out.push(halfRow(ev.half)); continue; }
     if (EV_FORM && EV_FORM.mid === String(m.id) && EV_FORM.where === where && EV_FORM.key === evKey(ev)) { out.push(`<li class="evf">${evFormHtml(m, ev)}</li>`); continue; }
@@ -8763,7 +8803,7 @@ function evFormHtml(m, ev){
     : `<input type="hidden" name="private" value="on"><p class="evf-note">${LOCK}Лична бележка: вижда се само от вас и от тези, с които я споделите.</p>`;
   return `<form class="evform" data-evform="${esc(ev ? evKey(ev) : 'new')}" autocomplete="off">
     <div class="evf-r"><label>Събитие <select name="k">${EV_KIND.map(([k, l]) => opt(k, l, f.k === k)).join('')}</select></label>
-      <label>Минута <input type="text" name="min" value="${esc(f.min === 'пвр' ? 'почивка' : f.min || '')}" placeholder="23, 45+2, почивка" inputmode="text" size="7"></label>${at}
+      <label>Минута <input type="text" name="min" value="${esc(f.min === 'пвр' ? 'почивка' : f.min || '')}" placeholder="${m.league === 'cup' ? '23, 45+2, 105+1, дузпи' : '23, 45+2, почивка'}" inputmode="text" size="7"></label>${at}
       ${evVidMinOk() ? `<button type="button" class="small evminvid${EV_FORM.follow ? ' on' : ''}" data-evminvid aria-pressed="${!!EV_FORM.follow}" title="Минутата се взима от мястото във видеото">⌖ ${EV_FORM.follow ? 'Минутата следва видеото' : 'Минутата от видеото'}</button>${EV_FORM.follow ? '<span class="evw evminh">Пипнете място в лентата на видеото — минутата и секундата се попълват сами.</span>' : ''}` : ''}</div>
     <div class="evf-r"><label>Отбор <select name="side">${opt('h', esc(teamName(m.home_name)), f.side === 'h')}${opt('a', esc(teamName(m.away_name)), f.side === 'a')}${opt('', '—', !f.side)}</select></label>
       <label data-sf${goal ? '' : ' hidden'}>Резултат след гола <input type="text" name="s" value="${esc(f.s || '')}" placeholder="1-0" size="5"></label></div>
@@ -9271,6 +9311,9 @@ function markWarn(mk){
   if (has('k2') && has('e2') && (min('k2', 'e2') < 40 || min('k2', 'e2') > 65)) w.push(`2-ро полувреме ще трае ${Math.round(min('k2', 'e2'))} мин.`);
   if (has('e1') && has('k2') && (min('e1', 'k2') < 3 || min('e1', 'k2') > 35)) w.push(`Почивката ще трае ${Math.round(min('e1', 'k2'))} мин.`);
   if (!has('e1') && has('k1') && has('k2') && (min('k1', 'k2') < 50 || min('k1', 'k2') > 95)) w.push(`Между двете начала ще има ${Math.round(min('k1', 'k2'))} мин.`);
+  if (has('k3') && has('e3') && (min('k3', 'e3') < 13 || min('k3', 'e3') > 25)) w.push(`1-во продължение ще трае ${Math.round(min('k3', 'e3'))} мин.`);
+  if (has('k4') && has('e4') && (min('k4', 'e4') < 13 || min('k4', 'e4') > 25)) w.push(`2-ро продължение ще трае ${Math.round(min('k4', 'e4'))} мин.`);
+  if (has('e2') && has('k3') && (min('e2', 'k3') < 1 || min('e2', 'k3') > 20)) w.push(`Между редовното време и продълженията ще има ${Math.round(min('e2', 'k3'))} мин.`);
   return w;
 }
 // how many events a mark moves: those whose moment in the recording comes from the marks (the statistics', the typed minutes)
@@ -9346,8 +9389,10 @@ const parseBefore = s => { s = String(s || '').trim().replace(',', '.'); const m
 const hmsAt = s => s < 0 ? `${hms(-s)} преди началото на записа` : hms(s);
 const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); };
 // the four moments of a recording: where each half starts and ends; a jump goes a little before (to see the whistle)
-const HALF_ROWS = [['k1', 'Начало на 1-во полувреме'], ['e1', 'Край на 1-во полувреме'], ['k2', 'Начало на 2-ро полувреме'], ['e2', 'Край на 2-ро полувреме']];
-const HALF_NAME = { k1: 'Началото на 1-во полувреме', e1: 'Краят на 1-во полувреме', k2: 'Началото на 2-ро полувреме', e2: 'Краят на 2-ро полувреме' };
+const HALF_ROWS = [['k1', 'Начало на 1-во полувреме'], ['e1', 'Край на 1-во полувреме'], ['k2', 'Начало на 2-ро полувреме'], ['e2', 'Край на 2-ро полувреме'],
+  ['k3', 'Начало на 1-во продължение'], ['e3', 'Край на 1-во продължение'], ['k4', 'Начало на 2-ро продължение'], ['e4', 'Край на 2-ро продължение'], ['kp', 'Начало на дузпите']];
+const HALF_NAME = { k1: 'Началото на 1-во полувреме', e1: 'Краят на 1-во полувреме', k2: 'Началото на 2-ро полувреме', e2: 'Краят на 2-ро полувреме',
+  k3: 'Началото на 1-во продължение', e3: 'Краят на 1-во продължение', k4: 'Началото на 2-ро продължение', e4: 'Краят на 2-ро продължение', kp: 'Началото на дузпите' };
 const halfGo = (key, t) => Math.round(Math.max(0, t - (key[0] === 'k' ? 3 : 8)));
 // the player's details beside a recording: a mark of this moment (who may), the events with where the halves start and end (to mark, to jump to)
 function ebfuDetailsHtml(m, v, i){
