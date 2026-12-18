@@ -110,7 +110,8 @@ export function statsMinute(s) {
   const m = t.match(/^(\d{1,3})(?:\+(\d{1,2}))?/);
   if (!m) return { min: t, m: null, x: 0, h: null };
   const base = +m[1], x = m[2] ? +m[2] : 0;
-  return { min: t, m: base, x, h: base <= 45 ? 1 : base <= 90 ? 2 : 3 };
+  // (a cup match's extra time: 91–105 its first half, 106–120 its second, as the site counts them)
+  return { min: t, m: base, x, h: base <= 45 ? 1 : base <= 90 ? 2 : base <= 105 ? 3 : 4 };
 }
 // "9.Сантиаго Годой" / "МК.Младен Кашчелан (тр)" → { n: '9', p: 'Сантиаго Годой' }
 const person = s => { const m = String(s).trim().match(/^(?:(\d{1,3}|[A-ZА-Я]{1,3})\.)?\s*(.+?)(?:\s+\((?:вр|тр|пом\.?\s*тр|к)\))?$/u); return m ? { n: m[1] || '', p: m[2].trim() } : { n: '', p: String(s).trim() }; };
