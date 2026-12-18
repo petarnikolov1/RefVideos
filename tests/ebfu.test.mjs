@@ -115,6 +115,14 @@ const wide = `<html><body><div class="header">Иван Иванов <img src="..
   log = [];
   j = await call({ session: 'PHPSESSID=w', league: 'mrbit', round: 13, season: '2026-2027', comp: '1149' });
   ok(j.ok && j.comp === '1148' && j.cards.length === 2, 'a remembered number for another league is noticed (the heading names efbet Лига, not Втора лига)');
+  // the Bulgarian Cup: ebfu.net's tile says just "Купа" (next to "Купа АФЛ"); the right page is found by the round's days
+  const K = 'Купа', cupPage = `<html><body><div>Видео архив за сезон: 2026-2027, ${K}, 3 кръг</div>
+    ${card(K, 3, 'Вт 15, Дек в 18:00', 'Левски Сф', '2-1', 'Лудогорец', 'Георги Аспарухов - София', [play('ПФК Левски София', 'ПФК Лудогорец 1945', K, 'домакина', '77-1')])}</body></html>`;
+  menuNow = wideMenu.replace('<h3>Купа</h3><button type="submit" name="showChampWeek" value="1150-1">1</button>',
+    '<h3>Купа АФЛ</h3><button type="submit" name="showChampWeek" value="1160-3">3</button><h3>Купа</h3>' + [1, 2, 3].map(i => `<button type="submit" name="showChampWeek" value="1150-${i}">${i}</button>`).join(''));
+  pageFor = (comp, r) => comp === '1150' && r === '3' ? cupPage : comp === '1160' ? cupPage.replace(/Купа/g, 'Купа АФЛ') : roundPage(99);
+  j = await call({ session: 'PHPSESSID=c', league: 'cup', round: 3, days: ['12-11', '12-15'] });
+  ok(j.ok && j.comp === '1150' && j.cards.length === 1 && j.cards[0].videos[0].url.endsWith('77-1'), 'the cup under ebfu.net\'s "Купа" tile, not "Купа АФЛ": ' + JSON.stringify({ comp: j.comp, n: (j.cards || []).length, none: j.none }));
   menuNow = null; pageFor = null;
   // the round page sends a session that has ended to the start page: that page is never opened (it would end a live one)
   log = []; toStart = true;
