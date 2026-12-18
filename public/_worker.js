@@ -988,10 +988,12 @@ async function scriptLogin(first, jar, username, password, diag) {
    sometimes the visitors' too), which plays https://ebfu.net/videoFile.php?stream_token=… (an MP4, any site can play it).
    The member's page pairs the cards with its own matches. */
 export const EBFU_LABEL = { efbet: 'efbet Лига', mrbit: 'ВПФЛ', cup: 'Купа на България', sw3: 'В ЮЗ', nw3: 'В СЗ', ne3: 'В СИ', se3: 'В ЮИ', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
+// the Bulgarian Cup's tile: ebfu.net names it just "Купа" (as on its match lists), or written out
+const EBFU_CUP = new Set(['Купа на България', 'Купа']);
 // the archive's other competitions (their names keep a league from taking another group's number)
 const EBFU_OTHER = ['Купа', 'Купа АФЛ', 'ProCup', 'WU16', 'WU17', 'WU19', 'Жени', 'U19', 'U14', 'U13'];
 // how the round's page names each league in its heading ("2026-2027, ЮгоЗападна IMPERIABET Трета Лига, 18 кръг")
-const EBFU_HEAD = { efbet: /efbet/i, mrbit: /втора\s+лига|впфл/i, cup: /купа\s+на\s+българия/i, sw3: /югозапад/i, nw3: /северозапад/i, ne3: /североизточ/i, se3: /югоизточ/i,
+const EBFU_HEAD = { efbet: /efbet/i, mrbit: /втора\s+лига|впфл/i, cup: /купа(?!\s*афл)/i, sw3: /югозапад/i, nw3: /северозапад/i, ne3: /североизточ/i, se3: /югоизточ/i,
   u18: /до\s*18|u\s*18/i, u17: /до\s*17|u\s*17/i, u16: /до\s*16|u\s*16/i, u15: /до\s*15|u\s*15/i };
 // the menu → { season (the one chosen), tiles: [{ label, comp, round }] }
 export function ebfuTiles(html) {
@@ -1096,7 +1098,7 @@ async function ebfuWeekVideos(session, body, diag) {
     if (!t.tiles.length || !/class="videoChampWeek/.test(a.text)) inspect = { ...inspect, menu: ebfuSketch(a.text, /showChampWeek/), tiles: t.tiles.length };
     if (cup) {
       const near = x => x.round === round ? 0 : x.round === round - 1 ? 1 : x.round === round + 1 ? 2 : 3 + Math.abs(x.round - round);
-      const ours = t.tiles.filter(x => x.label === label).sort((a, b) => near(a) - near(b));
+      const ours = t.tiles.filter(x => EBFU_CUP.has(x.label)).sort((a, b) => near(a) - near(b));
       return { cands: ours.map(x => x.comp + '-' + x.round), any: t.tiles.length > 0 };
     }
     const mine = [...new Set(t.tiles.filter(x => x.label === label && x.round === round).map(x => x.comp))];
@@ -1109,7 +1111,7 @@ async function ebfuWeekVideos(session, body, diag) {
     contentType: 'application/x-www-form-urlencoded', referer: EBFU_ARCHIVE }, diag);
   // the right page names this league and round in its heading (or, without one, in its videos' titles)
   const onDays = w => w.cards.some(c => c.when && days.has(c.when.mo + '-' + c.when.d));
-  const right = w => cup ? (w.heading ? EBFU_HEAD.cup.test(w.heading) && !/АФЛ/i.test(w.heading) : w.cards.length > 0 && w.cards.every(c => !c.comp || EBFU_HEAD.cup.test(c.comp)))
+  const right = w => cup ? (w.heading ? EBFU_HEAD.cup.test(w.heading) && !/АФЛ|ProCup/i.test(w.heading) : w.cards.length > 0 && w.cards.every(c => !c.comp || EBFU_HEAD.cup.test(c.comp)))
       && (days.size && w.cards.some(c => c.when) ? onDays(w) : w.heading ? +((w.heading.match(/(\d+)\s*кръг\s*$/i) || [])[1] || 0) === round : w.cards.every(c => c.round === round))
     : w.heading ? +((w.heading.match(/(\d+)\s*кръг\s*$/i) || [])[1] || 0) === round && EBFU_HEAD[league].test(w.heading)
     : w.cards.length > 0 && w.cards.every(c => c.round === round && (!c.comp || EBFU_HEAD[league].test(c.comp)));
