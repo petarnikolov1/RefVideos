@@ -37,7 +37,8 @@ eq(B(3892.4 + 163), '47:43  0:1 0 0', '47:43');
 eq(B(5480), '71:27  1:2 0 1', 'the second yellow: a red');
 eq(B(3892.4 + 2835), '90:00 +2:15 1:2 0 1', 'the second half\'s added time');
 eq(B(6800), 'КРАЙ  1:2 0 1', 'after the end');
-eq(scoreboardAt(m, 'other', 3000), null, 'a recording without marks: none');
+{ const b = scoreboardAt(m, 'other', 1000, 6000); eq(b && b.clock, '16:17', 'no marks: the first half from 0:23'); eq(b && b.hs + ':' + b.as, '0:0', 'no marks: the score then'); }
+{ const b = scoreboardAt(m, 'other', 3000 + 40 * 60, 6000); eq(b && b.clock, '85:00', 'no marks: the second half from the recording\'s end'); eq(b && b.hs + ':' + b.as, '1:2', 'no marks: the goals by their minutes'); eq(b && b.ra, 1, 'no marks: the red'); }
 eq(scoreboardAt({ ...m, league: 'efbet' }, rec, 3000), null, 'efbet Лига: none (the TV has its own)');
 
 // red cards of the players on the pitch: the team sheet and the substitutions

@@ -8413,7 +8413,7 @@ const canMark = m => canAddEv(m) || canNote(m);
 const canPubNote = m => canMark(m);   // every member who can take notes in a match chooses: private or public
 async function loadEvents(m, again){
   const id = String(m.id), had = EVENTS[id], who = USER ? USER.id : '';
-  if (!NOTE_LG.has(m.league) || !SB || (!EVENT_LG.has(m.league) && !approved())) return;
+  if (!NOTE_LG.has(m.league) || !SB || (!EVENT_LG.has(m.league) && !approved() && !(EBFU_PLAYING && BOARD_LG.has(m.league)))) return;   // (youth: for anyone only while its recording plays, for the scoreboard)
   if (had && had !== 'loading' && had.who !== who) again = true;   // (someone else logged in: their own notes)
   if (had === 'loading' || (had && !again)) {   // (the member approved after the events were read: the marks now)
     if (approved() && !MARKS_ASKED.has(id)) { await loadMarks(id); eventsPaint(); }
@@ -9492,12 +9492,21 @@ function redsOnPitch(m, evs){
   return out;
 }
 const BOARD_LG = new Set(['mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15']);   // (efbet Лига's recordings are the TV's, with its own)
-function scoreboardAt(m, rec, t){
+// halves nobody marked (or a visitor, who can't read the marks): most ebfu.net recordings start at the kick-off and
+// cut the break, so the first half from 0:23 (the marked ones' middle) and the second from the recording's end
+const BOARD_K1 = 23;
+function boardMarks(mk, stop, dur){
+  if (mk && HALF_KEYS.some(k => mk[k] != null)) return mk;
+  const len1 = (45 + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (45 + (stop && stop[1] != null ? stop[1] : 4)) * 60;
+  const k2 = Math.max(BOARD_K1 + len1 + 60, dur > 0 ? dur - len2 - 60 : 0);
+  return { k1: BOARD_K1, k2 };
+}
+function scoreboardAt(m, rec, t, dur){
   if (!BOARD_LG.has(m.league)) return null;
-  const id = String(m.id), mk = (MARKS[id] || {})[rec], st = EVENTS[id];
+  const id = String(m.id), st = EVENTS[id];
   if (!st || st === 'loading' || st.err || t == null) return null;
-  const stop = (st.row && st.row.stop) || [], k = halves(mk, stop);
-  if (!k) return null;                                            // (no half marked: the clock can't be told)
+  const stop = (st.row && st.row.stop) || [], mk = boardMarks((MARKS[id] || {})[rec], stop, dur), k = halves(mk, stop);
+  if (!k) return null;
   const ms = s => { s = Math.max(0, Math.floor(s + 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const run = (from, base, len) => { const s = t - from; return s < len ? { clock: ms(base + s), add: '' } : { clock: ms(base + len), add: '+' + ms(s - len) }; };
   const list = mergedEvents(m), et = etMatch(m, list);
@@ -9558,8 +9567,8 @@ function ebfuPlay(m, i, at){
   const items = got.v.map((v, j) => { const by = ebfuBy(m, v);
     return { id: `ebfu:${m.league}:${m.id}:${j}`, title: `${teamName(m.home_name)} ${sc} ${teamName(m.away_name)}${two && by ? ` · запис на ${teamName(by)}` : ''}`,
       kind: 'file', src: v.url, alt: '/ebfu/file?u=' + encodeURIComponent(v.url), cors: false, heavy: true, retry: true, host: 'ebfu.net', href: v.url,
-      matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t), matchClock: t => matchClockAt(m, recKey(m, v, j), t), rec: recKey(m, v, j), events: () => evBarList(m, recKey(m, v, j)),
-      scoreboard: t => scoreboardAt(m, recKey(m, v, j), t) }; });
+      matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t), matchClock: t => matchClockAt(m, recKey(m, v, j), t), rec: recKey(m, v, j), events: () => EVENT_LG.has(m.league) || approved() ? evBarList(m, recKey(m, v, j)) : [],
+      scoreboard: (t, d) => scoreboardAt(m, recKey(m, v, j), t, d) }; });
   const h = matchHref(m) + '/full';
   if (location.hash !== h) { history.pushState({ vp: 1 }, '', h); EBFU_PUSHED = true; } else EBFU_PUSHED = false;
   EBFU_PLAYING = true;
