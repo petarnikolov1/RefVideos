@@ -8094,10 +8094,31 @@ function ebfuKeep(lg, round, cards, layout){
     matches: lost.map(m => ({ home: m.home_name, away: m.away_name, score: m.home_score != null ? m.home_score + ':' + m.away_score : null, kickoff: m.kickoff })),
     left: left.map(c => c.alts || [[c.home, c.away]]), layout: layout || '',
     cards: cards.map(c => ({ alts: c.alts || [[c.home, c.away]], when: c.when, score: c.score, videos: c.videos.length })) });
+  ebfuScores(lg, ours, pairs);
   EBFU_V.r[lg + '|' + round] = now;
   const keys = Object.keys(EBFU_V.m);   // a season of looking stays small: the newest 600 matches
   if (keys.length > 600) keys.sort((a, b) => EBFU_V.m[a].at - EBFU_V.m[b].at).slice(0, keys.length - 600).forEach(x => delete EBFU_V.m[x]);
   saveJSON(EBFU_VID_KEY, EBFU_V);
+}
+// The Third League's and the youth groups' results come from bulgarian-football.com, which has turned our server away
+// since 30 Nov 2026; ebfu.net's archive shows each match's score. A played match of the round still without a result takes
+// the archive's score (turned to our sides when the card lists the clubs the other way round), on the page at once, and
+// is saved for everyone when the member is approved (ebfu_scores, supabase/ebfu-scores.sql: only matches without a result).
+const EBFU_SCORE_ASKED = new Map();
+const EBFU_SCORE_LG = new Set(['sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15']);
+function ebfuScores(lg, ours, pairs){
+  if (!EBFU_SCORE_LG.has(lg)) return;
+  const rows = [];
+  for (const m of ours) {
+    const c = pairs.get(String(m.id));
+    if (!c || !Array.isArray(c.score) || m.home_score != null || !(Date.parse(m.kickoff) < Date.now() - 90 * 60e3)) continue;
+    const [h, a] = c.swap ? [c.score[1], c.score[0]] : c.score;
+    Object.assign(m, { home_score: h, away_score: a, status: 'finished' });
+    rows.push({ id: String(m.id), h, a });
+  }
+  if (!rows.length) return;
+  if (VIEW === 'results') renderResults();
+  if (SB && approved()) SB.rpc('ebfu_scores', { p_rows: rows.slice(0, 40) }).then(({ error }) => { if (error) log('Results from ebfu.net could not be saved: ' + error.message); });
 }
 // ebfu.net names the clubs its own way ("Локомотив Пд U17" for "Локомотив 1926 (Пловдив)"): the names are compared
 // word by word, the towns' short forms spelled out; the day, the kick-off and the score settle the rest
@@ -8140,7 +8161,7 @@ function ebfuPair(ours, cards){
   const out = new Map(), used = new Set();
   for (const [, id, i, swap] of all) if (!out.has(id) && !used.has(i)) {
     const c = cards[i];
-    out.set(id, swap ? { ...c, videos: c.videos.map(v => ({ ...v, by: v.by === 'home' ? 'away' : v.by === 'away' ? 'home' : v.by })) } : c);
+    out.set(id, swap ? { ...c, swap: true, videos: c.videos.map(v => ({ ...v, by: v.by === 'home' ? 'away' : v.by === 'away' ? 'home' : v.by })) } : c);
     used.add(i);
   }
   return out;
@@ -10454,6 +10475,10 @@ function renderResults(force){
     return isMoved(m, cores) ? `Отложен, ${w} на ${sofiaParts(m.kickoff).d} ${sofiaParts(m.kickoff).m}` : ''; };
   const withVid = list.filter(m => m.short_video || m.long_video || otherVids(m).length).length, finished = list.filter(m => m.status === 'finished').length;
   const recs = list.filter(m => (EBFU_V.m[lg + '|' + m.id] || { v: [] }).v.length).length;
+  // played matches of the Third League or a youth group without a result: the round's scores from ebfu.net's archive
+  // (a connected member; the round at most once an hour)
+  if (EBFU && EBFU_SCORE_LG.has(lg) && Date.now() - Math.max(EBFU_V.r[lg + '|' + r] || 0, EBFU_SCORE_ASKED.get(lg + '|' + r) || 0) > 3600e3
+    && list.some(m => m.round === r && m.home_score == null && Date.parse(m.kickoff) < Date.now() - 3 * 3600e3)) { EBFU_SCORE_ASKED.set(lg + '|' + r, Date.now()); ebfuLook(lg, r); }
   const key = [lg, r, d.ver, SHEETS.ver, recs, [...FB.open].join(',')].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;   // keep playing videos alive across background refreshes
   if (!force && keepPlayer(box, lg)) return;
