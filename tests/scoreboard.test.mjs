@@ -1,0 +1,63 @@
+// The scoreboard in the corner of a whole match's recording: the clock to the second from the halves' marks (45:00 with
+// the added time under it, ПВ, КРАЙ), the score and the red cards of the players on the pitch at that moment (a coach,
+// a substitute on the bench or a player already substituted doesn't leave his team short; with 6 left the match stops).
+// Runs the page's own code, taken from public/index.html.  node tests/scoreboard.test.mjs
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return html.slice(i, j); };
+const src = `
+let MARKS = {}, EVENTS = {}, SHEETS = { byMatch: new Map() }, LIST = [];
+const mergedEvents = () => LIST, etMatch = () => false;
+export const set = o => { MARKS = o.MARKS || MARKS; EVENTS = o.EVENTS || EVENTS; LIST = o.LIST || LIST; if (o.sheet) SHEETS.byMatch.set(o.sheet[0], o.sheet[1]); };
+` + cut('function parseMin(s){', 'const evSig = ') + cut('const evNameKey = ', '\n') + '\n' + cut('const teamName = ', '\n') + '\n'
+  + cut('const teamAbbr = ', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs };\n';
+const dir = mkdtempSync(join(tmpdir(), 'sb-')), file = join(dir, 'sb.mjs');
+writeFileSync(file, src);
+const { scoreboardAt, parseMin, set, teamAbbrs } = await import(file);
+let fails = 0;
+const eq = (a, b, w) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(ok ? 'PASS' : 'FAIL', w, ok ? '' : JSON.stringify(a)); if (!ok) fails++; };
+
+// Национал – Локомотив 1926, U17, 13th round: the halves marked in the home club's recording and the members' events
+const m = { id: 'u17:x', league: 'u17', home_name: 'Национал (София)', away_name: 'Локомотив 1926 (Пловдив)' }, rec = 'r1';
+const ev = (k, side, min, t, p, p2) => ({ k, side, ...parseMin(String(min)), rec: t == null ? null : rec, t, p, p2 });
+set({ MARKS: { 'u17:x': { r1: { k1: 182.7, e1: 2909.2, k2: 3892.4, e2: 6768.6 } } }, EVENTS: { 'u17:x': { row: null, user: [] } },
+  LIST: [ev('goal', 'a', 44, 2780, 'Деян Бетов'), ev('y', 'a', 67, 5176.2, 'Даниел Лилковски'), ev('goal', 'h', 68, 5256.3, 'Алекс Ахмедов'),
+    ev('goal', 'a', 70, 5335.3, 'Мустафа Алиев'), ev('yr', 'a', 72, 5471.3, 'Даниел Лилковски')] });
+const B = t => { const b = scoreboardAt(m, rec, t); return b && [b.clock, b.add, `${b.hs}:${b.as}`, b.rh, b.ra].join(' '); };
+eq(teamAbbrs(m), ['НАЦ', 'ЛОК'], 'team codes');
+eq(B(100), '0:00  0:0 0 0', 'before the kick-off');
+eq(B(182.7 + 1200), '20:00  0:0 0 0', '20 minutes in, to the second');
+eq(B(2785), '43:22  0:1 0 0', 'right after the goal');
+eq(B(182.7 + 2720), '45:00 +0:20 0:1 0 0', 'the first half\'s added time');
+eq(B(3400), 'ПВ  0:1 0 0', 'half time');
+eq(B(3892.4 + 163), '47:43  0:1 0 0', '47:43');
+eq(B(5480), '71:27  1:2 0 1', 'the second yellow: a red');
+eq(B(3892.4 + 2835), '90:00 +2:15 1:2 0 1', 'the second half\'s added time');
+eq(B(6800), 'КРАЙ  1:2 0 1', 'after the end');
+eq(scoreboardAt(m, 'other', 3000), null, 'a recording without marks: none');
+eq(scoreboardAt({ ...m, league: 'efbet' }, rec, 3000), null, 'efbet Лига: none (the TV has its own)');
+
+// red cards of the players on the pitch: the team sheet and the substitutions
+const SUR = ['Аров', 'Боев', 'Вълев', 'Гошев', 'Дянков', 'Енев', 'Жеков', 'Зарев', 'Илиев', 'Йотов', 'Кънев'];
+const xi = n => SUR.map((x, i) => ({ n: String(i + 1), name: `${n} Бащин ${x}` }));
+set({ sheet: ['u17:x', { found: true, home: { xi: xi('Домакин'), subs: [{ n: '12', name: 'Резерва Бащин Пейков' }, { n: '14', name: 'Смяна Бащин Влизащ' }], coach: 'Треньор Бащин Главен' },
+  away: { xi: xi('Гост'), subs: [] } }] });
+const t0 = 3892.4;
+set({ LIST: [
+  ev('r', 'h', 50, t0 + 300, 'Треньор Главен'),           // the coach: no player less
+  ev('r', 'h', 52, t0 + 420, '12 Резерва Пейков'),         // a substitute on the bench: none
+  ev('sub', 'h', 55, t0 + 600, 'Смяна Влизащ', 'Домакин Вълев'),
+  ev('r', 'h', 60, t0 + 900, 'Домакин Вълев'),            // already substituted: none
+  ev('r', 'h', 62, t0 + 1000, 'Смяна Влизащ'),             // came on, then sent off: one
+  ev('r', 'h', 64, t0 + 1100, '5 Домакин Дянков'),           // two
+  ev('r', 'a', 65, t0 + 1150, 'Гост Аров'), ev('r', 'a', 66, t0 + 1200, 'Гост Боев'), ev('yr', 'a', 67, t0 + 1250, 'Гост Вълев'),
+  ev('r', 'a', 68, t0 + 1300, 'Гост Гошев'),
+] });
+eq(B(t0 + 1110), '63:30  0:0 2 0', 'coach, bench and a substituted player don\'t count: 2 reds, 9 on the pitch');
+eq(B(t0 + 1310), '66:50  0:0 2 4', 'four reds: 7 players');
+set({ LIST: [...Array.from({ length: 5 }, (_, i) => ev('r', 'a', 60 + i, t0 + 900 + i * 60, 'Гост ' + SUR[i]))] });
+eq(B(t0 + 1200), 'ПРЕКР.  0:0 0 5', 'a fifth red: 6 players, the match is stopped');
+console.log(fails ? fails + ' FAILED' : 'all passed'); if (fails) process.exitCode = 1;

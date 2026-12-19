@@ -9433,6 +9433,79 @@ function matchMinuteLabel(m, rec, t){
   const n = Math.floor((t - k.k1) / 60) + 1;
   return ap('k1') + (n > 45 ? `45+${n - 45}′` : `${n}′`);
 }
+// the scoreboard in the corner of a whole match's recording (the lower leagues' recordings have none of their own): the
+// match's clock to the second from the halves' marks (45:00 with the added time under it, ПВ, КРАЙ), the score and the
+// red cards at that moment of the recording, from the events placed in it (marked there, else from their minute)
+const teamAbbr = n => { const w = teamName(n).replace(/[„“"'()]/g, '').split(/\s+/).filter(x => /\p{L}/u.test(x)); return (w[0] || '').slice(0, 3).toUpperCase(); };
+function teamAbbrs(m){
+  let h = teamAbbr(m.home_name), a = teamAbbr(m.away_name);
+  if (h === a) {   // (Локомотив – Локомотив: the first letter and the start of the second word)
+    const two = n => { const w = teamName(n).split(/\s+/).filter(x => /\p{L}/u.test(x)); return ((w[0] || '')[0] + (w[1] || w[0] || '').slice(0, 2)).toUpperCase(); };
+    h = two(m.home_name); a = two(m.away_name);
+  }
+  return [h, a];
+}
+// red cards of the players on the pitch, by side: a red for the coach, a substitute on the bench or a player already
+// substituted doesn't leave his team a player short (the team sheet says who started; substitutions change it)
+function redsOnPitch(m, evs){
+  const sh = SHEETS.byMatch.get(String(m.id)), out = { h: 0, a: 0 };
+  const field = {}, coach = {};
+  for (const sd of ['h', 'a']) {
+    const t = sh && sh.found && (sd === 'h' ? sh.home : sh.away);
+    if (t && t.xi && t.xi.length) {
+      field[sd] = new Set(t.xi.map(p => evNameKey(p.name)));
+      field[sd].known = new Set([...t.xi, ...(t.subs || [])].map(p => evNameKey(p.name)));
+      coach[sd] = t.coach ? evNameKey(t.coach) : '';
+    }
+  }
+  for (const e of evs) {
+    const sd = e.side;
+    if (sd !== 'h' && sd !== 'a') continue;
+    const f = field[sd], who = evNameKey(e.p);
+    if (e.k === 'sub') { if (f) { if (e.p2) f.delete(evNameKey(e.p2)); if (e.p) f.add(who); } continue; }
+    if (e.k !== 'r' && e.k !== 'yr') continue;
+    if (!f || !who) { out[sd]++; continue; }                     // (no team sheet, or no name: counted)
+    if (who === coach[sd] || (f.known.has(who) && !f.has(who))) continue;   // the coach, the bench, someone already off
+    f.delete(who); out[sd]++;                                     // (a name the sheet doesn't know: counted too)
+  }
+  return out;
+}
+const BOARD_LG = new Set(['mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15']);   // (efbet Лига's recordings are the TV's, with its own)
+function scoreboardAt(m, rec, t){
+  if (!BOARD_LG.has(m.league)) return null;
+  const id = String(m.id), mk = (MARKS[id] || {})[rec], st = EVENTS[id];
+  if (!st || st === 'loading' || st.err || t == null) return null;
+  const stop = (st.row && st.row.stop) || [], k = halves(mk, stop);
+  if (!k) return null;                                            // (no half marked: the clock can't be told)
+  const ms = s => { s = Math.max(0, Math.floor(s + 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const run = (from, base, len) => { const s = t - from; return s < len ? { clock: ms(base + s), add: '' } : { clock: ms(base + len), add: '+' + ms(s - len) }; };
+  const list = mergedEvents(m), et = etMatch(m, list);
+  let c;
+  if (t < k.k1) c = { clock: '0:00', add: '' };
+  else if (t < k.e1) c = run(k.k1, 0, 2700);
+  else if (t < k.k2) c = { clock: 'ПВ', add: '' };
+  else if (t < k.e2) c = run(k.k2, 2700, 2700);
+  else if (!et) c = { clock: 'КРАЙ', add: '' };
+  else if (t < k.k3) c = { clock: '90:00', add: '' };
+  else if (t < k.e3) c = run(k.k3, 5400, 900);
+  else if (t < k.k4) c = { clock: '105:00', add: '' };
+  else if (t < k.e4) c = run(k.k4, 6300, 900);
+  else c = { clock: t < k.kp ? 'КРАЙ' : 'ДУЗПИ', add: '' };
+  // the events up to this moment of the recording: a minute without a moment counts from the middle of its minute
+  const at = [];
+  for (const e of list) {
+    if (e.gone || e.half || e.priv || e.h === 6) continue;
+    let x = null;
+    if (e.rec === rec && e.t != null) x = e.t;
+    else { const r = recTime(e, mk, stop); if (r) x = r.t + 30; }
+    if (x != null && x <= t) at.push([x, e]);
+  }
+  at.sort((a, b) => a[0] - b[0]);
+  const evs = at.map(x => x[1]), goal = sd => evs.filter(e => (e.k === 'goal' || e.k === 'pen' || e.k === 'og') && e.side === sd).length;
+  const red = redsOnPitch(m, evs), [hc, ac] = teamAbbrs(m);
+  const over = red.h >= 5 || red.a >= 5;                          // (a team down to 6: the match is stopped)
+  return { hc, ac, hs: goal('h'), as: goal('a'), rh: red.h, ra: red.a, clock: over ? 'ПРЕКР.' : c.clock, add: over ? '' : c.add, stop: over };
+}
 // a match's events on the player's bar: where each is in this recording (marked there, else from its minute and the
 // halves: the middle of the minute), with a line for the tip („67′ Жълт картон: 4 Иван Колев“)
 const EV_BAR_NAME = { off: 'Засада', goal: 'Гол', pen: 'Гол от дузпа', og: 'Автогол', miss: 'Пропусната дузпа', y: 'Жълт картон', yr: 'Втори жълт картон', r: 'Червен картон', sub: 'Смяна', var: 'ВАР', void: 'ВАР', dispute: 'Спор', warn: 'Устно предупреждение', left: 'Напусна' };
@@ -9464,11 +9537,13 @@ function ebfuPlay(m, i, at){
   const items = got.v.map((v, j) => { const by = ebfuBy(m, v);
     return { id: `ebfu:${m.league}:${m.id}:${j}`, title: `${teamName(m.home_name)} ${sc} ${teamName(m.away_name)}${two && by ? ` · запис на ${teamName(by)}` : ''}`,
       kind: 'file', src: v.url, alt: '/ebfu/file?u=' + encodeURIComponent(v.url), cors: false, heavy: true, retry: true, host: 'ebfu.net', href: v.url,
-      matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t), matchClock: t => matchClockAt(m, recKey(m, v, j), t), rec: recKey(m, v, j), events: () => evBarList(m, recKey(m, v, j)) }; });
+      matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t), matchClock: t => matchClockAt(m, recKey(m, v, j), t), rec: recKey(m, v, j), events: () => evBarList(m, recKey(m, v, j)),
+      scoreboard: t => scoreboardAt(m, recKey(m, v, j), t) }; });
   const h = matchHref(m) + '/full';
   if (location.hash !== h) { history.pushState({ vp: 1 }, '', h); EBFU_PUSHED = true; } else EBFU_PUSHED = false;
   EBFU_PLAYING = true;
   loadEvents(m);
+  if (LEAGUES[m.league]) loadSheets(m.league, [m]);   // (who is on the pitch, for the scoreboard's red cards)
   VPlayer.open({ items, index: Math.min(i, items.length - 1), at: at > 0 ? at : 0, tab: NOTE_LG.has(m.league) && approved() ? 'info' : 'queue',
     details: (x, box) => {
       const j = items.indexOf(x), v = got.v[j] || {}, by = got.v.length > 1 && ebfuBy(m, v);

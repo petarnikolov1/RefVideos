@@ -177,6 +177,20 @@
   @media (prefers-reduced-motion:reduce){ .vp-skip .ar i{animation:none;opacity:1} }
   .vp-touch{display:none;color:#98a1ad;font-size:12px;margin:14px 4px 0;line-height:1.6}
   @media (pointer:coarse){ .vp-touch{display:block} }
+  /* the scoreboard in the corner of a whole match's recording (item.scoreboard(t)): chalk on mown grass, the clock first;
+     the added time in a white tab under the clock, the red cards standing on the board's top edge over the team (one card, then ×2, ×3, ×4) */
+  .vp-sb{position:absolute;left:10px;top:16px;z-index:2;pointer-events:none;transform-origin:0 0;transition:top .2s,left .2s;font-family:'Sofia Sans Condensed','Sofia Sans',system-ui,sans-serif}
+  .vp-sbb{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:5px;background:repeating-linear-gradient(90deg,#2a7a4b 0 12px,#2f8552 12px 24px);border:1.5px solid rgba(255,255,255,.9);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);font-weight:800;font-size:13px;white-space:nowrap}
+  .vp-sbb .n{font-family:'Sofia Sans Extra Condensed','Sofia Sans Condensed',sans-serif;font-variant-numeric:tabular-nums;font-weight:800}
+  .vp-sbb .clk{position:relative;display:inline-flex;justify-content:center;font-size:17px}
+  .vp-sbb .clk.stop{font-size:14px;background:#ef3b36;padding:0 5px;border-radius:3px;line-height:18px}
+  .vp-sbb .add{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;padding:0 5px;border-radius:0 0 4px 4px;background:#fff;color:#0f2a1e;font-size:13px;line-height:16px;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .vp-sbb .sep{width:1.5px;align-self:stretch;margin:4px 0;background:rgba(255,255,255,.8)}
+  .vp-sbb .tm{position:relative}
+  .vp-sbb .rc{position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);display:flex;gap:2px}
+  .vp-sbb .rc i{display:block;width:7px;height:10px;border-radius:1.5px;background:#ef3b36;box-shadow:0 0 0 1px #fff}
+  .vp-sbb .rc{align-items:flex-end;gap:3px} .vp-sbb .rc b{font-size:12px;font-weight:900;line-height:10px;color:#fff;text-shadow:0 0 2px #000,0 1px 2px #000}
+  .vp-sbb .sc{font-size:18px}
   .vp-badges{position:absolute;right:10px;top:58px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:3}
   .vp-badge{display:flex;align-items:center;gap:2px;background:rgba(0,0,0,.62);border-radius:18px;padding:0 0 0 11px;font-weight:700;font-size:13px;height:34px}
   button.vp-badge.mute{appearance:none;border:0;color:#fff;font:inherit;font-weight:700;font-size:13px;gap:6px;padding:0 13px 0 9px;cursor:pointer;background:rgba(220,38,38,.85)}
@@ -269,7 +283,7 @@
   `;
 
   /* ───────────── the player's parts ───────────── */
-  let R, ST, LAYER, POSTER, FRAME, SHIELD, CENTER, FLASH, SKIPEL, BADGES, MENU, NEXTC, MSG, NOTE, SIDE, PANE, TITLE, POS, SEEK, BUF, PLAYED, KNOB, TIP, TIME;
+  let R, SBD, ST, LAYER, POSTER, FRAME, SHIELD, CENTER, FLASH, SKIPEL, BADGES, MENU, NEXTC, MSG, NOTE, SIDE, PANE, TITLE, POS, SEEK, BUF, PLAYED, KNOB, TIP, TIME;
   const V = [];
   let items = [], idx = 0, opt = {}, mode = '', cur = 0, tab = 'queue';
   // the sound as last left: muted or not (a stored volume that makes no sense is full volume: the player has no volume slider)
@@ -293,6 +307,7 @@
       <div class="vp-stage" tabindex="-1">
         <div class="vp-layer"><div class="vp-poster"></div><video playsinline preload="auto"></video><video playsinline preload="auto" hidden></video><div class="vp-frame" hidden></div></div>
         <div class="vp-shield"></div>
+        <div class="vp-sb" hidden aria-hidden="true"></div>
         <div class="vp-center"><button class="vp-btn vp-big sm" data-a="prev" aria-label="Предишно">${IC.prev}</button><button class="vp-btn vp-big" data-a="toggle" aria-label="Пусни">${IC.play}</button><button class="vp-btn vp-big sm" data-a="next" aria-label="Следващо">${IC.next}</button></div>
         <div class="vp-flash" aria-live="polite"></div>
         <div class="vp-skip" aria-live="polite"><span class="ar" aria-hidden="true"><i></i><i></i><i></i></span><b></b></div>
@@ -333,7 +348,7 @@
     document.body.appendChild(R);
     const q = s => R.querySelector(s);
     ST = q('.vp-stage'); LAYER = q('.vp-layer'); POSTER = q('.vp-poster'); FRAME = q('.vp-frame'); SHIELD = q('.vp-shield'); CENTER = q('.vp-center');
-    FLASH = q('.vp-flash'); SKIPEL = q('.vp-skip'); BADGES = q('.vp-badges'); MENU = q('.vp-menu'); NEXTC = q('.vp-nextc'); SIDE = q('.vp-side'); PANE = q('.vp-pane');
+    SBD = q('.vp-sb'); FLASH = q('.vp-flash'); SKIPEL = q('.vp-skip'); BADGES = q('.vp-badges'); MENU = q('.vp-menu'); NEXTC = q('.vp-nextc'); SIDE = q('.vp-side'); PANE = q('.vp-pane');
     TITLE = q('.vp-title'); POS = q('.vp-pos'); SEEK = q('.vp-seek'); BUF = q('.vp-buf'); PLAYED = q('.vp-played'); KNOB = q('.vp-knob'); TIP = q('.vp-tip'); TIME = q('.vp-time');
     V.push(...R.querySelectorAll('.vp-layer>video'));
     V.forEach(bindVideo);
@@ -677,6 +692,35 @@
       // muted (remembered from before): said plainly, and one tap brings the sound back
       + (vol.m && (mode === 'file' || mode === 'yt') ? `<button class="vp-badge mute" data-a="unmute" title="Пусни звука (M)">${IC.mute}Без звук · пусни звука</button>` : '');
   }
+  // the scoreboard of a whole match's recording: drawn again only when what it shows changes
+  // in the picture's own top left corner (not on the black bands beside it), under the top bar while that shows, and a
+  // little larger on a large picture
+  let SBP = '';
+  function placeBoard(){
+    const v = vid(), sw = ST.clientWidth, sh = ST.clientHeight, ar = v && v.videoWidth ? v.videoWidth / v.videoHeight : 16 / 9;
+    let w = sw, h = sw / ar;
+    if (h > sh) { h = sh; w = sh * ar; }
+    const ox = (sw - w) / 2, oy = (sh - h) / 2, bar = R.classList.contains('idle') ? 0 : 62;
+    const pos = Math.round(ox + 10) + '|' + Math.round(Math.max(oy + 16, bar)) + '|' + clamp(w / 640, 1, 1.6).toFixed(2);
+    if (pos === SBP) return;
+    SBP = pos;
+    const [l, t, z] = pos.split('|');
+    SBD.style.left = l + 'px'; SBD.style.top = t + 'px'; SBD.style.transform = 'scale(' + z + ')';
+  }
+  let SBK = '';
+  function drawBoard(){
+    const x = it(), b = x && typeof x.scoreboard === 'function' && canRate() && mode === 'file' ? x.scoreboard(mTime()) : null;
+    const key = b ? [b.hc, b.ac, b.hs, b.as, b.rh, b.ra, b.clock, b.add, b.stop].join('|') : '';
+    if (b) placeBoard();
+    if (key === SBK) return;
+    SBK = key;
+    SBD.hidden = !b;
+    if (!b) { SBD.innerHTML = ''; return; }
+    // (one red: a card; more: one card and ×2, ×3, ×4 beside it)
+    const reds = n => n ? `<span class="rc"><i></i>${n > 1 ? `<b class="n">×${n}</b>` : ''}</span>` : '';
+    SBD.innerHTML = `<div class="vp-sbb"><span class="clk n${b.stop ? ' stop' : ''}">${esc(b.clock)}${b.add ? `<span class="add n">${esc(b.add)}</span>` : ''}</span><span class="sep"></span>`
+      + `<span class="tm">${esc(b.hc)}${reds(b.rh)}</span><span class="sc n">${b.hs}:${b.as}</span><span class="tm">${esc(b.ac)}${reds(b.ra)}</span></div>`;
+  }
   function tick(){
     raf = requestAnimationFrame(tick);
     if (!R || R.hidden) return;
@@ -695,6 +739,7 @@
     }
     if (mk) drawMarks();
     drawEvents();
+    drawBoard();
     const d = span(), t = clamp(mTime() - lo(), 0, d || 0);
     if (!SEEK.classList.contains('drag')) {
       const p = d ? t / d : 0;
