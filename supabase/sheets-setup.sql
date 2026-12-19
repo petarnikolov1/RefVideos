@@ -27,6 +27,8 @@ create table if not exists public.match_sheets (
   fetched_at  timestamptz,
   updated_at  timestamptz not null default now()
 );
+-- when sheets-sync last looked for a past match without a result on ebfu.net (the days around it and the weeks after)
+alter table public.match_sheets add column if not exists checked_at timestamptz;
 create index if not exists match_sheets_league_idx on public.match_sheets (league, kickoff desc);
 alter table public.match_sheets enable row level security;
 drop policy if exists "match_sheets: public read" on public.match_sheets;

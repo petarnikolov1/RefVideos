@@ -43,8 +43,10 @@ export function parseList(html){
   const re = /<div class="teamName">([^<]*)<\/div><div class="teamCity">([^<]*)<\/td><td><div class="teamCity">([^<]*)<\/div><div class="teamName">([^<]*)<\/div><\/td><td><div class="teamName">([^<]*)<\/div><div class="teamCity">([^<]*)<\/td>([\s\S]*?)name="showMatchBtn" value="([0-9a-fA-F]+)"/g;
   for (const m of c.matchAll(re)) {
     const label = text(m[3]), venue = (m[7].match(/colspan="3" class="teamCity">([^<]*)</) || [])[1];
-    out.push({ id: m[8], label, league: LEAGUES[label] || null, time: text(m[4]), home: text(m[1]), homeTown: town(m[2]),
-      away: text(m[5]), awayTown: town(m[6]), venue: text(venue || '') });
+    // a played match may show its score where the time is, or in a cell of its own
+    const inTime = listScore(text(m[4])), score = inTime || listScore((m[7].match(/class="[^"]*(?:score|result)[^"]*">([^<]*)</i) || [])[1]);
+    out.push({ id: m[8], label, league: LEAGUES[label] || null, time: inTime ? '' : text(m[4]), home: text(m[1]), homeTown: town(m[2]),
+      away: text(m[5]), awayTown: town(m[6]), venue: text(venue || ''), ...(score ? { score } : {}) });
   }
   return out;
 }
@@ -225,3 +227,29 @@ export function due(m, s, now){
 
 // a sheet is complete when both teams have their eleven
 export const complete = s => !!(s && s.teams && s.teams.length >= 2 && s.teams.every(t => t.xi.length >= 11));
+
+/* ───────────── matches whose day passed without a result (moved, or played and not yet scored) ───────────── */
+// The Third League's and the youth groups' fixtures come from bulgarian-football.com, which has turned our server away
+// since 30 Nov 2026; a match postponed after that kept its old day, and its sheet the old appointment. ebfu.net lists
+// each match on the day it is really played, so a past match without a result is looked for on its day, the days
+// around it and up to five weeks after it (the postponed ones are played midweek a week or more later).
+export const LATER_DAYS = 35;
+// the days to look on for a match of `day` (YYYY-MM-DD), up to `today`: its day, the days around it, then the weeks after
+export function searchDays(day, today){
+  const out = [day, ...NEAR_DAYS.map(n => addDays(day, n))];
+  for (let n = 4; n <= LATER_DAYS; n++) out.push(addDays(day, n));
+  return out.filter(d => d <= today);
+}
+// a score in a list row ("3 - 0", "3-0"; never "13:30", a time), else null
+export function listScore(s){
+  const m = String(s || '').match(/^\s*(\d{1,2})\s*[-–]\s*(\d{1,2})\s*$/);
+  return m ? [+m[1], +m[2]] : null;
+}
+// one day's ebfu list against our matches: the matches of that day first (each ebfu match is used once), then the
+// stale ones that could have been moved there (`stale`: [{ id, … , days: Set of days it may be on }]).
+// Returns Map(our stale id → ebfu match).
+export function pairStale(day, list, ofDay, stale){
+  const taken = new Set([...pair(ofDay, list).values()].map(e => e.id));
+  const free = list.filter(e => !taken.has(e.id));
+  return pair(stale.filter(m => m.days.has(day)), free);
+}

@@ -186,3 +186,22 @@ ok(E.addDays('2026-12-31', 1) === '2027-01-01' && E.addDays('2026-03-01', -1) ==
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exitCode = fails ? 1 : 0;
+
+// the past matches without a result: where ebfu.net really has them (Септември – Академик U16: 2 Dec → 9 Dec 2026)
+{
+  const days = E.searchDays('2026-12-02', '2026-12-19');
+  ok(days[0] === '2026-12-02' && days.includes('2026-12-09') && days.includes('2026-11-29') && !days.includes('2026-12-20'), 'a stale match is looked for on its day, around it and the weeks after, up to today');
+  ok(E.searchDays('2026-12-02', '2027-02-01').length === 1 + 6 + 32, 'five weeks after at most');
+  ok(String(E.listScore('3 - 0')) === '3,0' && String(E.listScore('2-2')) === '2,2' && E.listScore('13:30') === null && E.listScore('') === null, 'a score in a list row');
+  const sept = { id: 'u16:sept:akad', league: 'u16', kickoff: '2026-12-02T11:30:00Z', home_name: 'Септември (София)', away_name: 'Академик (Пловдив)' };
+  const nat = { id: 'u16:nat:botev', league: 'u16', kickoff: '2026-12-09T11:30:00Z', home_name: 'Национал (София)', away_name: 'Ботев (Пловдив)' };
+  const l9 = [
+    { id: 'a1', league: 'u16', time: '13:30', home: 'ПФК Септември U16', homeTown: 'София', away: 'ФУТБОЛЕН КЛУБ АКАДЕМИК ПЛОВДИВ U16', awayTown: 'Пловдив' },
+    { id: 'a2', league: 'u16', time: '13:30', home: 'ФК Национал U16', homeTown: 'София', away: 'ПФК Ботев Пловдив U16', awayTown: 'Пловдив' },
+  ];
+  const r = E.pairStale('2026-12-09', l9, [nat], [{ ...sept, days: new Set(E.searchDays('2026-12-02', '2026-12-19')) }]);
+  ok(r.get('u16:sept:akad')?.id === 'a1' && r.size === 1, 'the postponed match is found on the day it was played, the day\'s own matches paired first');
+  const r2 = E.pairStale('2026-12-09', l9, [], [{ ...sept, days: new Set(['2026-12-02']) }]);
+  ok(r2.size === 0, 'not looked for on a day outside its search');
+}
+if (fails) { console.log(fails + ' failed'); process.exit(1); }
