@@ -11,7 +11,10 @@
 //     the sheet has them, then every 6 hours (an appointment can change);
 //   * a match not on its day's list is looked for on the days around it (moved), and takes ebfu's date and time
 //     (except efbet Лига and Втора лига, whose times come from their own sync);
-//   * with what is left of the run (max sheets, about 110 seconds), this season's earlier matches without a sheet, newest first.
+//   * with what is left of the run (max sheets, about 110 seconds), this season's earlier matches without a sheet, newest first;
+//   * the Third League's and the youth groups' past matches without a result: looked for on ebfu.net on their day, the days
+//     around it and the five weeks after (postponed matches), each at most every 6 hours (catchUp below).
+// Body also: stale: false (skip that), raw: N with labels (the day's list page itself, N characters, to see what a row holds).
 // One request lists a day's matches; two read a match's sheet (choosing the match, then the sheet). Our matches are
 // paired with ebfu's by league, day, time and the words of the teams' names and towns (ebfu.js, sheets.test.mjs).
 // Body (JSON, all optional): { max: 32 (sheets read in a run), backfill: true, ids: ["efbet:…"] (read these only),
@@ -35,6 +38,7 @@ async function rest(path: string, init: RequestInit = {}) {
 const rpc = (fn: string, args: unknown) => rest(`rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
 const inList = (ids: string[]) => `in.(${ids.map(id => `"${String(id).replace(/"/g, '')}"`).join(',')})`;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const sofiaTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/Sofia', hour: '2-digit', minute: '2-digit', hour12: false });
 const sofiaDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Sofia' });   // YYYY-MM-DD
 
 /* ───────────── ebfu.net ───────────── */
@@ -66,6 +70,113 @@ const due = (m: Match, s: Sheet | undefined, now: number) => E.due(m, s, now);
 // at another time is moved to it (efbet Лига and Втора лига keep the times their own sync gives them)
 const OWN_TIMES = new Set(['efbet', 'mrbit']);
 
+// a sheet as read from ebfu.net → its row in match_sheets (a complete sheet isn't replaced by a re-read without the teams)
+function sheetRow(m: Match, e: any, s: any, p: any, at: string) {
+  const team = (i: number, head: any) => {
+    const t = s.teams[i];
+    return { name: (t && t.name) || head?.name || '', town: head?.town || '', coach: t?.coach ?? null, xi: t?.xi ?? [], subs: t?.subs ?? [] };
+  };
+  const done = E.complete(s);
+  const row: any = { match_id: m.id, league: m.league, kickoff: m.kickoff, ebfu_id: e.id, found: true, complete: done,
+    officials: s.officials, stadium: s.stadium || e.venue || null, competition: s.competition || null, tries: 0, fetched_at: at, updated_at: at,
+    home: team(0, s.home), away: team(1, s.away) };
+  if (p && p.complete && !done) { row.complete = true; row.home = p.home; row.away = p.away; }
+  return row;
+}
+
+/* ───────────── the past matches without a result ─────────────
+   The Third League's and the youth groups' fixtures and results come from bulgarian-football.com (refs-sync), which has
+   answered our server 403 since 30 Nov 2026: a match postponed after that kept its old day on the site, and its sheet the
+   referees appointed for that day (Септември – Академик U16, 14th round: listed on 2 Dec, played on 9 Dec with another
+   referee). ebfu.net lists each match on the day it is really played, so each past match of those leagues without a
+   result (the last 5 weeks, each at most every 6 hours) is looked for on its day, the days around it and the five weeks
+   after it: found, it takes ebfu's date and time (and the score, when the list gives one), and its sheet is read again
+   unless it was read on that day already; not found anywhere up to today, it was not played: it is marked postponed, and
+   a sheet read before its old day (the appointment for a match that wasn't played) is emptied. */
+const DATED = OURS.filter(l => !OWN_TIMES.has(l) && l !== 'cup');
+const DAY = 24 * HOUR;
+async function catchUp(c: { now: number; started: number; dry: boolean; out: any; rows: any[]; shown: any[]; lists: (d: string) => Promise<any[]>; budget: number }) {
+  // (rows: the run's rows to save, added to here)
+  const { now, started, dry, out, rows, shown, lists } = c;
+  const left = () => c.budget - (Date.now() - started);
+  if (left() < 25e3) { out.catchUp = 'no time left this run'; return; }
+  const all: any[] = await rest(`football_matches?select=id,league,kickoff,status,home_name,away_name,home_score&league=in.(${DATED.join(',')})` +
+    `&kickoff=gte.${new Date(now - (E.LATER_DAYS + 3) * DAY).toISOString()}&kickoff=lte.${new Date(now + 4 * DAY).toISOString()}&order=kickoff`);
+  const past = all.filter(m => m.home_score == null && m.status !== 'finished' && Date.parse(m.kickoff) < now - 6 * HOUR);
+  if (!past.length) { out.catchUp = { stale: 0 }; return; }
+  const have: any[] = [];
+  for (let i = 0; i < past.length; i += 80)
+    have.push(...await rest(`match_sheets?select=match_id,found,complete,fetched_at,kickoff,ebfu_id,checked_at,home,away&match_id=${inList(past.slice(i, i + 80).map(m => m.id))}`));
+  const sheetOf = new Map(have.map(s => [s.match_id, s]));
+  // (up to four days ahead: a postponed match ebfu already lists on its new day takes it, and its referees come as usual)
+  const today = sofiaDay(new Date(now + 4 * DAY).toISOString());
+  const busy = new Set(rows.map(r => r.match_id));     // (read in this run already)
+  // each at most every 6 hours, the latest first
+  const stale = past.filter(m => { const s = sheetOf.get(m.id); return !busy.has(m.id) && (!s?.checked_at || now - Date.parse(s.checked_at) > 6 * HOUR); })
+    .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff)).slice(0, 40)
+    .map(m => ({ ...m, day: sofiaDay(m.kickoff), days: new Set(E.searchDays(sofiaDay(m.kickoff), today)) }));
+  const o: any = out.catchUp = { stale: past.length, checked: 0, found: 0, moved: [] as string[], scored: [] as string[], reread: 0, notPlayed: [] as string[] };
+  if (!stale.length) return;
+  const staleIds = new Set(stale.map(m => m.id));
+  // the days to read, in order; the other matches of each day are paired first
+  const days = [...new Set(stale.flatMap(m => [...m.days]))].sort();
+  const ofDay = new Map<string, any[]>();
+  for (const m of all) if (!staleIds.has(m.id)) { const d = sofiaDay(m.kickoff); if (!ofDay.has(d)) ofDay.set(d, []); ofDay.get(d)!.push(m); }
+  const hit = new Map<string, { e: any; day: string }>(), read = new Set<string>();
+  for (const d of days) {
+    const want = stale.filter(m => !hit.has(m.id) && m.days.has(d));
+    if (!want.length) continue;
+    if (left() < 15e3) break;
+    let list: any[];
+    try { list = await lists(d); read.add(d); } catch (e) { out.errors.push(String((e as Error).message ?? e)); continue; }
+    // (nearest to its own day first: a match listed on its own day, else the nearest other day)
+    for (const [id, e] of E.pairStale(d, list, ofDay.get(d) ?? [], want)) hit.set(id, { e, day: d });
+  }
+  const at = new Date().toISOString();
+  for (const m of stale) {
+    const s = sheetOf.get(m.id), h = hit.get(m.id);
+    // every day it may be on was read (else it is looked at again next run)
+    const looked = [...m.days].every(d => read.has(d));
+    if (!h && !looked) continue;
+    o.checked++;
+    if (!h) {
+      o.notPlayed.push(`${m.day} ${m.home_name} – ${m.away_name}`);
+      if (!dry) {
+        if (m.status !== 'postponed')
+          await rest(`football_matches?id=eq.${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ status: 'postponed', updated_at: at }) }).catch(err => out.errors.push(`${m.id} status: ${String((err as Error).message ?? err)}`));
+        // the referees appointed for a day it wasn't played on
+        const appointed = s && s.found && (!s.fetched_at || Date.parse(s.fetched_at) < Date.parse(m.kickoff) + 10 * MIN);
+        rows.push(appointed ? { match_id: m.id, league: m.league, kickoff: m.kickoff, found: false, complete: false, officials: [], home: null, away: null, checked_at: at, updated_at: at }
+          : { match_id: m.id, league: m.league, kickoff: m.kickoff, checked_at: at });
+      }
+      continue;
+    }
+    o.found++;
+    const { e, day } = h, ko = E.sofiaIso(day, e.time) || E.sofiaIso(day, sofiaTime(m.kickoff)) || m.kickoff, patch: any = {};
+    if (Math.abs(Date.parse(ko) - Date.parse(m.kickoff)) >= 5 * MIN) { patch.kickoff = ko; o.moved.push(`${m.home_name} – ${m.away_name}: ${m.day} → ${day} ${e.time}`); }
+    if (e.score) { Object.assign(patch, { home_score: e.score[0], away_score: e.score[1], status: 'finished' }); o.scored.push(`${m.home_name} – ${m.away_name} ${e.score.join(':')}`); }
+    else if (m.status === 'postponed') patch.status = 'scheduled';
+    if (Object.keys(patch).length && !dry)
+      await rest(`football_matches?id=eq.${encodeURIComponent(m.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ ...patch, updated_at: at }) }).catch(err => out.errors.push(`${m.id}: ${String((err as Error).message ?? err)}`));
+    const mm = { ...m, kickoff: ko };
+    // its sheet: read again unless it was read for this ebfu match after its kick-off (the final one)
+    const fresh = s && s.found && s.ebfu_id === e.id && s.fetched_at && Date.parse(s.fetched_at) >= Date.parse(ko) + 10 * MIN;
+    if (fresh) { if (!dry) rows.push({ match_id: m.id, league: m.league, kickoff: ko, checked_at: at }); continue; }
+    if (left() < 8e3) continue;                     // (its sheet next run)
+    try {
+      await sleep(300);
+      const sh = await ebfuSheet(day, e.id);
+      out.read++;
+      if (!E.readable(sh) || (sh.home && E.tokens(sh.home.name).join() !== E.tokens(e.home).join())) { out.errors.push(`${e.id}: not its sheet`); continue; }
+      const row = { ...sheetRow(mm, e, sh, s, at), checked_at: at };
+      rows.push(row); o.reread++;
+      if (dry) shown.push({ match: `${m.home_name} – ${m.away_name}`, day, time: e.time, score: e.score, officials: sh.officials.map((x: any) => `${x.r} ${x.n}`) });
+    } catch (err) { out.errors.push(`${e.id}: ${String((err as Error).message ?? err)}`); }
+  }
+}
+
 Deno.serve(async (req) => {
   const started = Date.now();
   const key = req.headers.get('x-sync-key') ?? '';
@@ -80,6 +191,12 @@ Deno.serve(async (req) => {
     for (const d of body.labels.slice(0, 7).map(String)) {
       try {
         const c: Record<string, any> = {};
+        if (body.raw) {     // the page itself, from the first match on (to see what a row holds)
+          const r = await fetch(E.BASE, form({ curDate: d, selectDateBtn: '1' })), c0 = E.compact(await r.text());
+          const i = Math.max(0, c0.indexOf('class="teamName"') - 400);
+          res[d] = c0.slice(i, i + Math.min(20000, Number(body.raw) || 6000));
+          continue;
+        }
         for (const x of await ebfuList(d)) (c[x.label] ??= { n: 0, league: x.league, e: `${x.time} ${x.home} – ${x.away}` }).n++;
         res[d] = c;
       } catch (e) { res[d] = String((e as Error).message ?? e); }
@@ -108,8 +225,7 @@ Deno.serve(async (req) => {
         todo.push(...old); out.backfill = old.length;
       }
     }
-    if (!todo.length) return Response.json({ ...out, seconds: (Date.now() - started) / 1000 });
-    const prev: Sheet[] = await rest(`match_sheets?select=match_id,found,complete,fetched_at,tries,home,away&match_id=${inList(todo.map(m => m.id))}`)
+    const prev: Sheet[] = !todo.length ? [] : await rest(`match_sheets?select=match_id,found,complete,fetched_at,tries,home,away&match_id=${inList(todo.map(m => m.id))}`)
       .catch(e => { if (dry) return []; throw e; });     // a dry run works before the table exists
     const prevBy = new Map(prev.map(s => [s.match_id, s]));
 
@@ -153,10 +269,6 @@ Deno.serve(async (req) => {
           if (!E.readable(s)) { out.errors.push(`${e.id}: a page without a sheet on it`); continue; }
           // the session showed another match (it can happen if two runs meet): left for the next run
           if (s.home && E.tokens(s.home.name).join() !== E.tokens(e.home).join()) { out.errors.push(`${e.id}: the sheet showed ${s.home.name}`); continue; }
-          const team = (i: number, head: any) => {
-            const t = s.teams[i];
-            return { name: (t && t.name) || head?.name || '', town: head?.town || '', coach: t?.coach ?? null, xi: t?.xi ?? [], subs: t?.subs ?? [] };
-          };
           // ebfu's date and time: the match moved there (our other leagues' fixtures can be days out of date)
           const ko = E.sofiaIso(eday, e.time);
           if (ko && !OWN_TIMES.has(m.league) && Math.abs(Date.parse(ko) - Date.parse(m.kickoff)) >= 5 * MIN) {
@@ -165,18 +277,18 @@ Deno.serve(async (req) => {
               body: JSON.stringify({ kickoff: ko, updated_at: new Date().toISOString() }) }).catch(err => out.errors.push(`${m.id} kickoff: ${String((err as Error).message ?? err)}`));
             m.kickoff = ko;
           }
-          const done = E.complete(s);
-          const row: any = { match_id: m.id, league: m.league, kickoff: m.kickoff, ebfu_id: e.id, found: true, complete: done,
-            officials: s.officials, stadium: s.stadium || e.venue || null, competition: s.competition || null, tries: 0, fetched_at: at, updated_at: at,
-            home: team(0, s.home), away: team(1, s.away) };
-          // a complete sheet isn't replaced by a re-read without the teams (only its referees and the time are)
-          if (p && p.complete && !done) { row.complete = true; row.home = p.home; row.away = p.away; }
+          const done = E.complete(s), row = sheetRow(m, e, s, p, at);
           if (row.complete) out.complete++;
           rows.push(row);
           if (dry) shown.push({ match: `${m.home_name} – ${m.away_name}`, ebfu: `${e.home} – ${e.away}`, code: e.id, complete: done,
             officials: s.officials.map(o => `${o.r} ${o.n}`), home: `${row.home.xi.length}+${row.home.subs.length} (${row.home.coach})`, away: `${row.away.xi.length}+${row.away.subs.length} (${row.away.coach})` });
         } catch (err) { out.errors.push(`${e.id}: ${String((err as Error).message ?? err)}`); }
       }
+    }
+    // the past matches of the Third League and the youth groups without a result: where ebfu.net really has them
+    if (!(Array.isArray(body.ids) && body.ids.length) && body.stale !== false) {
+      try { await catchUp({ now, started, dry, out, rows, shown, lists, budget: BUDGET }); }
+      catch (e) { out.errors.push('catch-up: ' + String((e as Error).message ?? e)); }
     }
     if (dry) out.sheets = shown;
     else if (rows.length) {
