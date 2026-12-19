@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=2ec3dd7c"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=9315f995"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -923,6 +923,60 @@
   .mref .whistle{color:currentColor}
   .ico{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   @media (max-width:560px){ .mscore{font-size:34px;min-width:66px} .mscore.time{font-size:21px} }
+  /* a First or Second League round: tiles, and the open match under them */
+  .mtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}
+  .mtile{display:flex;flex-direction:column;gap:5px;min-width:0;padding:9px 10px 8px;text-align:left;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 14px/1.2 var(--f-body)}
+  .mtile:hover{border-color:color-mix(in srgb,var(--text) 40%,var(--line))}
+  .mtile.on{color:var(--text);border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);background:color-mix(in srgb,var(--pitch-a) 12%,var(--card))}
+  .rt-moved{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .rt-row{display:flex;align-items:center;gap:7px;min-width:0}
+  .rt-row .tlogo,.rt-row .tinit{width:20px;height:20px;flex:0 0 20px;font-size:9px}
+  .rt-n{flex:1;min-width:0;overflow-wrap:anywhere}
+  .rt-sc{font:900 20px/1 var(--f-num);font-variant-numeric:tabular-nums}
+  .mtile.live .rt-sc{color:var(--hot)}
+  .rt-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;font:500 12px/1.2 var(--f-body);color:var(--muted)}
+  .rt-foot>span:first-child{white-space:nowrap}
+  .rt-ref{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
+  .rt-ref span{overflow:hidden;text-overflow:ellipsis}
+  .rt-ref .whistle{width:12px;height:12px;flex:0 0 12px;color:var(--accent)}
+  .rfocus{padding:0;overflow:hidden;margin:10px 0}
+  .rf-head{display:block;border-radius:0;padding:14px 14px 16px;color:#fff;text-decoration:none}
+  .rf-head::before,.rf-head::after{display:none}
+  .rf-when{display:block;font:800 12px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase}
+  .rf-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
+  .rf-t{display:flex;align-items:center;gap:8px;min-width:0}
+  .rf-t.a{flex-direction:row-reverse;text-align:right}
+  .rf-t b{font:800 19px/1.08 var(--f-head);overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .rf-t .tlogo{width:34px;height:34px;flex:0 0 34px;background:rgba(255,255,255,.92);border-radius:50%;padding:3px}
+  .rf-t .tinit{width:34px;height:34px;flex:0 0 34px;background:rgba(255,255,255,.16);color:#fff}
+  .rf-head .mscore{min-width:0;font-size:52px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.28)}
+  .rf-head .mscore.time{font-size:30px;color:#fff}
+  .rf-head .mscore.live{color:#fff}
+  .rf-body{padding:10px 14px 14px}
+  .rf-body .loadmark.sub{margin:8px 0}
+  .rf-body .mempty{margin:6px 0 2px}
+  .mlbar{position:relative;margin:4px 0 0}
+  .rb-band{position:absolute;left:-4px;right:-4px;background:var(--kb);box-shadow:inset 4px 0 0 var(--ke)}
+  .rb-band.h{top:0;border-radius:10px 10px 0 0}
+  .rb-band.a{bottom:0;border-radius:0 0 10px 10px}
+  .rb-crest{position:absolute;left:6px;transform:translateY(-50%);display:flex}
+  .rb-crest .tlogo,.rb-crest .tinit{width:24px;height:24px;flex:0 0 24px;font-size:9px}
+  .rb-area{position:absolute;left:40px;right:6px;top:0;bottom:0}
+  .rb-line{position:absolute;left:0;right:0;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--text)}
+  .rb-ht{position:absolute;width:2px;height:16px;margin:-8px 0 0 -1px;background:var(--text)}
+  .rb-ev{position:absolute;display:flex;flex-direction:column;align-items:center;width:26px;margin-left:-13px;padding:0;border:0;background:none;border-radius:6px;cursor:pointer}
+  .rb-ev i{display:block;width:1.5px;background:var(--text);opacity:.55}
+  .rb-ic{position:relative;display:block;width:24px;height:24px}
+  .rb-ic svg{display:block;width:24px;height:24px}
+  .rb-ev:hover .rb-ic svg,.rb-ev:focus-visible .rb-ic svg{transform:scale(1.15)}
+  .rb-n{position:absolute;left:19px;top:1px;font:900 12px/1 var(--f-num);color:#0f2a1e;background:#fff;border-radius:4px;padding:1px 2px;box-shadow:0 0 0 1px var(--line)}
+  .rb-ev.end .rb-n{left:auto;right:-6px;top:-11px}
+  .rb-ticks{position:relative;height:16px;margin:0 6px 0 40px;font:600 12px/16px var(--f-num);color:var(--muted)}
+  .rb-ticks span{position:absolute;transform:translateX(-50%)}
+  .rb-ticks span:first-child{transform:none}
+  .rb-ticks span:last-child{transform:translateX(-80%)}
+  .rfocus .mcbar{margin-top:12px}
+  @media (min-width:700px){ .mtiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
 
   /* the match page: a pitch strip with the score inside the centre circle */
   .mpage{padding:6px 0 10px}
@@ -1646,7 +1700,7 @@
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=7a7c6def"></script>
+<script src="/vplayer.js?v=535e459c"></script>
 <script>
 (() => {
 'use strict';
@@ -8385,7 +8439,7 @@ function ebfuPaint(){
   t.innerHTML = html;
   el.replaceWith(t.firstElementChild);
   eventsPaint();   // (a recording found: the minutes can lead into it)
-  artGoMaybe(m);
+  artGoMaybe(m); barGoMaybe(m);
 }
 // ── what happened in the match, minute by minute (goals, cards, substitutions, VAR reviews).
 //   First and Second League: bulgarian-football.com's statistics, read by stats-sync into match_events.
@@ -9086,6 +9140,8 @@ function eventsHtml(m){
   return box(`${repSaid}${add && !formOpen && !repOpen ? `<div class="evtop">${add}</div>` : ''}${repBox}${none}${head}${evListHtml(m, 'page', row, rec)}${hint}${src}${hist}${privHtml(m, 'page')}${shareHtml(m, 'page')}`);
 }
 function eventsPaint(){
+  rfocusPaint();   // (a round's open match, on Results)
+  if (BAR_GO && FB.match) setTimeout(() => { const d = FB.data[FB.match.lg], m = d && (d.matches || []).find(x => String(x.id) === String(FB.match.id)); if (m) barGoMaybe(m); }, 0);
   if (VPlayer.isOpen && VPlayer.isOpen() && VPlayer.refreshEvents) setTimeout(() => VPlayer.refreshEvents(), 0);   // (the events on the bar too)
   if (window.VPlayer && VPlayer.isOpen() && EBFU_PLAYING) VPlayer.refreshDetails();
   const el = document.querySelector('.mevents[data-mev]');
@@ -10200,6 +10256,181 @@ function recBtn(m){
   if (m.short_video || m.long_video || otherVids(m).length) return `<a class="mcb rec" href="${matchHref(m)}"><span class="ic" aria-hidden="true">▶</span>Видео</a>`;
   return '';
 }
+// ── a First or Second League round as tiles: two matches to a row (the teams with their crests and score, the day and
+// time, and the referee), and the match opened under all of them, so the tiles never move. At first the round's last
+// match is open, so every match of the round is in sight above it; a tap on a tile opens that match there, a tap on the
+// open one closes it. The open match: its score, then the goals and cards on a line from 0' to 90' (the home team's
+// above it, the away team's below; two or more cards of one team in one minute are one card with ×2, ×3; events close
+// together are moved a little apart, side by side, and stacked only when that is not enough), each a button to that
+// moment of the whole match's recording; under the line the articles and the referees, as on a match row. The two halves
+// of the line are tinted in the colours of the shirts the teams wore (KitManager, kits-sync → match_kits).
+const TILE_LG = new Set(['efbet', 'mrbit']);
+const TILE_OPEN = {};                  // '<league>|<round>' → the open match's id ('' when closed by the reader)
+const KITS = {}, KITS_ASKED = new Set();   // match id → { h, a }: the shirts' colours as KitManager names them
+let BAR_GO = null;                     // { mid, key }: an event tapped on a round's line, to play once its match page is open
+// KitManager's colour names → a colour (its own reading of them, kitmanager.app); null when it says none
+function kitHex(v){
+  const c = String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!c) return null;
+  const T = [['черн', '#202427'], ['графит', '#4a4f54'], ['бял', '#ffffff'], ['бяла', '#ffffff'], ['бели', '#ffffff'], ['бордо', '#781f35'], ['корал', '#ff6f61'], ['черв', '#d32636'],
+    ['оранж', '#f08a24'], ['злат', '#d4af37'], ['жълт', '#f2c230'], ['мент', '#7ed6a5'], ['тъмно зелен', '#0b5138'], ['тъмнозелен', '#0b5138'], ['светло зелен', '#71c77d'],
+    ['светлозелен', '#71c77d'], ['зелен', '#23945d'], ['тъмно син', '#17365f'], ['тъмносин', '#17365f'], ['светло син', '#6cb8e8'], ['светлосин', '#6cb8e8'], ['син', '#2165b5'],
+    ['тюркоаз', '#23aeb0'], ['лилав', '#7946a8'], ['розов', '#e978a8'], ['сив', '#9ba4a8'], ['среб', '#9ba4a8']];
+  const first = c.split(/[\/,;]|\s[-–—]\s/)[0];   // „черно-бяло“ reads as black, „синьо / бяло“ as blue
+  for (const s of [first, c]) { const hit = T.find(([w]) => s.includes(w)); if (hit) return hit[1]; }
+  return null;
+}
+async function loadKits(list){
+  const ids = list.filter(m => TILE_LG.has(m.league) && m.status !== 'scheduled').map(m => String(m.id)).filter(id => !KITS_ASKED.has(id));
+  if (!SB || !ids.length) return;
+  ids.forEach(id => KITS_ASKED.add(id));
+  try {
+    const { data, error } = await SB.from('match_kits').select('match_id,home_shirt,away_shirt').in('match_id', ids);
+    if (error) return;
+    for (const r of data || []) KITS[r.match_id] = { h: r.home_shirt, a: r.away_shirt };
+    if ((data || []).length) rfocusPaint();
+  } catch (e) { /* no colours: the line keeps the site's own */ }
+}
+// the referee on a tile: the name as the site writes it; longer than 12 letters, the first name's initial; still too long, the surname
+function refShort(m){
+  const c = crewOf(m), g = c && c.crew.find(x => x.r === 'ГС');
+  if (!g) return '';
+  const n = offName(g), w = n.split(/\s+/), L = 12;
+  if (n.length <= L || w.length < 2) return n;
+  const ini = w[0][0] + '. ' + w[w.length - 1];
+  return ini.length <= L ? ini : w[w.length - 1];
+}
+function tileHtml(m, on, top){
+  const id = String(m.id), played = m.status === 'finished' || m.status === 'live';
+  const p = m.kickoff ? sofiaParts(m.kickoff) : null;
+  const when = !p ? '' : m.status === 'postponed' ? 'отложен' : noTime(m) ? `${p.day} ${p.d} ${p.m}` : `${p.day} ${p.time}`;
+  const ref = refShort(m), sc = s => played ? `<b class="rt-sc">${s ?? ''}</b>` : '';
+  const moved = top && (typeof top === 'object' ? top.text : top);
+  return `<button class="mtile${on ? ' on' : ''}${m.status === 'live' ? ' live' : ''}" data-tile="${esc(id)}" aria-expanded="${on}" aria-label="${esc(teamName(m.home_name) + ' – ' + teamName(m.away_name) + (played ? ' ' + (m.home_score ?? '') + ':' + (m.away_score ?? '') : ''))}">
+    ${moved ? `<span class="rt-moved">${esc(moved)}</span>` : ''}
+    <span class="rt-row">${logoHtml(m.home_logo, m.home_name)}<span class="rt-n">${esc(teamName(m.home_name))}</span>${sc(m.home_score)}</span>
+    <span class="rt-row">${logoHtml(m.away_logo, m.away_name)}<span class="rt-n">${esc(teamName(m.away_name))}</span>${sc(m.away_score)}</span>
+    <span class="rt-foot"><span>${m.status === 'live' ? '<span class="livetag">на живо</span>' : esc(when)}</span>${ref ? `<span class="rt-ref" title="Главен съдия">${WHISTLE}<span>${esc(ref)}</span></span>` : ''}</span>
+  </button>`;
+}
+// the goals and cards on the line, laid out: { items: [{ e, n, all, p (%), tier }], tiers: { h, a } }
+function barLayout(m, list, W){
+  const H = HALF_MIN(m.league), T = 2 * H + 3;
+  const isGoal = k => ['goal', 'pen', 'og'].includes(k);
+  const ev = list.filter(e => !e.gone && (isGoal(e.k) || ['y', 'yr', 'r'].includes(e.k)) && (e.side === 'h' || e.side === 'a') && e.m != null && [1, 2].includes(e.h));
+  const G = [], byKey = {};
+  for (const e of ev) {   // cards of one team in one minute: one card and a count
+    const key = isGoal(e.k) ? null : [e.side, e.h, e.m, e.x || 0, e.k].join('|');
+    if (key && byKey[key]) { byKey[key].n++; byKey[key].all.push(e); continue; }
+    const g = { e, n: 1, all: [e] }; G.push(g); if (key) byKey[key] = g;
+  }
+  const at = e => (e.h === 1 ? Math.min(e.m, H) : Math.min(Math.max(e.m, H), 2 * H)) + Math.min(e.x || 0, 6) * 0.5;
+  const gap = 26, maxShift = 22, NT = 4, edge = 12, tiers = { h: 0, a: 0 };
+  for (const side of ['h', 'a']) {
+    const it = G.filter(g => g.e.side === side).map(g => ({ g, d: at(g.e) / T * W })).sort((x, y) => x.d - y.d);
+    const cl = [];
+    for (const o of it) { const c = cl[cl.length - 1]; if (c && o.d - c[c.length - 1].d < gap) c.push(o); else cl.push([o]); }
+    let prevEnd = -1e9;
+    cl.forEach((c, ci) => {
+      const mean = c.reduce((a, o) => a + o.d, 0) / c.length, span = (c.length - 1) * gap;
+      const x0 = Math.min(W - edge - span, Math.max(edge, mean - span / 2, prevEnd + gap));
+      const next = cl[ci + 1], fitsNext = !next || x0 + span + gap <= next[0].d + maxShift;
+      if (fitsNext && c.every((o, k) => Math.abs(x0 + k * gap - o.d) <= maxShift)) {
+        c.forEach((o, k) => { o.g.x = x0 + k * gap; o.g.tier = 0; }); prevEnd = x0 + span;
+      } else {   // not enough room beside each other: one above the other
+        const top = [];
+        c.forEach(o => { let t = 0; while (t < NT - 1 && top[t] != null && o.d - top[t] < gap) t++; top[t] = o.d; o.g.x = Math.min(W - edge, Math.max(edge, o.d)); o.g.tier = t; });
+        prevEnd = c[c.length - 1].d;
+      }
+      c.forEach(o => { tiers[side] = Math.max(tiers[side], o.g.tier); });
+    });
+  }
+  for (const g of G) g.p = g.x / W * 100;
+  return { items: G, tiers, H, T };
+}
+const EV_WORD = { goal: 'гол', pen: 'гол от дузпа', og: 'автогол', y: 'жълт картон', yr: 'втори жълт картон', r: 'червен картон' };
+function barHtml(m){
+  const id = String(m.id), st = EVENTS[id];
+  if (!st || st === 'loading') return LOADING('Зареждаме събитията…', true);
+  if (st.err) return `<p class="mempty">Събитията не се заредиха.</p>`;
+  const W = Math.max(220, Math.min(828, (window.innerWidth || 390) - 32) - 30 - 40);
+  const L = barLayout(m, mergedEvents(m), W);
+  if (!L.items.length && m.status === 'finished') return `<p class="mempty">Още няма описани голове и картони.</p>`;
+  const kit = KITS[id] || {}, kh = kitHex(kit.h), ka = kitHex(kit.a);
+  const band = (hex, def) => !hex ? def : hex === '#ffffff' ? '--kb:color-mix(in srgb,#fff 70%,var(--card));--ke:var(--line)' : `--kb:color-mix(in srgb,${hex} 22%,var(--card));--ke:${hex}`;
+  const step = 26, stem0 = 8, c = 10 + 26 + stem0 + L.tiers.h * step + 2, hgt = c + 2 + stem0 + L.tiers.a * step + 26 + 8;
+  const word = (g, k) => g.n > 1 ? `${g.n} × ${EV_WORD[k]}` : EV_WORD[k];
+  const icons = L.items.map((g, i) => {
+    const e = g.e, home = e.side === 'h', stem = stem0 + g.tier * step, team = teamName(home ? m.home_name : m.away_name);
+    const who = g.all.map(x => x.p).filter(Boolean).join(', ');
+    const lbl = `${e.min || e.m}′ ${word(g, e.k)}${who ? ', ' + who : ''}, ${team}${e.s && EV_WORD[e.k] && ['goal', 'pen', 'og'].includes(e.k) ? ', ' + e.s : ''}`;
+    const pos = `left:${g.p.toFixed(2)}%;${home ? `top:${c - 2 - stem - 24}px` : `top:${c + 2}px;flex-direction:column-reverse`}`;
+    return `<button class="rb-ev${g.p > 88 ? ' end' : ''}" style="${pos}" data-bargo="${esc(evKey(e))}" aria-label="${esc('Видео от ' + lbl)}" title="${esc(lbl)}">`
+      + `<span class="rb-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${VPlayer.evIcon ? VPlayer.evIcon(e.k, 'rb' + id.replace(/\W/g, '') + i) : ''}</svg>${g.n > 1 ? `<b class="rb-n">×${g.n}</b>` : ''}</span><i style="height:${stem}px"></i></button>`;
+  }).join('');
+  const tick = mn => `<span style="left:${(mn / L.T * 100).toFixed(2)}%">${mn}′</span>`;
+  return `<div class="mlbar" style="height:${hgt}px">
+      <div class="rb-band h" style="height:${c}px;${band(kh, '--kb:color-mix(in srgb,var(--pitch-a) 14%,var(--card));--ke:transparent')}"></div>
+      <div class="rb-band a" style="top:${c}px;${band(ka, '--kb:transparent;--ke:transparent')}"></div>
+      <span class="rb-crest" style="top:${c - 24}px">${logoHtml(m.home_logo, m.home_name)}</span>
+      <span class="rb-crest" style="top:${c + 24}px">${logoHtml(m.away_logo, m.away_name)}</span>
+      <div class="rb-area"><div class="rb-line" style="top:${c}px"></div><div class="rb-ht" style="top:${c}px;left:${(L.H / L.T * 100).toFixed(2)}%"></div>${icons}</div>
+    </div>
+    <div class="rb-ticks">${tick(0)}${tick(L.H)}${tick(2 * L.H)}</div>`;
+}
+function focusHtml(m){
+  const id = String(m.id), played = m.status === 'finished' || m.status === 'live';
+  const p = m.kickoff ? sofiaParts(m.kickoff) : null;
+  const when = !p ? '' : noTime(m) ? `${p.day} ${p.d} ${p.m}` : `${p.day} ${p.d} ${p.m} · ${p.time}`;
+  const sc = played ? `${m.home_score ?? ''}:${m.away_score ?? ''}` : m.status === 'postponed' || isPast(m) ? 'отложен' : p && !noTime(m) ? p.time : '—';
+  const c = crewOf(m), open = FB.open.has('crew:' + id);
+  const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
+  const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
+  const bar = played && STATS_LG.has(m.league) ? barHtml(m) : '';
+  return `<section class="mcard rfocus" data-mid="${esc(id)}" data-rf="${esc(m.league + '|' + id)}" aria-label="${esc(teamName(m.home_name) + ' – ' + teamName(m.away_name))}">
+    <a class="mcmain pitch rf-head" href="${matchHref(m)}">
+      <span class="rf-when">${m.status === 'live' ? '<span class="livetag">на живо</span>' : esc(when)}</span>
+      <span class="rf-row"><span class="rf-t">${logoHtml(m.home_logo, m.home_name)}<b>${esc(teamName(m.home_name))}</b></span>
+        <span class="mscore${m.status === 'live' ? ' live' : ''}${played ? '' : ' time'}">${esc(sc)}</span>
+        <span class="rf-t a">${logoHtml(m.away_logo, m.away_name)}<b>${esc(teamName(m.away_name))}</b></span></span>
+    </a>
+    <div class="rf-body">${bar}<div class="mcbar">${recBtn(m)}${artsBtn(m, false)}${refs}</div>${crew}</div>
+  </section>`;
+}
+function roundTilesHtml(lg, r, list, top){
+  const k = lg + '|' + r;
+  if (MOVED_FOCUS && list.some(m => String(m.id) === MOVED_FOCUS)) TILE_OPEN[k] = MOVED_FOCUS;
+  let open = TILE_OPEN[k];
+  if (open === undefined || (open && !list.some(m => String(m.id) === open))) open = list.length ? String(list[list.length - 1].id) : '';
+  const m = list.find(x => String(x.id) === open);
+  if (m) { loadEvents(m); loadKits([m]); }
+  return `<div class="mtiles">${list.map(x => tileHtml(x, String(x.id) === open, top(x))).join('')}</div>${m ? focusHtml(m) : ''}`;
+}
+// the open match again, in place (its events or the shirts' colours came)
+function rfocusPaint(){
+  if (VIEW !== 'results' || FB.match) return;
+  const el = document.querySelector('#resultsBox .rfocus[data-rf]');
+  if (!el) return;
+  const [lg, id] = el.dataset.rf.split('|'), d = FB.data[lg], m = d && (d.matches || []).find(x => String(x.id) === id);
+  if (!m) return;
+  const t = document.createElement('div');
+  t.innerHTML = focusHtml(m);
+  el.replaceWith(t.firstElementChild);
+}
+// an event tapped on a round's line, on its match page: the recording from that moment once it can be played (a member,
+// the recording found, its halves marked); until then the match's events are in sight
+function barGoMaybe(m){
+  const g = BAR_GO;
+  if (!g || g.mid !== String(m.id) || EBFU_PLAYING) return;
+  const st = EVENTS[g.mid];
+  if (!st || st === 'loading' || st.err) return;
+  const ev = evById(m, g.key), rec = approved() ? evRecording(m) : null;
+  const go = ev && rec ? evTarget(m, ev, rec, (st.row && st.row.stop) || []) : null;
+  if (go) { BAR_GO = null; requestAnimationFrame(() => ebfuPlay(m, go.i, Math.max(0, go.t))); return; }
+  if (g.shown) return;
+  const el = document.querySelector('.mpage .mevents');
+  if (el) { g.shown = true; requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
+}
 // a match in the round's list: when, the teams and the score open its page; under them the articles about it and the
 // referees (a tap opens the referee team in place). Under a Bulgarian round's heading the card doesn't repeat the league
 // and the round; a world round's cards name their group.
@@ -10305,7 +10536,7 @@ function renderMatchPage(box, force){
   box.dataset.shown = 'match:' + id;
   box.innerHTML = matchPageHtml(m);
   afterMatchNews(box);
-  artGoMaybe(m);
+  artGoMaybe(m); barGoMaybe(m);
   if (MP_ARTS) { MP_ARTS = false; requestAnimationFrame(() => toArts()); }
 }
 // from a row to its page: the score travels into the centre circle (where the browser can, and motion is welcome)
@@ -10577,7 +10808,7 @@ function renderResults(force){
         <select id="rndSel" aria-label="Кръг">${rounds.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(rndOpt(lg, x))}</option>`).join('')}</select></div>
       <button data-rnd="${r + 1}" ${r >= total ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
     ${roundReviewHtml(lg, r, list, d)}
-    ${list.map(m => matchCard(m, movedTop(m))).join('')}
+    ${TILE_LG.has(lg) ? roundTilesHtml(lg, r, list, movedTop) : list.map(m => matchCard(m, movedTop(m))).join('')}
     ${disciplineHtml(lg, r, list.filter(m => m.round === r), d)}
     ${standingsHtml(lg)}
     <p class="muted">${lg === 'sw3'
@@ -10646,6 +10877,19 @@ function initFootballUI(){
   });
   $('#resultsBox').addEventListener('click', e => {
     const plain = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0;
+    const tb = e.target.closest('button[data-tile]');
+    if (tb) {   // a round's tile: that match opens under the tiles (a tap on the open one closes it)
+      TILE_OPEN[FB.league + '|' + FB.round[FB.league]] = tb.getAttribute('aria-expanded') === 'true' ? '' : tb.dataset.tile;
+      FB.open.clear(); renderResults(true);
+      const f = $('#resultsBox .rfocus');
+      if (f) requestAnimationFrame(() => f.scrollIntoView({ block: 'nearest', behavior: canMorph() ? 'smooth' : 'auto' }));
+      return;
+    }
+    const bg = e.target.closest('button[data-bargo]');
+    if (bg) {   // a goal or card on the line: its match page, and the recording from that moment
+      const f = bg.closest('.rfocus'); BAR_GO = { mid: f.dataset.mid, key: bg.dataset.bargo };
+      FB.open.clear(); openMatchPage(FB.league, f.dataset.mid, f); return;
+    }
     const card = e.target.closest('.mcard[data-mid] a.mcmain'), ca1 = e.target.closest('a[data-mcart]');
     if ((card || ca1) && plain) {
       const el = (card || ca1).closest('.mcard');
