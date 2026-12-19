@@ -709,7 +709,7 @@
   }
   let SBK = '';
   function drawBoard(){
-    const x = it(), b = x && typeof x.scoreboard === 'function' && canRate() && mode === 'file' ? x.scoreboard(mTime()) : null;
+    const x = it(), b = x && typeof x.scoreboard === 'function' && canRate() && mode === 'file' ? x.scoreboard(mTime(), mDur()) : null;
     const key = b ? [b.hc, b.ac, b.hs, b.as, b.rh, b.ra, b.clock, b.add, b.stop].join('|') : '';
     if (b) placeBoard();
     if (key === SBK) return;
