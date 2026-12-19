@@ -10280,6 +10280,25 @@ function kitHex(v){
   for (const s of [first, c]) { const hit = T.find(([w]) => s.includes(w)); if (hit) return hit[1]; }
   return null;
 }
+// until KitManager names a match's shirts: each club's first kit, and its reserve kit for the away team when the two
+// would look alike. The colours from the clubs' Wikipedia pages; a club not here keeps the site's own colours.
+const CLUB_KIT = {
+  'Лудогорец': ['Зелено', 'Бяло'], 'Левски София': ['Синьо', 'Бяло'], 'ЦСКА София': ['Червено', 'Бяло'], 'ЦСКА 1948': ['Червено', 'Бяло'],
+  'Локомотив Пловдив': ['Черно', 'Бяло'], 'Ботев Пловдив': ['Жълто', 'Бяло'], 'Славия София': ['Бяло', 'Черно'], 'Черно море Варна': ['Зелено', 'Бяло'],
+  'Арда Кърджали': ['Синьо', 'Бяло'], 'Ботев Враца': ['Зелено', 'Бяло'], 'Дунав Русе': ['Светло синьо', 'Бяло'], 'Спартак Варна': ['Синьо', 'Бяло'],
+  'Септември София': ['Бордо', 'Бяло'], 'Локомотив София 1929': ['Червено', 'Бяло'],
+  'Берое': ['Зелено', 'Бяло'], 'Вихрен': ['Зелено', 'Бяло'], 'Добруджа': ['Зелено', 'Жълто'], 'Етър Велико Търново': ['Лилаво', 'Бяло'],
+  'Локомотив Г. Оряховица': ['Черно', 'Бяло'], 'Лудогорец II': ['Зелено', 'Бяло'], 'Монтана': ['Синьо', 'Бяло'], 'Пирин Благоевград': ['Зелено', 'Бяло'],
+  'Спортист Своге': ['Синьо', 'Бяло'], 'Фратрия': ['Бордо', 'Черно'], 'Черноморец 1919 Бургас': ['Синьо', 'Бяло'], 'Янтра 2019': ['Зелено', 'Бяло'],
+  'ЦСКА София II': ['Червено', 'Бяло'] };
+const clubKit = n => CLUB_KIT[n] || CLUB_KIT[String(n || '').replace(/^(ПФК|ФК|ОФК)\s+/, '')] || CLUB_KIT[teamName(n)] || null;
+function clubKits(m){
+  const h = clubKit(m.home_name), a = clubKit(m.away_name);
+  if (!h && !a) return {};
+  const rgb = x => { const v = kitHex(x); return v ? [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)) : null; };
+  const near = (x, y) => { const p = rgb(x), q = rgb(y); return !!(p && q) && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 140; };
+  return { h: h ? h[0] : '', a: a ? (h && near(a[0], h[0]) ? a[1] : a[0]) : '' };
+}
 async function loadKits(list){
   const ids = list.filter(m => TILE_LG.has(m.league) && m.status !== 'scheduled').map(m => String(m.id)).filter(id => !KITS_ASKED.has(id));
   if (!SB || !ids.length) return;
@@ -10356,7 +10375,7 @@ function barHtml(m){
   const W = Math.max(220, Math.min(828, (window.innerWidth || 390) - 32) - 30 - 40);
   const L = barLayout(m, mergedEvents(m), W);
   if (!L.items.length && m.status === 'finished') return `<p class="mempty">Още няма описани голове и картони.</p>`;
-  const kit = KITS[id] || {}, kh = kitHex(kit.h), ka = kitHex(kit.a);
+  const kit = KITS[id] || clubKits(m), kh = kitHex(kit.h), ka = kitHex(kit.a);
   const band = (hex, def) => !hex ? def : hex === '#ffffff' ? '--kb:color-mix(in srgb,#fff 70%,var(--card));--ke:var(--line)' : `--kb:color-mix(in srgb,${hex} 22%,var(--card));--ke:${hex}`;
   const step = 26, stem0 = 8, c = 10 + 26 + stem0 + L.tiers.h * step + 2, hgt = c + 2 + stem0 + L.tiers.a * step + 26 + 8;
   const word = (g, k) => g.n > 1 ? `${g.n} × ${EV_WORD[k]}` : EV_WORD[k];
