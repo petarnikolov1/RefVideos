@@ -39,6 +39,10 @@ eq(B(3892.4 + 2835), '90:00 +2:15 1:2 0 1', 'the second half\'s added time');
 eq(B(6800), 'КРАЙ  1:2 0 1', 'after the end');
 { const b = scoreboardAt(m, 'other', 1000, 6000); eq(b && b.clock, '16:17', 'no marks: the first half from 0:23'); eq(b && b.hs + ':' + b.as, '0:0', 'no marks: the score then'); }
 { const b = scoreboardAt(m, 'other', 3000 + 40 * 60, 6000); eq(b && b.clock, '85:00', 'no marks: the second half from the recording\'s end'); eq(b && b.hs + ':' + b.as, '1:2', 'no marks: the goals by their minutes'); eq(b && b.ra, 1, 'no marks: the red'); }
+{ const u15 = { ...m, league: 'u15' }, C = t => { const b = scoreboardAt(u15, rec, t); return b && [b.clock, b.add].join(' '); };   // (U15: 2 × 40)
+  eq(C(182.7 + 2399), '39:59 ', 'U15: the first half to 40:00'); eq(C(182.7 + 2460), '40:00 +1:00', 'U15: added time after 40:00');
+  eq(C(3892.4 + 600), '50:00 ', 'U15: the second half from 40:00'); eq(C(3892.4 + 2470), '80:00 +1:10', 'U15: added time after 80:00');
+  const b = scoreboardAt(u15, 'other', 2483, 5600); eq(b && [b.clock, b.add].join(' '), '40:00 +1:00', 'U15, no marks: a 40-minute first half'); }
 eq(scoreboardAt({ ...m, league: 'efbet' }, rec, 3000), null, 'efbet Лига: none (the TV has its own)');
 
 // red cards of the players on the pitch: the team sheet and the substitutions

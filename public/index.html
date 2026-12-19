@@ -8471,9 +8471,9 @@ function parseMin(s){
 // extra time about 5 minutes after the second half's end, a minute or two between its halves, the shootout about 5 after
 const ET_KEYS = ['k3', 'e3', 'k4', 'e4', 'kp'];
 const HALF_KEYS = ['k1', 'e1', 'k2', 'e2', ...ET_KEYS];
-function halves(mk, stop){
+function halves(mk, stop, half = 45){   // (half: a half's minutes — U15 play 2 × 40)
   if (!mk || HALF_KEYS.every(k => mk[k] == null)) return null;
-  const len1 = (45 + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (45 + (stop && stop[1] != null ? stop[1] : 4)) * 60, brk = 15 * 60;
+  const len1 = (half + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (half + (stop && stop[1] != null ? stop[1] : 4)) * 60, brk = 15 * 60;
   let { k1, e1, k2, e2 } = mk;
   if (k1 == null && e1 != null) k1 = e1 - len1;
   if (k2 == null && e1 != null) k2 = e1 + brk;
@@ -9495,9 +9495,10 @@ const BOARD_LG = new Set(['mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u1
 // halves nobody marked (or a visitor, who can't read the marks): most ebfu.net recordings start at the kick-off and
 // cut the break, so the first half from 0:23 (the marked ones' middle) and the second from the recording's end
 const BOARD_K1 = 23;
-function boardMarks(mk, stop, dur){
+const HALF_MIN = lg => lg === 'u15' ? 40 : 45;   // a half's minutes: U15 play 2 × 40, the others 2 × 45
+function boardMarks(mk, stop, dur, half = 45){
   if (mk && HALF_KEYS.some(k => mk[k] != null)) return mk;
-  const len1 = (45 + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (45 + (stop && stop[1] != null ? stop[1] : 4)) * 60;
+  const len1 = (half + (stop && stop[0] != null ? stop[0] : 2)) * 60, len2 = (half + (stop && stop[1] != null ? stop[1] : 4)) * 60;
   const k2 = Math.max(BOARD_K1 + len1 + 60, dur > 0 ? dur - len2 - 60 : 0);
   return { k1: BOARD_K1, k2 };
 }
@@ -9505,16 +9506,16 @@ function scoreboardAt(m, rec, t, dur){
   if (!BOARD_LG.has(m.league)) return null;
   const id = String(m.id), st = EVENTS[id];
   if (!st || st === 'loading' || st.err || t == null) return null;
-  const stop = (st.row && st.row.stop) || [], mk = boardMarks((MARKS[id] || {})[rec], stop, dur), k = halves(mk, stop);
+  const hm = HALF_MIN(m.league), H = hm * 60, stop = (st.row && st.row.stop) || [], mk = boardMarks((MARKS[id] || {})[rec], stop, dur, hm), k = halves(mk, stop, hm);
   if (!k) return null;
   const ms = s => { s = Math.max(0, Math.floor(s + 1e-6)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const run = (from, base, len) => { const s = t - from; return s < len ? { clock: ms(base + s), add: '' } : { clock: ms(base + len), add: '+' + ms(s - len) }; };
   const list = mergedEvents(m), et = etMatch(m, list);
   let c;
   if (t < k.k1) c = { clock: '0:00', add: '' };
-  else if (t < k.e1) c = run(k.k1, 0, 2700);
+  else if (t < k.e1) c = run(k.k1, 0, H);
   else if (t < k.k2) c = { clock: 'ПВ', add: '' };
-  else if (t < k.e2) c = run(k.k2, 2700, 2700);
+  else if (t < k.e2) c = run(k.k2, H, H);
   else if (!et) c = { clock: 'КРАЙ', add: '' };
   else if (t < k.k3) c = { clock: '90:00', add: '' };
   else if (t < k.e3) c = run(k.k3, 5400, 900);
