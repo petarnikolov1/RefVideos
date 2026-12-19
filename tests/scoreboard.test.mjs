@@ -12,7 +12,7 @@ const src = `
 let MARKS = {}, EVENTS = {}, SHEETS = { byMatch: new Map() }, LIST = [];
 const mergedEvents = () => LIST, etMatch = () => false;
 export const set = o => { MARKS = o.MARKS || MARKS; EVENTS = o.EVENTS || EVENTS; LIST = o.LIST || LIST; if (o.sheet) SHEETS.byMatch.set(o.sheet[0], o.sheet[1]); };
-` + cut('function parseMin(s){', 'const evSig = ') + cut('const evNameKey = ', '\n') + '\n' + cut('const teamName = ', '\n') + '\n'
+` + cut('const HALF_MIN = ', 'const evSig = ') + cut('const evNameKey = ', '\n') + '\n' + cut('const teamName = ', '\n') + '\n'
   + cut('const teamAbbr = ', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs };\n';
 const dir = mkdtempSync(join(tmpdir(), 'sb-')), file = join(dir, 'sb.mjs');
 writeFileSync(file, src);

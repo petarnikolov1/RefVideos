@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return html.slice(i, j); };
-const src = cut('function parseMin(s){', 'const evSig = ') + '\nexport { parseMin, halves, recTime, minuteAt };\n';
+const src = cut('const HALF_MIN = ', 'const evSig = ') + '\nexport { parseMin, halves, recTime, minuteAt };\n';
 const dir = mkdtempSync(join(tmpdir(), 'et-')), file = join(dir, 'et.mjs');
 writeFileSync(file, src);
 const { parseMin, halves, recTime, minuteAt } = await import(file);
@@ -28,4 +28,10 @@ eq(recTime(parseMin('110'), mk2, []), { t: 10200 + 4 * 60, approx: false }, '110
 eq(recTime(parseMin('дузпи'), mk2, []), { t: 11500, approx: false }, 'shootout');
 eq([minuteAt(9010, mk2, []), minuteAt(9000 + 16 * 60, mk2, []), minuteAt(10300, mk2, []), minuteAt(11600, mk2, [])], ['91', '105+2', '107', 'дузпи'], 'minuteAt in ET');
 eq(minuteAt(mk.k2 + 60 * 60, mk, [2, 4]), '90+16', 'league: after the end stays 90+');
+// U15: 2 × 40 (the recording's key names the league)
+const u = { rec: 'u15|u15:x|0', k1: 100, k2: 100 + 42 * 60 + 10 * 60 };
+eq([parseMin('40', 40).h, parseMin('43', 40).h, parseMin('80+2', 40).h, parseMin('почивка', 40).m], [1, 2, 2, 40], 'U15: 41–80 the second half');
+eq(recTime(parseMin('41', 40), u, []), { t: u.k2, approx: false }, "U15: 41' at the second half's start");
+eq([minuteAt(100 + 39 * 60 + 5, u, []), minuteAt(100 + 41 * 60, u, []), minuteAt(u.k2 + 5, u, []), minuteAt(u.k2 + 41 * 60, u, [])], ['40', '40+2', '41', '80+2'], 'U15: minuteAt');
+eq(Math.round(halves(u, []).e2 - u.k2), 44 * 60, "U15: the second half's end 40 + 4 minutes on");
 console.log(fails ? fails + ' FAILED' : 'all passed'); if (fails) process.exitCode = 1;
