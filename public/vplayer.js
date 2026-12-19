@@ -1459,6 +1459,7 @@
     getRange: () => (rng ? { start: rng.start, end: rng.end, label: rng.label } : null),
     marks: m => { mk = m && (isFinite(m.a) || isFinite(m.b)) ? { a: m.a, b: m.b } : null; drawMarks(); },
     refreshEvents: () => drawEvents(true),
+    evIcon: (k, id) => evIcon(k, id),   // (a goal's or card's icon, for the round's line on Results)
     time: () => (R && !R.hidden && canRate() ? mTime() : null),
     seek: t => { if (R && !R.hidden && canRate()) { mPause(); seekIn(t); paint(); } },
     jump: t => { if (R && !R.hidden) startAt(Math.max(0, t), it()); },
