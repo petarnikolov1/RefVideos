@@ -953,6 +953,7 @@
   .rf-head .mscore.time{font-size:30px;color:#fff}
   .rf-head .mscore.live{color:#fff}
   .rf-body{padding:10px 14px 14px}
+  .rf-body:not(:has(.mlbar,.loadmark,.mempty,.mcb,.mref,.mccrew:not([hidden]))){display:none}   /* a match not played yet, with nothing under its score */
   .rf-body .loadmark.sub{margin:8px 0}
   .rf-body .mempty{margin:6px 0 2px}
   .mlbar{position:relative;margin:4px 0 0}
