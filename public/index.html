@@ -314,18 +314,26 @@
 
   /* results & table (card style after the BFU e-championship) */
   [hidden]{display:none !important}      /* hidden wins over display:flex of .chips / .seg */
-  .lgbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
-  /* the Bulgarian leagues: the professional ones, then the Third League's groups and the youth groups under a small label,
-     each a segmented row of equal parts (all four in sight on a phone) */
-  .lgbar.bg{display:block;margin-top:12px}
-  .lgl{margin:12px 0 5px;font-size:13px;font-weight:650;color:var(--muted)}
-  .lgseg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
-  .lgseg>button{flex:1 1 auto;min-width:0;min-height:38px;padding:4px 5px;border:0;border-radius:0;background:none;color:var(--text);font:650 14px/1.1 var(--f-body)}
-  .lgseg>button+button{border-left:1.5px solid var(--line)}
-  .lgseg>button.on{background:var(--accent);color:var(--accent-ink)}
-  .lgseg>button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
-  @media (max-width:400px){ .lgseg>button{font-size:13.5px} }
-  @media (max-width:370px){ .lgseg>button{font-size:12.5px;padding:4px 3px} }
+  /* the Results picker ("Нива"): the competitions as tiles with their logos, the picked one in a green frame over a
+     strip of mowed grass; the logo sits on a white plate so dark logos (Ligue 1, the Premier League) read under floodlights */
+  .lvtabs{display:flex;gap:20px;margin-top:12px}
+  .lvtabs>button{border:0;border-radius:0;background:none;padding:6px 0;min-height:36px;color:var(--muted);font:700 14.5px/1 var(--f-body)}
+  .lvtabs>button.on{color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
+  .lvgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+  .lvt{display:flex;flex-direction:column;align-items:center;min-width:0;padding:7px 3px 0;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);overflow:hidden;cursor:pointer}
+  .lvp{display:grid;place-items:center;width:52px;height:52px;border-radius:10px;background:#fff}
+  .lvp img{width:44px;height:44px;object-fit:contain;display:block}
+  .lvp b{font:800 19px/1 var(--f-num);color:#1d6b43}
+  .lvn{align-self:stretch;margin-top:6px;padding:5px 2px 6px;font:650 12.5px/1.1 var(--f-head);text-align:center;hyphens:manual;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .lvt.on{border:2.5px solid var(--accent);padding-top:6px}
+  .lvt.on .lvn{background:repeating-linear-gradient(90deg,#2a7a4b 0 10px,#2f8552 10px 20px);color:#fff;font-weight:800}
+  .lvt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media (hover:hover){ .lvt:not(.on):hover{border-color:var(--muted)} }
+  .lvsub{display:flex;gap:6px;margin:6px 0 4px}
+  .lvsub>button{flex:1 1 0;min-width:0;min-height:38px;padding:0 4px;border:0;border-radius:999px;background:var(--chip);color:var(--text);font:650 13.5px/1 var(--f-body)}
+  .lvsub>button.on{background:var(--text);color:var(--bg)}
+  @media (max-width:370px){ .lvsub>button{font-size:12.5px} .lvn{font-size:11.5px} }
+  @media (min-width:700px){ .lvgrid{gap:10px} .lvp{width:64px;height:64px} .lvp img{width:54px;height:54px} .lvn{font-size:14.5px} }
   /* segmented control: the World news sections and the Results sections */
   .seg{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
   .seg>button,.seg>.chip{flex:1 1 auto;border:0;border-radius:0;background:var(--card);color:var(--text);padding:8px 12px;font-size:13.5px;font-weight:600;text-align:center}
@@ -9867,7 +9875,6 @@ const BFC_URL = { sw3: 'yugozapadna-treta-liga', nw3: 'severozapadna-treta-liga'
   u18: 'elitna-grupa-u18', u17: 'elitna-grupa-u17', u16: 'elitna-grupa-u16', u15: 'elitna-grupa-u15' };
 const bfcUrl = lg => `https://bulgarian-football.com/${BFC_URL[lg]}.html`;
 // how Results lists them: a row each for the professional leagues, the Third League's groups and the youth groups
-const LG_ROWS = [['', ['efbet', 'mrbit', 'cup']], ['Трета лига', ['sw3', 'nw3', 'ne3', 'se3']], ['Юноши', ['u18', 'u17', 'u16', 'u15']]];
 const LG_SHORT = { sw3: 'Югозапад', nw3: 'Северозапад', ne3: 'Североизток', se3: 'Югоизток', u18: 'U18', u17: 'U17', u16: 'U16', u15: 'U15' };
 const YOUTH_LG = new Set(['u18', 'u17', 'u16', 'u15']);
 const OFFICIAL_LG = new Set(['efbet', 'mrbit', 'cup', 'sw3']);   // the leagues whose committees' referee appointments are read (the others' referees: the match sheets)
@@ -10069,14 +10076,33 @@ async function loadFootball(league, force){
   FB.loading[league] = false;
   if (VIEW === 'results') renderResults();
 }
+// the Results picker: Bulgaria's five levels as tiles with their logos (the Third League's groups and the youth ages in
+// a row under the tile when one of those is picked), or every world competition being played, five to a row
+const LV_BG = [['efbet', 'efbet Лига', ['efbet']], ['mrbit', 'Втора лига', ['mrbit']], ['cup', 'Купа', ['cup']],
+  ['third', 'Трета лига', ['sw3', 'nw3', 'ne3', 'se3']], ['youth', 'Юноши', ['u18', 'u17', 'u16', 'u15']]];
+const lvOf = lg => LV_BG.find(([, , ks]) => ks.includes(lg));
+// public/img/comp/: the competitions' own logos (a world competition's by its ESPN key; the qualifiers take their
+// tournament's); none: the name's first letters
+const compLogo = k => { const g = lvOf(k); if (g) return g[0];
+  if (/^caf\.nations/.test(k)) return 'caf'; if (/^fifa\.world/.test(k)) return 'fifa.world'; if (/^uefa\.euro(q)?$/.test(k)) return 'uefa.euro';
+  return ['eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.champions', 'uefa.europa', 'uefa.europa.conf', 'uefa.nations'].includes(k) ? k : ''; };
+const compShort = n => String(n).replace(/^[^—]+—\s*/, '').replace(/^Квалификации за СП/, 'Квал. СП').replace(/^Квалификации за /, 'Квал. ');
+function lvTile(lg, label, on){
+  const f = compLogo(lg), mono = label.split(/\s+/).map(w => w[0]).join('').slice(0, 3);
+  return `<button class="lvt${on ? ' on' : ''}" data-lg="${esc(lg)}" aria-pressed="${on}"><span class="lvp">${f
+    ? `<img src="/img/comp/${f}.webp" alt="" width="46" height="46" loading="lazy" decoding="async">` : `<b>${esc(mono)}</b>`}</span><span class="lvn">${esc(label)}</span></button>`;
+}
 function leagueBar(){
-  const sect = sectOf(FB.league), vis = visibleComps();
-  const sects = RSECT.filter(([k]) => k === 'bg' || vis.some(c => c.grp === k));
-  const list = sect === 'bg' ? Object.entries(LEAGUES) : vis.filter(c => c.grp === sect).map(c => [c.key, c.name]);
-  return `<div class="seg" role="tablist">${sects.map(([k, l]) => `<button class="${sect === k ? 'on' : ''}" data-rsect="${k}" role="tab" aria-selected="${sect === k}">${esc(l)}</button>`).join('')}</div>
-    ${sect === 'bg' ? `<div class="lgbar bg">${LG_ROWS.map(([label, ks]) => `${label ? `<div class="lgl">${esc(label)}</div>` : ''}<div class="lgseg">${ks.map(k =>
-        `<button class="${FB.league === k ? 'on' : ''}" data-lg="${k}" aria-pressed="${FB.league === k}"${LG_SHORT[k] ? ` title="${esc(LEAGUES[k])}"` : ''}>${esc(LG_SHORT[k] || LEAGUES[k])}</button>`).join('')}</div>`).join('')}</div>`
-      : `<div class="lgbar">${list.map(([k, l]) => `<button class="chip${FB.league === k ? ' on' : ''}" data-lg="${k}">${esc(l)}</button>`).join('')}</div>`}`;
+  const vis = visibleComps(), world = isWorld(FB.league);
+  const tabs = [['bg', 'България'], ...(vis.length ? [['world', 'Свят']] : [])];
+  let tiles, sub = '';
+  if (!world) {
+    const cur = lvOf(FB.league);
+    tiles = LV_BG.map(([g, label, ks]) => lvTile(ks.includes(FB.league) ? FB.league : FB.last['lv:' + g] || ks[0], label, g === cur[0])).join('');
+    if (cur[2].length > 1) sub = `<div class="lvsub">${cur[2].map(k => `<button class="${FB.league === k ? 'on' : ''}" data-lg="${k}" aria-pressed="${FB.league === k}" title="${esc(LEAGUES[k])}">${esc(LG_SHORT[k] || LEAGUES[k])}</button>`).join('')}</div>`;
+  } else tiles = vis.map(c => lvTile(c.key, compShort(c.name), FB.league === c.key)).join('');
+  return `<div class="lvtabs" role="tablist">${tabs.map(([k, l]) => `<button class="${(k === 'world') === world ? 'on' : ''}" data-rsect="${k}" role="tab" aria-selected="${(k === 'world') === world}">${esc(l)}</button>`).join('')}</div>
+    <div class="lvgrid">${tiles}</div>${sub}`;
 }
 // each round's days: those within 4 days of the middle of its matches (a match moved by weeks doesn't stretch them)
 function roundCores(ms){
@@ -11042,14 +11068,16 @@ function initFootballUI(){
     const sb = e.target.closest('[data-rsect]');
     if (sb) {
       const k = sb.dataset.rsect;
-      if (k !== sectOf(FB.league)) {
-        FB.league = k === 'bg' ? (FB.last.bg || 'efbet') : (FB.last[k] || (visibleComps().find(c => c.grp === k) || {}).key || 'efbet');
+      if ((k === 'world') !== isWorld(FB.league) || (k !== 'world' && k !== 'bg' && k !== sectOf(FB.league))) {
+        FB.league = k === 'bg' ? (FB.last.bg || 'efbet') : k === 'world' ? (FB.last.world && compOf(FB.last.world) ? FB.last.world : (visibleComps()[0] || {}).key || 'efbet')
+          : (FB.last[k] || (visibleComps().find(c => c.grp === k) || {}).key || 'efbet');
         saveJSON('bgRefWatch.fbLeague', FB.league); FB.open.clear(); renderResults(true);
       }
       return;
     }
     const lg = e.target.closest('button[data-lg]');
-    if (lg) { FB.league = lg.dataset.lg; FB.last[sectOf(FB.league)] = FB.league; saveJSON('bgRefWatch.fbLeague', FB.league); FB.open.clear(); renderResults(true); return; }
+    if (lg) { FB.league = lg.dataset.lg; FB.last[sectOf(FB.league)] = FB.league; FB.last[isWorld(FB.league) ? 'world' : 'bg'] = FB.league;
+      const lv = lvOf(FB.league); if (lv) FB.last['lv:' + lv[0]] = FB.league; saveJSON('bgRefWatch.fbLeague', FB.league); FB.open.clear(); renderResults(true); return; }
     const nav = e.target.closest('[data-rnd]');
     if (nav && !nav.disabled) { e.preventDefault(); MOVED_FOCUS = nav.dataset.rndMid || ''; FB.round[FB.league] = Number(nav.dataset.rnd); FB.open.clear(); renderResults(true); return; }
     const mr = e.target.closest('[data-mround]');   // the match page: to one of a moved match's rounds on Results
