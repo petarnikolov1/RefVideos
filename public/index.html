@@ -376,7 +376,7 @@
   .mrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0 8px}
   .mteam{display:flex;align-items:center;gap:8px;min-width:0}
   .mteam.home{justify-content:flex-end;text-align:right}
-  .mteam .tname{font-weight:600;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+  .mteam .tname{font-weight:600;font-size:16px;line-height:1.2;max-width:100%}
   .tlogo{width:36px;height:36px;object-fit:contain;flex:0 0 36px}
   .tinit{width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
   .mscore{min-width:64px;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -939,7 +939,7 @@
   .rt-moved{font-size:11.5px;font-weight:600;color:var(--muted)}
   .rt-row{display:flex;align-items:center;gap:7px;min-width:0}
   .rt-row .tlogo,.rt-row .tinit{width:20px;height:20px;flex:0 0 20px;font-size:9px}
-  .rt-n{flex:1;min-width:0;overflow-wrap:anywhere}
+  .rt-n{flex:1;min-width:0}
   .rt-sc{font:900 20px/1 var(--f-num);font-variant-numeric:tabular-nums}
   .mtile.live .rt-sc{color:var(--hot)}
   .rt-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;font:500 12px/1.2 var(--f-body);color:var(--muted)}
@@ -947,14 +947,15 @@
   .rt-ref{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
   .rt-ref span{overflow:hidden;text-overflow:ellipsis}
   .rt-ref .whistle{width:12px;height:12px;flex:0 0 12px;color:var(--accent)}
+  /* team names: a word is never split across lines; a name too long for its box gets a smaller font (fitNames) */
+  .rf-t b,.rt-n,.mh-team b,.mteam .tname{overflow-wrap:normal;word-break:normal;hyphens:manual}
   .rfocus{padding:0;overflow:hidden;margin:10px 0}
   .rf-head{display:block;border-radius:0;padding:14px 14px 16px;color:#fff;text-decoration:none}
   .rf-head::before,.rf-head::after{display:none}
   .rf-when{display:block;font:800 12px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase}
   .rf-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
-  .rf-t{display:flex;align-items:center;gap:8px;min-width:0}
-  .rf-t.a{flex-direction:row-reverse;text-align:right}
-  .rf-t b{font:800 19px/1.08 var(--f-head);overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .rf-t{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+  .rf-t b{max-width:100%;font:800 18px/1.1 var(--f-head);text-shadow:0 1px 3px rgba(0,0,0,.3)}
   .rf-t .tlogo{width:34px;height:34px;flex:0 0 34px;background:rgba(255,255,255,.92);border-radius:50%;padding:3px}
   .rf-t .tinit{width:34px;height:34px;flex:0 0 34px;background:rgba(255,255,255,.16);color:#fff}
   .rf-head .mscore{min-width:0;font-size:52px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.28)}
@@ -1002,7 +1003,7 @@
   .mh-top{font-size:14px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.25)}
   .mh-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin:12px 0 10px}
   .mh-team{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-  .mh-team b{font:800 20px/1.12 var(--f-head);overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .mh-team b{max-width:100%;font:800 20px/1.12 var(--f-head);text-shadow:0 1px 3px rgba(0,0,0,.3)}
   .mh-team .tlogo{width:44px;height:44px;flex-basis:44px;background:rgba(255,255,255,.92);border-radius:50%;padding:4px}
   .mh-team .tinit{width:44px;height:44px;flex-basis:44px;background:rgba(255,255,255,.16);color:#fff;font-size:14px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
   .mh-score{position:relative;width:136px;height:136px;display:grid;place-items:center;view-transition-name:mscore}
@@ -9860,6 +9861,19 @@ async function setApproved(id, val){
 const FB_SEASON = '2026/27';
 // "ПФК Локомотив София 1929" → "Локомотив София 1929"; the Third League's "Беласица (Петрич)" → "Беласица"
 const teamName = n => String(n || '').replace(/^(?:ПФК|ФК)\s+/, '').replace(/\s+\([^)]*\)$/, '');
+// A team name never breaks inside a word: when its longest word does not fit the box, the font shrinks until it does.
+const NAME_SEL = '.rf-t b,.rt-n,.mh-team b,.mteam .tname';
+function fitNames(){
+  for (const el of document.querySelectorAll(NAME_SEL)) {
+    if (!el.isConnected || !el.clientWidth) continue;
+    el.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize); const min = Math.max(11, fs * 0.6);
+    while (el.scrollWidth > el.clientWidth + 0.5 && fs > min) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+  }
+}
+{ let q = 0; const run = () => { if (!q) q = requestAnimationFrame(() => { q = 0; fitNames(); }); };
+  new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener('resize', run); document.fonts && document.fonts.ready.then(run); }
 // the Bulgarian leagues: the two professional ones, the Third League's four groups and the elite youth groups (the clubs'
 // championships U18–U15); the Third League and the youth groups are read from bulgarian-football.com by refs-sync
 const LEAGUES = { efbet: 'efbet Лига', mrbit: 'Mr Bit Втора лига', cup: 'Купа на България', sw3: 'Трета лига Югозапад', nw3: 'Трета лига Северозапад',
@@ -10490,7 +10504,7 @@ function barHtml(m){
   if (st.err) return `<p class="mempty">Събитията не се заредиха.</p>`;
   const W = Math.max(220, Math.min(828, (window.innerWidth || 390) - 32) - 30 - 40);
   const L = barLayout(m, mergedEvents(m), W);
-  if (!L.items.length && m.status === 'finished') return `<p class="mempty">Още няма описани голове и картони.</p>`;
+  if (!L.items.length && m.status === 'finished') return '';
   const kit = KITS[id] || clubKits(m), kh = kitHex(kit.h), ka = kitHex(kit.a);
   const band = (hex, def) => !hex ? def : hex === '#ffffff' ? '--kb:color-mix(in srgb,#fff 35%,var(--card));--ke:color-mix(in srgb,#fff 75%,var(--text))' : `--kb:color-mix(in srgb,${hex} 22%,var(--card));--ke:${hex}`;
   const step = 26, stem0 = 8, c = 10 + 26 + stem0 + L.tiers.h * step + 2, hgt = c + 2 + stem0 + L.tiers.a * step + 26 + 8;
