@@ -13,10 +13,10 @@ let MARKS = {}, EVENTS = {}, SHEETS = { byMatch: new Map() }, LIST = [];
 const mergedEvents = () => LIST, etMatch = () => false, loadJSON = () => ({ tvrec: 1, plainrec: 0 }), saveJSON = () => true;
 export const set = o => { MARKS = o.MARKS || MARKS; EVENTS = o.EVENTS || EVENTS; LIST = o.LIST || LIST; if (o.sheet) SHEETS.byMatch.set(o.sheet[0], o.sheet[1]); };
 ` + cut('const HALF_MIN = ', 'const evSig = ') + cut('const evNameKey = ', '\n') + '\n' + cut('const teamName = ', '\n') + '\n'
-  + cut('// the scoreboard\'s team codes', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs };\n';
+  + cut('// the scoreboard\'s team codes', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs, tvAgree };\n';
 const dir = mkdtempSync(join(tmpdir(), 'sb-')), file = join(dir, 'sb.mjs');
 writeFileSync(file, src);
-const { scoreboardAt, parseMin, set, teamAbbrs } = await import(file);
+const { scoreboardAt, parseMin, set, teamAbbrs, tvAgree } = await import(file);
 let fails = 0;
 const eq = (a, b, w) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(ok ? 'PASS' : 'FAIL', w, ok ? '' : JSON.stringify(a)); if (!ok) fails++; };
 
@@ -78,4 +78,6 @@ set({ LIST: [], EVENTS: { 'mrbit:x': { row: null, user: [] } }, MARKS: { 'mrbit:
 eq(scoreboardAt(m2, 'auto', 600, 6000, 'u'), null, 'its halves read from the TV clock: no board of ours');
 eq(scoreboardAt(m2, 'tvrec', 600, 6000, 'u'), null, 'found with a TV board on this device: no board of ours');
 eq(!!scoreboardAt(m2, 'plainrec', 600, 6000, 'u'), true, 'found without one: ours');
+eq(tvAgree([20, 900 - 845, 1500 - 1200]), false, 'a camera date or time of day read as a clock: no agreed start, ours shows');
+eq(tvAgree([30, 400, 32.5]), true, 'two frames agree on the start: a board of its own');
 console.log(fails ? fails + ' FAILED' : 'all passed'); if (fails) process.exitCode = 1;
