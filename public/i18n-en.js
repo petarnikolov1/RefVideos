@@ -495,6 +495,10 @@ window.BGRW_EN = {
     'Проверете имейла си и отворете линка за потвърждение. След това администраторът може да одобри профила ви.': 'Check your email and open the confirmation link. After that, an admin can approve your account.',
     'Членове': 'Members', 'Член': 'Member', 'Статус': 'Status', 'Чака': 'Pending', 'Одобри': 'Approve', 'Одобрен': 'Approved', 'Отнеми': 'Revoke', 'Презареди': 'Reload', 'Само за администратори.': 'Admins only.',
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
+    'Кадри': 'Shorts', 'Други клипове': 'Other clips', 'Изчисти търсенето': 'Clear the search', 'Търси клип': 'Search the clips', 'Събития от мачовете': 'Match events',
+    'Опитайте с отбор, играч или съдия.': 'Try a team, a player or a referee.', 'Моментите от записите на мачовете, един след друг': 'The moments of the match recordings, one after another',
+    'Страницата на мача: целият запис, събитията, съдиите': 'The match page: the whole recording, the events, the referees', 'Клиповете един след друг, мач по мач': 'The clips one after another, match by match',
+    'Няма клипове за „': 'No clips for “',
   },
   rx: [
     [/^Сезон (\d{4}-\d{4})$/, 'Season $1'], [/^Юноши до (\d+)$/, 'Boys U$1'], [/^Девойки до (\d+)$/, 'Girls U$1'],
@@ -587,5 +591,6 @@ window.BGRW_EN = {
     ['Протоколът изглежда е за друг мач \\((.+)\\)\\. Проверете, преди да добавите\\.', 'The report looks like another match’s ($1). Check before adding.'],
     ['Добавете ги на ръка с „(.+)“\\.', 'Add them by hand with “$1”.'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)≈', 'in the recording at $1≈'], ['(.+) и още (\\d+)', '$1 and $2 more'], ['Не се сподели: (.+)', 'Not shared: $1'], ['Търсенето не успя: (.+)', 'The search failed: $1'], ['(.+) — титуляри', '$1 — starting eleven'], ['(.+) — резерви', '$1 — substitutes'], ['Входът с ebfu.net не успя: (.+)', 'Logging in with ebfu.net failed: $1'], ['Услугата за вход отговори (\\d+)\\.', 'The login service answered $1.'], ['(\\d+) секунди', '$1 seconds'], ['Не се изтри: (.+)', 'Not deleted: $1'], ['в записа (\\d+:\\d{2}(?::\\d{2})?)', 'in the recording at $1'], ['Отбелязването не се запази: (.+)', 'The mark was not saved: $1'], ['Мачът не се намери във видеоархива на ebfu\\.net за (\\d+) кръг\\.', 'The match was not found in the ebfu.net video archive for round $1.'],
     ['ebfu\\.net не отговори както трябва: (.+)', 'ebfu.net did not answer properly: $1'],
+    ['(\\d+) (?:момент|момента) от записите на мачовете, един след друг', '$1 moments of the match recordings, one after another'], ['(\\d+) (?:мача|мач)', '$1 matches'],
   ],
 };

@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=9315f995"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=9d80203e"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -1616,6 +1616,115 @@
   #reels .rsm.on{border-color:#3ddc84;background:#3ddc8426}
   #reels .rsm:disabled{opacity:.4}
   #reels .rshint{margin:0;font-size:13px;color:#b9cbbf;text-align:center}
+
+  /* ── Видео, redesigned: the clips come first. A slim head (the title, „Добави клипове“), Кадри on the grass, the kinds
+     of clips as tabs, search beside България | Свят, the categories as one row of small photo tiles, then the clips
+     under their matches, as the news stands its stories under a match. */
+  #view-videos .vhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:18px}
+  #view-videos .vh1{margin:0;font:800 34px/1 var(--f-num);letter-spacing:.005em}
+  #uploadBox{min-width:0}
+  #uploadBox:has(details[open]),#uploadBox:has(.card),#uploadBox:has(.warn){flex-basis:100%}
+  #uploadBox>details.box{margin:0;padding:0;border:0;background:none}
+  #uploadBox>details.box>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:1.5px solid var(--line);border-radius:21px;background:var(--card);font:650 14.5px/1 var(--f-body);color:var(--text)}
+  #uploadBox>details.box>summary::-webkit-details-marker{display:none}
+  #uploadBox>details.box>summary:hover{border-color:var(--accent)}
+  #uploadBox>details.box[open]{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  #uploadBox>details.box[open]>summary{border:0;padding:0;min-height:32px}
+  #view-videos .intro{margin-top:8px}
+  /* Кадри */
+  .vreels{position:relative;display:grid;margin-top:14px;border-radius:18px;overflow:hidden;isolation:isolate;color:#fff;
+    background:repeating-linear-gradient(90deg,var(--pitch-a) 0 56px,var(--pitch-b) 56px 112px);box-shadow:0 18px 34px -26px rgba(6,30,18,.9)}
+  .vrgo{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:112px;padding:18px 20px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+  .vrline{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;stroke:rgba(255,255,255,.34);stroke-width:1.6;pointer-events:none}
+  .vrline .spot{fill:rgba(255,255,255,.5);stroke:none}
+  .vrplay{flex:0 0 auto;width:56px;height:56px;border-radius:50%;background:#fff;color:#0f3a26;display:grid;place-items:center;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+  .vrplay svg{width:24px;height:24px;margin-left:3px;fill:currentColor}
+  .vrgo:hover .vrplay{transform:scale(1.07)}
+  .vrgo:focus-visible{outline:3px solid #fff;outline-offset:-6px;border-radius:18px}
+  .vrtx{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .vrtx b{font:800 34px/.95 var(--f-num);letter-spacing:.01em}
+  .vrtx span{font:500 14.5px/1.3 var(--f-body);color:rgba(255,255,255,.88)}
+  .vralt{justify-self:start;margin:-8px 0 12px 92px;padding:6px 0;border:0;background:none;color:#fff;font:600 13.5px/1.2 var(--f-body);text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:.25em;cursor:pointer}
+  .vralt:hover{text-decoration-color:#fff}
+  @media (min-width:700px){ .vreels{grid-template-columns:1fr auto;align-items:center} .vralt{margin:0 22px 0 0} }
+  @media (max-width:560px){ .vrline{transform:translateX(32%)} }
+  @media (max-width:420px){ .vrgo{gap:12px;padding:16px} .vrplay{width:48px;height:48px} .vrtx b{font-size:30px} .vralt{margin-left:76px} }
+  /* the kinds of clips: tabs with a line under them */
+  #vFilters{margin-top:6px}
+  #vFilters .vsrc{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1.5px solid var(--line);margin-top:10px}
+  #vFilters .vsrc::-webkit-scrollbar{display:none}
+  #vFilters .vsrc>button{flex:0 0 auto;margin:0 0 -1.5px;padding:12px 12px 10px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font:650 15px/1.1 var(--f-body);white-space:nowrap;cursor:pointer}
+  #vFilters .vsrc>button:hover{color:var(--text)}
+  #vFilters .vsrc>button.on{color:var(--text);border-bottom-color:var(--accent)}
+  #vFilters .vsrc>button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:6px}
+  #vFilters .vsrc .n{margin-left:6px;font-weight:500;opacity:.7;font-variant-numeric:tabular-nums}
+  /* search beside България | Свят */
+  .vtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+  .vtools .qbox{flex:1 1 260px}
+  .vtools .qbox input[type=search]{width:100%;height:46px;padding:0 8px 0 38px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)}
+  .vtools .qbox input[type=search]::placeholder{color:var(--muted);opacity:1}
+  .vtools .qbox input[type=search]:focus{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:1px}
+  #vRegion{flex:0 0 auto}
+  #vRegion .seg{margin:0;flex-wrap:nowrap;height:46px}
+  #vRegion .seg>button{padding:0 16px;white-space:nowrap}
+  @media (max-width:560px){ #vRegion{flex:1 1 100%} #vRegion .seg>button{flex:1 1 0} }
+  /* the categories: one row of small photo tiles; sideways on a phone */
+  #vCats .vcats{margin-top:18px}
+  #vCats .vcathd{margin-bottom:8px}
+  #vCats .vcathd h2{font-size:19px}
+  #vCats .vcatgrid{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,38vw,168px);grid-template-columns:none;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding:0 16px}
+  #vCats .vcatgrid::-webkit-scrollbar{display:none}
+  #vCats .vct{scroll-snap-align:start}
+  #vCats .vctb{aspect-ratio:4/3;border-radius:14px;box-shadow:0 10px 22px -18px rgba(0,0,0,.8)}
+  #vCats .vcframe{inset:6px;border-radius:9px}
+  #vCats .vct.on .vcframe{inset:4px}
+  #vCats .vctx{left:12px;right:12px;bottom:11px;gap:2px}
+  #vCats .vctx b{font-size:17px}
+  #vCats .vctx span{font-size:11.5px}
+  #vCats .vccheck{top:10px;right:10px;width:22px;height:22px}
+  #vCats .vcedit{top:8px;left:8px;width:32px;height:32px}
+  #vCats .vct.zero .vctb{opacity:.5;filter:saturate(.4)}
+  #vCats .vct.zero .vctb:hover{opacity:.8}
+  @media (min-width:700px){ #vCats .vcatgrid{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;margin:0;padding:0} }
+  /* the list: how many, Play all; then a heading for each match */
+  #videoList .vbar{margin:22px 0 0;gap:8px 10px}
+  #videoList .vbar .vcount{flex:1;font-size:14px;color:var(--muted)} #videoList .vbar .vcount b{color:var(--text);font-weight:700}
+  #videoList .vplayall{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 16px;border-radius:20px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:700 14px/1 var(--f-body);cursor:pointer}
+  #videoList .vplayall svg{width:16px;height:16px}
+  .vgroup{margin-top:6px}
+  .vgroup+.vgroup{border-top:1px solid var(--line);margin-top:8px}
+  .vgh{margin:0;font:inherit}
+  #videoList .mghead{padding:20px 0 4px;gap:4px 9px;align-items:center}
+  #videoList span.mghead{cursor:default}
+  #videoList .mghead .mgt{font:750 17px/1.15 var(--f-head)}
+  #videoList .mghead .mgs{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:5px 9px 4px;border-radius:9px;background:var(--pitch-a);color:#fff;font-size:21px}
+  #videoList .mghead .mgw{flex-basis:100%;margin:1px 0 0;font-size:13px}
+  #videoList .mghead:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+  #videoList .vgrid{margin:10px 0 16px;gap:16px 12px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  @media (max-width:520px){ #videoList .vgrid{grid-template-columns:1fr 1fr;gap:14px 10px} }
+  /* a tile: the picture with the minute on a little scoreboard and the length; under it what happened */
+  .vthumb .vmin{position:absolute;left:8px;bottom:8px;z-index:2;padding:4px 7px 3px;border-radius:7px;background:rgba(8,32,20,.82);color:#fff;font:800 20px/1 var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .vtile.mom .vthumb .vmom{position:absolute;left:10px;right:10px;top:8px;bottom:auto;z-index:2;display:block;font:600 12px/1.2 var(--f-body);color:rgba(255,255,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .vtile.mom .vthumb.pic::before{background:linear-gradient(180deg,rgba(0,0,0,.25) 0,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55))}
+  .vtile.mom .vthumb .vdur{top:auto;bottom:8px;right:8px}
+  .vtile .vthumb .vdur{bottom:8px;right:8px}
+  .vtile .vcut{left:8px;top:8px;bottom:auto}
+  @media (hover:none){ .vtile.mom .vplay,.vtile .vthumb>img~.vplay{opacity:0} }
+  .vtrow{display:flex;align-items:flex-start;gap:4px;margin-top:8px}
+  .vtrow .vtitle{flex:1;margin:0 2px;font-size:14px;font-weight:600;line-height:1.3}
+  .vk{display:inline-block;width:15px;height:15px;margin:0 6px -2px 0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vk .dot{fill:currentColor;stroke:none}
+  .vk-c{width:10px;height:14px;border-radius:2px;margin:0 7px -2px 1px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+  .vk-c.yc{background:var(--yc)} .vk-c.rc{background:var(--rc)}
+  .vk-c.y2{background:linear-gradient(135deg,var(--yc) 0 50%,var(--rc) 50% 100%)}
+  .vtile .vdel{position:static;flex:0 0 auto;display:grid;place-items:center;width:32px;min-width:32px;height:32px;margin:-6px -4px 0 0;padding:0;border:0;border-radius:16px;background:none;color:var(--muted);opacity:0;transition:opacity .15s,background .15s}
+  .vtile .vdel svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vtile:hover .vdel,.vtile .vdel:focus-visible{opacity:1}
+  .vtile .vdel:hover{background:var(--chip);color:var(--err)}
+  @media (hover:none){ .vtile .vdel{opacity:.7} }
+  .vtile .vdel.sure{width:auto;padding:0 10px;opacity:1;background:var(--err);color:#fff;font:750 13px/1 var(--f-body)}
+  .vempty{display:grid;justify-items:start;gap:6px;margin:22px 0;padding:22px 20px;border:1.5px dashed var(--line);border-radius:14px}
+  .vempty b{font:750 18px/1.2 var(--f-head)} .vempty>span{color:var(--muted);font-size:14px} .vempty button{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1696,11 +1805,13 @@
 
   <section id="view-results" hidden><div id="resultsBox"></div></section>
   <section id="view-videos" hidden>
+    <div class="vhead"><h1 class="vh1">Видео</h1><div id="uploadBox"></div></div>
     <p class="intro" id="vIntro">Клипове, споделени от членовете.</p>
-    <div id="uploadBox"></div>
     <div id="vCatAdmin"></div>
+    <div id="vReels"></div>
     <div id="vFilters" hidden></div>
-    <div class="filters" id="vSearch" hidden><input id="vq" type="search" placeholder="Търси клип: отбор, съдия, дума…"></div>
+    <div class="vtools" id="vSearch" hidden><label class="qbox"><svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="vq" enterkeyhint="search" type="search" placeholder="Търси клип: отбор, съдия, дума…" aria-label="Търси клип"></label><div id="vRegion"></div></div>
+    <div id="vCats"></div>
     <div id="videoList"></div>
     <div id="vBulk" hidden></div>
   </section>
@@ -3951,9 +4062,8 @@ const vMatch = (v, sel) => vRegion(v) === sel.region && (sel.src === 'mom' ? isM
 
 function renderVideos(){
   const box = $('#uploadBox'), member = approved();
-  $('#vIntro').textContent = member
-    ? 'Клипове, споделени от членовете: български и световни, подредени по Правилата на играта, и моменти от записите на мачовете.'
-    : 'Клипове, споделени от членовете — само за одобрени членове.';
+  $('#vIntro').textContent = 'Клипове, споделени от членовете — само за одобрени членове.';
+  $('#vIntro').hidden = member;
   // the upload form is only re-drawn when who is logged in, the story it's for or the category list changes — never while typing
   const upKey = [AUTH, USER && USER.id, member, PREFILL ? PREFILL.article_key : '', CATV_VER].join('|');
   if (upKey !== UP_KEY) {
@@ -3965,7 +4075,7 @@ function renderVideos(){
     else preserveForm(box, () => { box.innerHTML = uploadForm(); if (DRIVE_PICK) drawDrivePick(); });
   }
   $('#vFilters').hidden = $('#vSearch').hidden = !member;
-  if (!member) { $('#videoList').innerHTML = ''; $('#vBulk').hidden = true; $('#vCatAdmin').innerHTML = ''; LIST_KEY = ''; return; }
+  if (!member) { $('#videoList').innerHTML = $('#vReels').innerHTML = $('#vCats').innerHTML = ''; $('#vBulk').hidden = true; $('#vCatAdmin').innerHTML = ''; LIST_KEY = ''; return; }
   // a #video-12 link opens that clip, with the clips of its section around it
   const want = PENDING_VID && VIDEOS.find(x => x.id === PENDING_VID);
   if (VSEL.src === 'ev' && !approved()) VSEL.src = '';
@@ -3990,15 +4100,21 @@ function renderVideos(){
     const vids = VIDEOS.filter(v => vMatch(v, VSEL) && (!vq.keys.length || (cl => vq.keys.every(k => cl.has(k)))(clubsOfText([v.match, v.title].join(' \n '))))
       && (!text || norm([v.title, v.match, v.description, v.minutes, v.uploader_name, ...(CUTS[v.id] || []).flatMap(c => [c.title, c.note]),
       ...[...vCats(v)].map(catName)].join(' ')).includes(text)));
-    LAST_Q = vids.map(v => v.id);
-    const first = vids.find(v => vItem(v).kind !== 'link');
+    // the clips stand together under their match (its score and round, how many clips), the newest match first;
+    // inside a match they go by the minute, so a match plays from its kick-off on
+    const groups = vGroups(vids);
+    LAST_Q = groups.flatMap(g => g.vids.map(v => v.id));
+    const first = groups.flatMap(g => g.vids).find(v => vItem(v).kind !== 'link');
+    const nm = groups.filter(g => g.k !== 'x').length;
     preserveForm($('#videoList'), () => {
       $('#videoList').innerHTML = vids.length
-        ? `<div class="vbar">${first ? `<button class="primary vplayall" data-vplay="${esc(first.id)}" data-vq="list">${PLAY_ICON}Пусни всички</button>` : ''}
-            <span class="muted">${vids.length} ${vids.length === 1 ? 'клип' : 'клипа'}${first ? ' — пускат се един след друг' : ''}</span>
-            ${isAdmin() ? `<button class="small vsel${VSELECTING || VPICK.size ? ' on' : ''}" data-vselect aria-pressed="${!!(VSELECTING || VPICK.size)}">☑ Избери</button>` : ''}</div>
-           <div class="vgrid">${vids.map(v => videoTile(v, 'list', true)).join('')}</div>`
-        : `<div class="empty">${VIDEOS.length ? 'Тук още няма клипове.' : 'Още няма качени клипове.'}</div>`;
+        ? `<div class="vbar"><span class="vcount"><b>${plural(vids.length, 'клип', 'клипа')}</b>${nm > 1 ? ` · <span>${plural(nm, 'мач', 'мача')}</span>` : ''}</span>
+            ${isAdmin() ? `<button class="small vsel${VSELECTING || VPICK.size ? ' on' : ''}" data-vselect aria-pressed="${!!(VSELECTING || VPICK.size)}">☑ Избери</button>` : ''}
+            ${first ? `<button class="vplayall" data-vplay="${esc(first.id)}" data-vq="list" title="Клиповете един след друг, мач по мач">${PLAY_ICON}Пусни всички</button>` : ''}</div>
+           ${groups.map(g => `<section class="vgroup" aria-label="${esc(g.label)}">${vGroupHead(g)}<div class="vgrid">${g.vids.map(v => videoTile(v, 'list', true, g.k !== 'x')).join('')}</div></section>`).join('')}`
+        : vq.text || vq.keys.length
+          ? `<div class="vempty"><b>Няма клипове за „<span data-noi18n>${esc($('#vq').value.trim())}</span>“</b><span>Опитайте с отбор, играч или съдия.</span><button class="small" data-vqclear>Изчисти търсенето</button></div>`
+          : `<div class="vempty"><b>${VIDEOS.length ? 'Тук още няма клипове.' : 'Още няма качени клипове.'}</b>${VSEL.cat ? '<button class="small" data-vcat="">Всички категории</button>' : ''}</div>`;
     });
     $('#videoList').classList.toggle('selecting', isAdmin() && (VSELECTING || VPICK.size > 0));
     fillThumbs($('#videoList'));
@@ -4011,25 +4127,102 @@ function renderVideos(){
 let CAT_JUST = 0;   // (the category just opened: its banner comes in once)
 function renderVideoFilters(){
   const inS = VIDEOS.filter(v => vMatch(v, { ...VSEL, cat: '' }));
-  const openCat = VSEL.src !== 'ev' && VSEL.cat && VSEL.cat !== 'none' ? CATS_V.find(c => String(c.id) === String(VSEL.cat)) : null;
+  const ev = VSEL.src === 'ev';
+  const openCat = !ev && VSEL.cat && VSEL.cat !== 'none' ? CATS_V.find(c => String(c.id) === String(VSEL.cat)) : null;
   const n = k => `<span class="n">${k}</span>`;
   const cnt = {};
   inS.forEach(v => vCats(v).forEach(c => cnt[c] = (cnt[c] || 0) + 1));
   const none = inS.filter(v => !vCats(v).size).length;
   const inR = VIDEOS.filter(v => vRegion(v) === VSEL.region);
+  // Кадри: the one thing to start with — the matches' moments one after another, on the grass
+  const moms = VIDEOS.filter(isMoment).length;
+  $('#vReels').innerHTML = approved() ? `<div class="vreels">
+      <button class="vrgo" data-reels="all">${REEL_LINE}<span class="vrplay">${PLAY_ICON}</span>
+        <span class="vrtx"><b>Кадри</b><span>${moms ? `${plural(moms, 'момент', 'момента')} от записите на мачовете, един след друг` : 'Моментите от записите на мачовете, един след друг'}</span></span></button>
+      <button class="vralt" data-reels="halves">Отбележи полувремената мач след мач<span aria-hidden="true"> ›</span></button></div>` : '';
   $('#vFilters').innerHTML = `
-    <div class="seg vsrc" role="tablist" aria-label="Какви клипове">${Object.entries(VSRC).map(([k, l]) =>
+    <div class="vsrc" role="tablist" aria-label="Какви клипове">${Object.entries(VSRC).map(([k, l]) =>
       `<button class="${VSEL.src === k ? 'on' : ''}" data-vsrc="${k}" role="tab" aria-selected="${VSEL.src === k}">${esc(l)}${n(inR.filter(v => k === 'mom' ? isMoment(v) : k === 'up' ? !isMoment(v) : true).length)}</button>`).join('')}${
-      approved() ? `<button class="${VSEL.src === 'ev' ? 'on' : ''}" data-vsrc="ev" role="tab" aria-selected="${VSEL.src === 'ev'}">➕ Събития от мачовете</button>` : ''}</div>
-    ${approved() ? `<div class="reelsbar"><button class="reelsbtn" data-reels="all"><span aria-hidden="true">▶</span> Кадри: моментите един след друг</button><button class="reelsbtn alt" data-reels="halves">Отбележи полувремената мач след мач</button></div>` : ''}
-    <div class="seg" role="tablist" aria-label="Български или световни"${VSEL.src === 'ev' ? ' hidden' : ''}>${Object.entries(VREGION).map(([k, l]) =>
-      `<button class="${VSEL.region === k ? 'on' : ''}" data-vreg="${k}" role="tab" aria-selected="${VSEL.region === k}">${esc(l)}${n(VIDEOS.filter(v => vRegion(v) === k).length)}</button>`).join('')}</div>
-    ${openCat ? catOpenHtml(openCat, cnt[openCat.id] || 0) : `<section class="vcats" aria-label="Категории"${VSEL.src === 'ev' ? ' hidden' : ''}>
+      approved() ? `<button class="${ev ? 'on' : ''}" data-vsrc="ev" role="tab" aria-selected="${ev}">Събития от мачовете</button>` : ''}</div>`;
+  $('#vRegion').innerHTML = `<div class="seg vreg" role="tablist" aria-label="Български или световни">${Object.entries(VREGION_SHORT).map(([k, l]) =>
+      `<button class="${VSEL.region === k ? 'on' : ''}" data-vreg="${k}" role="tab" aria-selected="${VSEL.region === k}">${esc(l)}${n(VIDEOS.filter(v => vRegion(v) === k).length)}</button>`).join('')}</div>`;
+  // the categories: a row of photo tiles (sideways on a phone); one with no clips here shows only to the admins, who fill it
+  const cats = CATS_V.filter(c => cnt[c.id] || isAdmin() || VSEL.cat === String(c.id));
+  $('#vCats').innerHTML = ev ? '' : openCat ? catOpenHtml(openCat, cnt[openCat.id] || 0) : `<section class="vcats" aria-label="Категории">
       <div class="vcathd"><h2>Категории</h2><div class="vcatall">
         <button class="chip${!VSEL.cat ? ' on' : ''}" data-vcat="">Всички${n(inS.length)}</button>
         ${none ? `<button class="chip${VSEL.cat === 'none' ? ' on' : ''}" data-vcat="none">Без категория${n(none)}</button>` : ''}</div></div>
-      <div class="vcatgrid">${CATS_V.map(c => catTile(c, cnt[c.id] || 0)).join('')}</div>
-    </section>`}`;
+      <div class="vcatgrid">${cats.map(c => catTile(c, cnt[c.id] || 0)).join('')}</div>
+    </section>`;
+}
+const VREGION_SHORT = { bg: 'България', world: 'Свят' };
+const REEL_LINE = '<svg class="vrline" viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M318 -2V122"/><circle cx="318" cy="60" r="46"/><circle cx="318" cy="60" r="2.6" class="spot"/><path d="M402 22H376V98H402"/></svg>';
+// the clips of the gallery under their matches: a moment's match is the league's own (its score and round); an uploaded
+// clip goes by the match its member wrote (and its date); a clip with no match stands at the end
+const vMin = v => { const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(String(v.minutes || '')); return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 999; };
+const vMatchKey = t => norm(String(t || '').replace(/[–—-]/g, ' '));
+function vGroups(vids){
+  const gs = new Map();
+  for (const v of vids) {
+    const m = isMoment(v) ? CLIP_M[momRec(v).mid] : null;
+    const k = v.match ? 't:' + vMatchKey(v.match) + '|' + (v.match_date || '') : m ? 'm:' + m.id : 'x';
+    let g = gs.get(k);
+    if (!g) gs.set(k, g = { k, m: null, title: v.match || '', date: v.match_date || '', vids: [] });
+    if (m && !g.m) g.m = m;
+    g.vids.push(v);
+  }
+  const out = [...gs.values()].filter(g => g.k !== 'x');
+  out.forEach(g => { g.vids.sort((a, b) => vMin(a) - vMin(b)); g.label = g.m ? `${teamName(g.m.home_name)} – ${teamName(g.m.away_name)}` : g.title; });
+  if (gs.has('x')) { const x = gs.get('x'); x.label = 'Други клипове'; out.push(x); }
+  return out;
+}
+function vGroupHead(g){
+  const n = plural(g.vids.length, 'клип', 'клипа');
+  const day = t => new Date(t).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+  if (g.m) {
+    const m = g.m, lg = m.league, played = m.status === 'finished' || m.status === 'live';
+    const where = [LEAGUES[lg] || '', LEAGUES[lg] ? rndName(lg, m.round) : '', m.kickoff ? day(m.kickoff) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join(' · ');
+    return `<h2 class="vgh"><button class="mghead" data-gomatch="${esc(lg)}|${esc(m.id)}" title="Страницата на мача: целият запис, събитията, съдиите">` +
+      `<span class="mgt" data-noi18n>${esc(teamName(m.home_name))}</span><b class="mgs">${played ? `${esc(m.home_score ?? '')}:${esc(m.away_score ?? '')}` : '–'}</b><span class="mgt" data-noi18n>${esc(teamName(m.away_name))}</span>` +
+      `<span class="mgw">${where} · <span>${n}</span><span class="mgo" aria-hidden="true"> ›</span></span></button></h2>`;
+  }
+  return `<h2 class="vgh"><span class="mghead"><span class="mgt"${g.k === 'x' ? '' : ' data-noi18n'}>${esc(g.label)}</span>` +
+    `<span class="mgw">${g.date ? `<span>${esc(day(g.date))}</span> · ` : ''}<span>${n}</span></span></span></h2>`;
+}
+// a clip's name under its match: what happened and who ("Жълт картон · Франклин Маскоте"); the match and the minute are
+// on the heading and the picture already. A name that is only the match and the score stays whole.
+function vShortTitle(v){
+  const t = String(v.title || 'Видео'), m = String(v.match || '').trim(), i = m ? t.lastIndexOf(m) : -1;
+  if (i < 0) return t;
+  const rest = (t.slice(0, i) + t.slice(i + m.length).replace(/^\s*\d+(?:\s*\+\s*\d+)?\s*['′]?\s*$/, '')).replace(/[\s·–—-]+$/, '').replace(/^[\s·–—-]+/, '').trim();
+  return /\p{L}{3}/u.test(rest.replace(/минут\p{L}*|мин\./gu, '')) ? rest : t;
+}
+// what happened, as the match timeline draws it: a card, a goal, an offside flag, the VAR screen
+function vKind(t){
+  t = String(t || '').toLowerCase();
+  if (/втори жълт/.test(t)) return 'y2';
+  if (/червен/.test(t)) return 'rc';
+  if (/жълт/.test(t)) return 'yc';
+  if (/засада/.test(t)) return 'off';
+  if (/(^|[^\p{L}])(вар|var)([^\p{L}]|$)/u.test(t)) return 'var';
+  if (/дузп/.test(t)) return 'pen';
+  if (/(^|[^\p{L}])(гол|автогол)([^\p{L}]|$)/u.test(t)) return 'goal';
+  return '';
+}
+const VKIND = {
+  yc: '<span class="vk vk-c yc" aria-hidden="true"></span>', rc: '<span class="vk vk-c rc" aria-hidden="true"></span>',
+  y2: '<span class="vk vk-c y2" aria-hidden="true"></span>',
+  goal: '<svg class="vk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.2l3.4 2.5-1.3 4H9.9l-1.3-4zM12 3.5v4.7M15.4 10.7l4.3-1.4M14.1 14.7l2.7 3.7M9.9 14.7l-2.7 3.7M8.6 10.7L4.3 9.3"/></svg>',
+  off: '<svg class="vk" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3.5M6 4h11l-2.5 4L17 12H6"/></svg>',
+  var: '<svg class="vk" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11.5" rx="1.5"/><path d="M9 20.5h6M12 16.5v4"/></svg>',
+  pen: '<svg class="vk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.6" class="dot"/></svg>',
+};
+const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>';
+// a tile's name, with what happened before it, and the owner's delete beside it
+function vTitleRow(v, pick, short){
+  const t = short ? vShortTitle(v) : String(v.title || 'Видео'), k = VKIND[vKind(v.title)] || '';
+  return `<div class="vtrow"><h3 class="vtitle" title="${esc(v.title)}">${k}<span data-noi18n>${esc(t)}</span></h3>${
+    pick && canDeleteVideo(v) ? `<button class="vdel" data-vdel="${esc(v.id)}" title="Изтрий клипа" aria-label="Изтрий клипа">${TRASH_ICON}</button>` : ''}</div>`;
 }
 // a category opened: its own page — its photo as a banner with the name and the count, „← Категории“ back; its clips under it
 function catOpenHtml(c, k){
@@ -4048,7 +4241,7 @@ const catPicStyle = (z, x, y) => `width:${(z * 100).toFixed(2)}%;height:${(z * 1
 const catPic = c => c.photo_url ? `<img class="vcpic" src="${esc(c.photo_url)}" alt="" loading="lazy" decoding="async" style="${catPicStyle(c.photo_zoom || 1, c.photo_x || 0, c.photo_y || 0)}">` : CAT_BOOK;
 function catTile(c, k){
   const on = VSEL.cat === String(c.id);
-  return `<div class="vct${on ? ' on' : ''}">
+  return `<div class="vct${on ? ' on' : ''}${k ? '' : ' zero'}">
     <button class="vctb" data-vcat="${c.id}" aria-pressed="${on}">${catPic(c)}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
       ${on ? '<span class="vccheck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>' : ''}
       <span class="vctx"><b data-noi18n>${esc(c.name)}</b><span>${k} ${k === 1 ? 'клип' : 'клипа'}</span></span></button>
@@ -4182,21 +4375,21 @@ function vItem(v){
   return { ...base, kind: 'link', host: hostOf(u) };
 }
 // a tile: the picture (a muted preview plays in it) and the title — nothing else
-function videoTile(v, q, pick){
-  if (isMoment(v)) return momTile(v, q, pick);
+function videoTile(v, q, pick, short){
+  if (isMoment(v)) return momTile(v, q, pick, short);
   const x = vItem(v), d = VPlayer.duration(v.id);
   return `<article class="vtile${VPICK.has(v.id) ? ' picked' : ''}" id="v-${esc(v.id)}">
     <button class="vthumb" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}"${x.kind === 'file' ? ` data-vprev="${esc(v.id)}"` : ''} aria-label="${esc(v.title)}">
       ${x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-vimg="${esc(v.id)}">`
         : `<span class="vph" data-vthumb="${esc(v.id)}">${x.kind === 'link' ? '↗' : ''}</span>`}
       <span class="vplay">${PLAY_ICON}</span>
+      ${v.minutes ? `<span class="vmin">${esc(String(v.minutes).split(/[,;]/)[0].trim())}′</span>` : ''}
       ${x.kind === 'link' ? `<span class="vext">↗ ${esc(x.host || 'линк')}</span>` : d ? `<span class="vdur">${esc(fmtDur(d))}</span>` : ''}
       ${(NOTES[v.id] || []).length ? '<span class="vnote" title="Имате бележки към този клип">📝</span>' : ''}
       ${(CUTS[v.id] || []).length ? `<span class="vcut" title="Откъси в този клип">✂ ${(CUTS[v.id] || []).length}</span>` : ''}
     </button>
     ${pick && isAdmin() ? `<label class="pick" title="Избери за преместване или копиране"><input type="checkbox" data-pick="${esc(v.id)}"${VPICK.has(v.id) ? ' checked' : ''}></label>` : ''}
-    ${pick && canDeleteVideo(v) ? `<button class="vdel" data-vdel="${esc(v.id)}" title="Изтрий клипа" aria-label="Изтрий клипа">🗑</button>` : ''}
-    <h3 class="vtitle" title="${esc(v.title)}">${esc(v.title)}</h3>
+    ${vTitleRow(v, pick, short)}
   </article>`;
 }
 // the pictures that have to be made: a frame of an uploaded file; a Google Drive picture that isn't there yet
@@ -4390,19 +4583,19 @@ function momThumbsDue(list){
   }
 }
 // its tile: its picture (a frame of the stretch), else the grass; the minute on it
-function momTile(v, q, pick){
+function momTile(v, q, pick, short){
   const len = Number(v.clip_end) - Number(v.clip_start);
   return `<article class="vtile mom${VPICK.has(v.id) ? ' picked' : ''}" id="v-${esc(v.id)}">
     <button class="vthumb${momPic(v) ? ' pic' : ''}" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}" aria-label="${esc(v.title)}">
       ${momPic(v) ? `<img src="${esc(momPic(v))}" alt="" loading="lazy" decoding="async">` : ''}
-      <span class="vmom"><b>${esc(v.minutes ? v.minutes + "'" : '▶')}</b><span data-noi18n>${esc(v.match || '')}</span></span>
+      ${v.minutes ? `<span class="vmin">${esc(v.minutes)}′</span>` : ''}
+      ${short ? '' : `<span class="vmom" data-noi18n>${esc(v.match || '')}</span>`}
       <span class="vplay">${PLAY_ICON}</span>
-      <span class="vext">ebfu.net · ${esc(fmtDur(len))}</span>
+      <span class="vdur" title="Момент от записа в ebfu.net">${esc(fmtDur(len))}</span>
       ${(NOTES[v.id] || []).length ? '<span class="vnote" title="Имате бележки към този клип">📝</span>' : ''}
     </button>
     ${pick && isAdmin() ? `<label class="pick" title="Избери за преместване или копиране"><input type="checkbox" data-pick="${esc(v.id)}"${VPICK.has(v.id) ? ' checked' : ''}></label>` : ''}
-    ${pick && canDeleteVideo(v) ? `<button class="vdel" data-vdel="${esc(v.id)}" title="Изтрий клипа" aria-label="Изтрий клипа">🗑</button>` : ''}
-    <h3 class="vtitle" title="${esc(v.title)}">${esc(v.title)}</h3>
+    ${vTitleRow(v, pick, short)}
   </article>`;
 }
 // a moment's details: its match, the stretch, and the admin's start and end
@@ -5837,6 +6030,9 @@ const deleteVideo = id => deleteVideos([Number(id)]);
 function initVideosUI(){
   const view = $('#view-videos');
   view.addEventListener('click', e => {
+    const gm = e.target.closest('[data-gomatch]');
+    if (gm) { const [lg, id] = gm.dataset.gomatch.split('|'); openMatch(lg, id); return; }
+    if (e.target.closest('[data-vqclear]')) { $('#vq').value = ''; renderVideos(); $('#vq').focus(); return; }
     const r = e.target.closest('[data-vreg]');
     if (r) { VSEL.region = r.dataset.vreg; VSEL.status = ''; VSEL.cat = ''; saveVsel(); renderVideos(); return; }
     const sr = e.target.closest('[data-vsrc]');
