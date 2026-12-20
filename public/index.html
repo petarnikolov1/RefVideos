@@ -10388,7 +10388,7 @@ function recBtn(m){
 // together are moved a little apart, side by side, and stacked only when that is not enough), each a button to that
 // moment of the whole match's recording; under the line the articles and the referees, as on a match row. The two halves
 // of the line are tinted in the colours of the shirts the teams wore (KitManager, kits-sync → match_kits).
-const TILE_LG = new Set(['efbet', 'mrbit']);
+const TILE_LG = new Set(['efbet', 'mrbit']);   // (KitManager's shirts: these two leagues; every competition's round is tiles)
 const TILE_OPEN = {};                  // '<league>|<round>' → the open match's id ('' when closed by the reader)
 const KITS = {}, KITS_ASKED = new Set();   // match id → { h, a }: the shirts' colours as KitManager names them
 let BAR_GO = null;                     // { mid, key }: an event tapped on a round's line, to play once its match page is open
@@ -10529,7 +10529,7 @@ function focusHtml(m){
   const c = crewOf(m), open = FB.open.has('crew:' + id);
   const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
   const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
-  const bar = played && STATS_LG.has(m.league) ? barHtml(m) : '';
+  const bar = played && EVENT_LG.has(m.league) ? barHtml(m) : '';
   return `<section class="mcard rfocus" data-mid="${esc(id)}" data-rf="${esc(m.league + '|' + id)}" aria-label="${esc(teamName(m.home_name) + ' – ' + teamName(m.away_name))}">
     <a class="mcmain pitch rf-head" href="${matchHref(m)}">
       <span class="rf-when">${m.status === 'live' ? '<span class="livetag">на живо</span>' : esc(when)}</span>
@@ -10961,7 +10961,7 @@ function renderResults(force){
         <select id="rndSel" aria-label="Кръг">${rounds.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(rndOpt(lg, x))}</option>`).join('')}</select></div>
       <button data-rnd="${r + 1}" ${r >= total ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
     ${roundReviewHtml(lg, r, list, d)}
-    ${TILE_LG.has(lg) ? roundTilesHtml(lg, r, list, movedTop) : list.map(m => matchCard(m, movedTop(m))).join('')}
+    ${roundTilesHtml(lg, r, list, movedTop)}
     ${disciplineHtml(lg, r, list.filter(m => m.round === r), d)}
     ${standingsHtml(lg)}
     <p class="muted">${lg === 'sw3'
@@ -11001,13 +11001,12 @@ function renderWorldResults(box, lg, d, force){
   if (!force && keepPlayer(box, lg)) return;
   RES_KEY = key;
   box.dataset.shown = lg;   // not data-lg: the clicks inside would read as a league switch
-  const top = m => `${comp.name} - ${R.ko ? (m.note || R.label) : R.label + (m.note && /^Група /.test(m.note) ? ' · ' + m.note : '')}`;
   box.innerHTML = leagueBar() + `<div class="roundnav">
       <button data-rnd="${i - 1}" ${i <= 0 ? 'disabled' : ''} aria-label="Предишен кръг">‹</button>
       <div class="mid"><h2>${esc(R.label)}${total ? ` от ${total}` : ''}</h2><div class="muted">${esc(span)}${R.ko || !R.stage || / · /.test(R.label) ? '' : ' · ' + esc(R.stage)}</div>
         <select id="rndSel" aria-label="Кръг">${rounds.map((x, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
       <button data-rnd="${i + 1}" ${i >= rounds.length - 1 ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
-    ${list.map(m => matchCard(m, top(m))).join('')}
+    ${roundTilesHtml(lg, i, list, m => R.ko ? (m.note || '') : m.note && /^Група /.test(m.note) ? m.note : '')}
     ${standingsHtml(lg)}
     <p class="muted">Резултати и класирания: <a href="https://www.espn.com/soccer/" target="_blank" rel="noopener">ESPN</a> · обновява се на всеки 30 минути${comp.grp === 'nat' ? ' · турнирите на националните отбори се показват само докато се играят те или квалификациите им' : ''}</p>`;
   afterMatchNews(box);
