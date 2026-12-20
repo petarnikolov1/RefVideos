@@ -967,7 +967,6 @@
   .rb-ht{position:absolute;width:2px;height:16px;margin:-8px 0 0 -1px;background:var(--text)}
   .rb-ev{position:absolute;display:flex;flex-direction:column;align-items:center;width:26px;margin-left:-13px;padding:0;border:0;background:none;border-radius:6px;cursor:pointer}
   .rb-ev i{display:block;width:1.5px;background:var(--text);opacity:.55}
-  .rb-ev.w i{background:#0f2a1e}   /* a stem on a white kit's band */
   .mlbar.wkit .rb-line,.mlbar.wkit .rb-ht{box-shadow:0 0 0 1px rgba(15,42,30,.35)}
   .rb-ic{position:relative;display:block;width:24px;height:24px}
   .rb-ic svg{display:block;width:24px;height:24px}
@@ -10416,7 +10415,7 @@ function barHtml(m){
   const L = barLayout(m, mergedEvents(m), W);
   if (!L.items.length && m.status === 'finished') return `<p class="mempty">Още няма описани голове и картони.</p>`;
   const kit = KITS[id] || clubKits(m), kh = kitHex(kit.h), ka = kitHex(kit.a);
-  const band = (hex, def) => !hex ? def : hex === '#ffffff' ? '--kb:color-mix(in srgb,#fff 94%,var(--card));--ke:color-mix(in srgb,#fff 75%,var(--text))' : `--kb:color-mix(in srgb,${hex} 22%,var(--card));--ke:${hex}`;
+  const band = (hex, def) => !hex ? def : hex === '#ffffff' ? '--kb:color-mix(in srgb,#fff 35%,var(--card));--ke:color-mix(in srgb,#fff 75%,var(--text))' : `--kb:color-mix(in srgb,${hex} 22%,var(--card));--ke:${hex}`;
   const step = 26, stem0 = 8, c = 10 + 26 + stem0 + L.tiers.h * step + 2, hgt = c + 2 + stem0 + L.tiers.a * step + 26 + 8;
   const word = (g, k) => g.n > 1 ? `${g.n} × ${EV_WORD[k]}` : EV_WORD[k];
   const icons = L.items.map((g, i) => {
@@ -10424,7 +10423,7 @@ function barHtml(m){
     const who = g.all.map(x => x.p).filter(Boolean).join(', ');
     const lbl = `${e.min || e.m}′ ${word(g, e.k)}${who ? ', ' + who : ''}, ${team}${e.s && EV_WORD[e.k] && ['goal', 'pen', 'og'].includes(e.k) ? ', ' + e.s : ''}`;
     const pos = `left:${g.p.toFixed(2)}%;${home ? `top:${c - 2 - stem - 24}px` : `top:${c + 2}px;flex-direction:column-reverse`}`;
-    return `<button class="rb-ev${g.p > 88 ? ' end' : ''}${(home ? kh : ka) === '#ffffff' ? ' w' : ''}" style="${pos}" data-bargo="${esc(evKey(e))}" aria-label="${esc('Видео от ' + lbl)}" title="${esc(lbl)}">`
+    return `<button class="rb-ev${g.p > 88 ? ' end' : ''}" style="${pos}" data-bargo="${esc(evKey(e))}" aria-label="${esc('Видео от ' + lbl)}" title="${esc(lbl)}">`
       + `<span class="rb-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${VPlayer.evIcon ? VPlayer.evIcon(e.k, 'rb' + id.replace(/\W/g, '') + i) : ''}</svg>${g.n > 1 ? `<b class="rb-n">×${g.n}</b>` : ''}</span><i style="height:${stem}px"></i></button>`;
   }).join('');
   const tick = mn => `<span style="left:${(mn / L.T * 100).toFixed(2)}%">${mn}′</span>`;
