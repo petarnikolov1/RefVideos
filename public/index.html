@@ -9599,8 +9599,59 @@ function boardMarks(mk, stop, dur, half = 45){
   const k2 = Math.max(BOARD_K1 + len1 + 60, dur > 0 ? dur - len2 - 60 : 0);
   return { rec: mk && mk.rec, k1: BOARD_K1, k2 };
 }
-function scoreboardAt(m, rec, t, dur){
+// Втора лига's televised matches: the recording is the TV's, with its own scoreboard in the top left, so ours stays off
+// (not two boards). Known from the automatic halves (the match clock read there: a start marked automatic, or found
+// 'ok'; 'none': no clock), else read once in the browser the same way (Tesseract on a few frames, through the site) and
+// remembered on this device. While it is read, ours waits; a read that fails shows ours.
+const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set(), TVB_TRY = {};
+function tvBoard(m, rec, url){
+  const mk = (MARKS[String(m.id)] || {})[rec];
+  if (mk && mk.auto) return 1;
+  if (TVB[rec] != null) return TVB[rec];
+  if (TVB_TRY[rec] != null) return TVB_TRY[rec];
+  if (!url) return 0;
+  if (!TVB_RUN.has(rec)) { TVB_RUN.add(rec); tvBoardRead(m, rec, url); }
+  return null;
+}
+function tvBoardKeep(rec, has){
+  TVB[rec] = has;
+  const keys = Object.keys(TVB); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(k => delete TVB[k]);
+  saveJSON(TVB_KEY, TVB);
+}
+async function tvBoardRead(m, rec, url){
+  let v = null, ocr = null;
+  const stop = setTimeout(() => { if (TVB[rec] == null && TVB_TRY[rec] == null) TVB_TRY[rec] = 0; }, 90000);   // (too slow: ours shows)
+  try {
+    if (SB && approved()) {
+      const { data } = await SB.from('recording_auto').select('status').eq('rec', rec).maybeSingle();
+      if (data && data.status === 'ok') return tvBoardKeep(rec, 1);
+      if (data && data.status === 'none') return tvBoardKeep(rec, 0);
+    }
+    v = await htVideo(url);
+    const dur = v.duration || 0, sc = dur > 0 && dur < 5400 ? dur / 6000 : 1;
+    if (!window.Tesseract) await loadScript(TESS_JS);
+    ocr = await Tesseract.createWorker('eng');
+    await ocr.setParameters({ tessedit_char_whitelist: '0123456789:-', tessedit_pageseg_mode: '11' });
+    // a clock on two frames (a replay or a close-up can hide it on one): the TV's board
+    const at = [420, 1200, 3600, dur - 900].map((x, i) => i < 3 ? x * sc : x).filter(x => x > 5 && x < dur - 5);
+    let yes = 0, left = at.length;
+    for (const t of at) {
+      if (TVB_TRY[rec] != null) break;
+      left--;
+      if (await autoClock(ocr, v, t)) yes++;
+      if (yes >= 2 || yes + left < 2) break;
+    }
+    if (TVB_TRY[rec] == null || yes >= 2) tvBoardKeep(rec, yes >= 2 ? 1 : 0);
+  } catch (e) { TVB_TRY[rec] = 0; log('tv board: ' + (e.message || e)); }
+  finally {
+    clearTimeout(stop);
+    if (ocr) ocr.terminate().catch(() => {});
+    if (v) { v.removeAttribute('src'); v.load(); }
+  }
+}
+function scoreboardAt(m, rec, t, dur, url){
   if (!BOARD_LG.has(m.league)) return null;
+  if (TV_LG.has(m.league) && tvBoard(m, rec, url) !== 0) return null;
   const id = String(m.id), st = EVENTS[id];
   if (!st || st === 'loading' || st.err || t == null) return null;
   const hm = HALF_MIN(m.league), H = hm * 60, stop = (st.row && st.row.stop) || [], mk = boardMarks((MARKS[id] || {})[rec], stop, dur, hm), k = halves(mk, stop, hm);
@@ -9666,7 +9717,7 @@ function ebfuPlay(m, i, at){
     return { id: `ebfu:${m.league}:${m.id}:${j}`, title: `${teamName(m.home_name)} ${sc} ${teamName(m.away_name)}${two && by ? ` · запис на ${teamName(by)}` : ''}`,
       kind: 'file', src: v.url, alt: '/ebfu/file?u=' + encodeURIComponent(v.url), cors: false, heavy: true, retry: true, host: 'ebfu.net', href: v.url,
       matchMinute: t => matchMinuteLabel(m, recKey(m, v, j), t), matchClock: t => matchClockAt(m, recKey(m, v, j), t), rec: recKey(m, v, j), events: () => EVENT_LG.has(m.league) || approved() ? evBarList(m, recKey(m, v, j)) : [],
-      scoreboard: (t, d) => scoreboardAt(m, recKey(m, v, j), t, d) }; });
+      scoreboard: (t, d) => scoreboardAt(m, recKey(m, v, j), t, d, v.url) }; });
   const h = matchHref(m) + '/full';
   if (location.hash !== h) { history.pushState({ vp: 1 }, '', h); EBFU_PUSHED = true; } else EBFU_PUSHED = false;
   EBFU_PLAYING = true;

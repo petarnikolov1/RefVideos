@@ -10,7 +10,7 @@ const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return html.slice(i, j); };
 const src = `
 let MARKS = {}, EVENTS = {}, SHEETS = { byMatch: new Map() }, LIST = [];
-const mergedEvents = () => LIST, etMatch = () => false;
+const mergedEvents = () => LIST, etMatch = () => false, loadJSON = () => ({ tvrec: 1, plainrec: 0 }), saveJSON = () => true;
 export const set = o => { MARKS = o.MARKS || MARKS; EVENTS = o.EVENTS || EVENTS; LIST = o.LIST || LIST; if (o.sheet) SHEETS.byMatch.set(o.sheet[0], o.sheet[1]); };
 ` + cut('const HALF_MIN = ', 'const evSig = ') + cut('const evNameKey = ', '\n') + '\n' + cut('const teamName = ', '\n') + '\n'
   + cut('// the scoreboard\'s team codes', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs };\n';
@@ -72,4 +72,10 @@ eq(B(t0 + 1110), '63:30  0:0 2 0', 'coach, bench and a substituted player don\'t
 eq(B(t0 + 1310), '66:50  0:0 2 4', 'four reds: 7 players');
 set({ LIST: [...Array.from({ length: 5 }, (_, i) => ev('r', 'a', 60 + i, t0 + 900 + i * 60, 'Гост ' + SUR[i]))] });
 eq(B(t0 + 1200), 'ПРЕКР.  0:0 0 5', 'a fifth red: 6 players, the match is stopped');
+// Втора лига: a televised match's recording has the TV's own scoreboard, so ours stays off
+const m2 = { id: 'mrbit:x', league: 'mrbit', home_name: 'Марек', away_name: 'Ямбол' };
+set({ LIST: [], EVENTS: { 'mrbit:x': { row: null, user: [] } }, MARKS: { 'mrbit:x': { auto: { k1: 30, k2: 3500, auto: true } } } });
+eq(scoreboardAt(m2, 'auto', 600, 6000, 'u'), null, 'its halves read from the TV clock: no board of ours');
+eq(scoreboardAt(m2, 'tvrec', 600, 6000, 'u'), null, 'found with a TV board on this device: no board of ours');
+eq(!!scoreboardAt(m2, 'plainrec', 600, 6000, 'u'), true, 'found without one: ours');
 console.log(fails ? fails + ' FAILED' : 'all passed'); if (fails) process.exitCode = 1;
