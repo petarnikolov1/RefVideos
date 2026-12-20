@@ -13,7 +13,7 @@ let MARKS = {}, EVENTS = {}, SHEETS = { byMatch: new Map() }, LIST = [];
 const mergedEvents = () => LIST, etMatch = () => false;
 export const set = o => { MARKS = o.MARKS || MARKS; EVENTS = o.EVENTS || EVENTS; LIST = o.LIST || LIST; if (o.sheet) SHEETS.byMatch.set(o.sheet[0], o.sheet[1]); };
 ` + cut('const HALF_MIN = ', 'const evSig = ') + cut('const evNameKey = ', '\n') + '\n' + cut('const teamName = ', '\n') + '\n'
-  + cut('const teamAbbr = ', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs };\n';
+  + cut('// the scoreboard\'s team codes', "// a match's events on the player's bar") + '\nexport { scoreboardAt, parseMin, teamAbbrs };\n';
 const dir = mkdtempSync(join(tmpdir(), 'sb-')), file = join(dir, 'sb.mjs');
 writeFileSync(file, src);
 const { scoreboardAt, parseMin, set, teamAbbrs } = await import(file);
@@ -28,6 +28,13 @@ set({ MARKS: { 'u17:x': { r1: { k1: 182.7, e1: 2909.2, k2: 3892.4, e2: 6768.6 } 
     ev('goal', 'a', 70, 5335.3, 'Мустафа Алиев'), ev('yr', 'a', 72, 5471.3, 'Даниел Лилковски')] });
 const B = t => { const b = scoreboardAt(m, rec, t); return b && [b.clock, b.add, `${b.hs}:${b.as}`, b.rh, b.ra].join(' '); };
 eq(teamAbbrs(m), ['НАЦ', 'ЛОК'], 'team codes');
+const T = (h, a) => teamAbbrs({ home_name: h, away_name: a });
+eq(T('Локомотив Пловдив', 'ПФК Локомотив София 1929'), ['ЛПД', 'ЛСФ'], 'Локомотив – Локомотив: both their own');
+eq(T('Левски II (София)', 'Левски (Карлово)'), ['ЛЕВ II', 'ЛЕВ'], 'a second team: ЛЕВ II');
+eq(T('Левски (София)', 'Левски (Карлово)'), ['ЛЕВ', 'ЛКА'], 'Левски – Левски Карлово: ЛКА');
+eq(T('ЦСКА III (София)', 'Лудогорец 1945 III (Разград)'), ['ЦСКА III', 'ЛУД III'], 'third teams');
+eq(T('Етър ВТ II (Велико Търново)', 'ФК ЦСКА 1948 (София)'), ['ЕТЪР II', 'ЦСКА1948'], 'the agreed codes');
+eq(T('Непознат клуб (Град)', 'Марек'), ['НЕП', 'МАР'], 'a club not in the list: its first letters');
 eq(B(100), '0:00  0:0 0 0', 'before the kick-off');
 eq(B(182.7 + 1200), '20:00  0:0 0 0', '20 minutes in, to the second');
 eq(B(2785), '43:22  0:1 0 0', 'right after the goal');
