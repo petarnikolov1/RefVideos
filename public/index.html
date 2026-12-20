@@ -10475,16 +10475,26 @@ function rfocusPaint(){
   t.innerHTML = focusHtml(m);
   el.replaceWith(t.firstElementChild);
 }
-// an event tapped on a round's line, on its match page: the recording from that moment once it can be played (a member,
-// the recording found, its halves marked); until then the match's events are in sight
+// an event tapped on a round's line, on its match page: straight into the recording at that moment. While the events,
+// the recording or its half marks are still on their way it waits (the page is not scrolled); a recording with no half
+// marked yet opens at the minute worked out from its start (≈). Only when there is no recording to play (not a member,
+// ebfu.net not connected, the match not in the archive) — or nothing came in 15 seconds — are the match's events put in sight.
 function barGoMaybe(m){
   const g = BAR_GO;
   if (!g || g.mid !== String(m.id) || EBFU_PLAYING) return;
-  const st = EVENTS[g.mid];
-  if (!st || st === 'loading' || st.err) return;
-  const ev = evById(m, g.key), rec = approved() ? evRecording(m) : null;
-  const go = ev && rec ? evTarget(m, ev, rec, (st.row && st.row.stop) || []) : null;
-  if (go) { BAR_GO = null; requestAnimationFrame(() => ebfuPlay(m, go.i, Math.max(0, go.t))); return; }
+  const id = g.mid, st = EVENTS[id], evOk = st && st !== 'loading' && !st.err;
+  const got = EBFU_V.m[m.league + '|' + m.id], has = !!(got && got.v.length), rks = ebfuRounds(m).map(r => m.league + '|' + r);
+  const ev = evOk ? evById(m, g.key) : null;
+  if (ev && has && approved() && id in MARKS) {
+    const stop = (st.row && st.row.stop) || [], rec = evRecording(m);
+    let go = rec ? evTarget(m, ev, rec, stop) : null;
+    if (!go && rec) { const t = recTime(ev, { k1: 0, rec: recKey(m, got.v[0], 0) }, stop); if (t) go = { i: 0, t: t.t, approx: true }; }   // (no half marked: from the recording's start)
+    if (!go && rec) go = { i: Math.max(0, rec.i), t: 0 };   // (an event with no minute: the recording itself)
+    if (go) { BAR_GO = null; requestAnimationFrame(() => ebfuPlay(m, go.i, Math.max(0, go.t))); return; }
+  }
+  const looking = !!EBFU && approved() && !has && (rks.some(k => EBFU_RUN === k || EBFU_Q.includes(k)) || (ebfuDone(m) && rks.every(k => !EBFU_V.r[k] && !EBFU_ERR[k])));
+  const wait = !st || st === 'loading' || looking || (has && approved() && !(id in MARKS)) || AUTH === 'loading' || (USER && !PROFILE);
+  if (wait && Date.now() - (g.at || 0) < 15e3) { if (!g.timer) g.timer = setTimeout(() => { g.timer = 0; if (BAR_GO === g) barGoMaybe(m); }, 15e3 - (Date.now() - (g.at || 0)) + 50); return; }
   if (g.shown) return;
   const el = document.querySelector('.mpage .mevents');
   if (el) { g.shown = true; requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
@@ -10945,7 +10955,7 @@ function initFootballUI(){
     }
     const bg = e.target.closest('button[data-bargo]');
     if (bg) {   // a goal or card on the line: its match page, and the recording from that moment
-      const f = bg.closest('.rfocus'); BAR_GO = { mid: f.dataset.mid, key: bg.dataset.bargo };
+      const f = bg.closest('.rfocus'); BAR_GO = { mid: f.dataset.mid, key: bg.dataset.bargo, at: Date.now() };
       FB.open.clear(); openMatchPage(FB.league, f.dataset.mid, f); return;
     }
     const card = e.target.closest('.mcard[data-mid] a.mcmain'), ca1 = e.target.closest('a[data-mcart]');
