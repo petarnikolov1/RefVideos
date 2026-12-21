@@ -1,6 +1,6 @@
 // shows-sync: finds Gong.bg's shows about the Premier League ("Обзор на кръга във Висшата лига", "Неделен обзор на
-// Висшата лига", "Премиър лийг токшоу") and the Bundesliga ("Бундеслига токшоу", "Седмично в Бундеслигата") on YouTube
-// and saves every episode of this season in public.football_shows. Results shows each with the round it follows.
+// Висшата лига", "Премиър лийг токшоу") and the Bundesliga ("Бундеслига токшоу", "Седмично в Бундеслигата") on gong.bg
+// (with their vbox7 player) and saves every episode of this season in public.football_shows. Results shows each with the round it follows.
 //   {}            the shows not searched for 3 hours (at most `n`, default 2)   — pg_cron every 30 minutes
 //   { all: true } every show now
 //   { dry: true } search, save nothing, and say what was found
@@ -22,24 +22,10 @@ const upsert = (table: string, conflict: string, rows: unknown[]) => rest(`${tab
   { method: 'POST', body: JSON.stringify(rows), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-async function youtube(q: string) {
-  const r = await fetch('https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&hl=bg&gl=BG', {
-    headers: { 'User-Agent': S.UA, 'Accept-Language': 'bg-BG,bg;q=0.9', Cookie: 'SOCS=CAI; CONSENT=YES+cb' }, signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error('YouTube HTTP ' + r.status);
-  const html = await r.text();
-  if (!/ytInitialData/.test(html)) throw new Error('YouTube answered without search results (busy or consent page)');
-  return S.parseYouTube(html);
-}
-// true = plays on other sites, false = only on YouTube, 'gone' = deleted / private; unknown counts as playable
-async function embeddable(id: string): Promise<boolean | 'gone'> {
-  try {
-    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id),
-      { headers: { 'User-Agent': S.UA }, signal: AbortSignal.timeout(8000) });
-    await r.body?.cancel();
-    if (r.status === 401) return false;
-    if (r.status === 400 || r.status === 403 || r.status === 404) return 'gone';
-  } catch { /* unknown */ }
-  return true;
+async function page(url: string) {
+  const r = await fetch(url, { headers: { 'User-Agent': S.UA, 'Accept-Language': 'bg-BG,bg;q=0.9' }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) { await r.body?.cancel(); throw new Error(`${url} → HTTP ${r.status}`); }
+  return await r.text();
 }
 
 Deno.serve(async (req) => {
@@ -59,20 +45,23 @@ Deno.serve(async (req) => {
     for (const [i, show] of due.entries()) {
       if (i) await sleep(1500 + Math.random() * 1000);
       const s: Record<string, any> = out.searched[show.key] = { results: 0, episodes: 0, saved: [] as string[] };
-      let vids: any[];
-      try { vids = await youtube(show.q); } catch (e) { out.errors.push(`${show.key}: ${(e as Error).message}`); break; }
-      s.results = vids.length;
-      // what YouTube answered, to see why a show isn't found
-      s.top = vids.slice(0, 6).map(v => `${v.title} | ${v.channel} | ${v.length} | ${v.published}`);
-      const eps = S.pickEpisodes(show, vids, now);
+      let items: any[];
+      try { items = S.parseSearch(await page('https://gong.bg/search?q=' + encodeURIComponent(show.q))); }
+      catch (e) { out.errors.push(`${show.key}: ${(e as Error).message}`); break; }
+      s.results = items.length;
+      // what gong.bg answered, to see why a show isn't found
+      s.top = items.slice(0, 6).map(v => `${v.title} | ${v.length}`);
+      const eps = S.pickEpisodes(show, items, now);
       s.episodes = eps.length;
       const rows = [];
       for (const ep of eps) {
         if (known.has(ep.video_id)) continue;
-        const e = await embeddable(ep.video_id);
-        if (e === 'gone') continue;
-        rows.push({ ...ep, embed: e, found_at: new Date().toISOString() });
+        let info = { vbox: null as string | null, descr: null as string | null };
+        try { info = S.parseEpisode(await page(ep.url)); } catch (e) { out.errors.push(`${ep.url}: ${(e as Error).message}`); continue; }
+        if (!info.vbox) continue;                                    // no player yet: looked at again next time
+        rows.push({ ...ep, vbox: info.vbox, descr: info.descr, round: ep.round ?? S.roundIn(info.descr), embed: true, found_at: new Date().toISOString() });
         s.saved.push(`${ep.aired} ${ep.title}`);
+        await sleep(400);
       }
       if (!dry) {
         if (rows.length) await upsert('football_shows', 'video_id', rows);

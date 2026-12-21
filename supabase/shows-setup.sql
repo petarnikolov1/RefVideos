@@ -1,13 +1,14 @@
 -- BG Referee Watch — Gong.bg's shows about the Premier League and the Bundesliga, with their rounds on Results
 -- Already applied to the RefVideos Supabase project. Run after world-setup.sql. Safe to run again.
 --
--- The Edge Function "shows-sync" (supabase/functions/shows-sync) searches YouTube for "Обзор на кръга във Висшата лига",
+-- Gong doesn't put these shows on YouTube, only on gong.bg (each with a vbox7 player that plays on other sites too).
+-- The Edge Function "shows-sync" (supabase/functions/shows-sync) searches gong.bg for "Обзор на кръга във Висшата лига",
 -- "Неделен обзор на Висшата лига", "Премиър лийг токшоу", "Бундеслига токшоу" and "Седмично в Бундеслигата"
 -- (each at most every 3 hours, two a run) and saves every episode of this season here. The page puts an episode
--- with the last round that began before the day it aired.
+-- with the last round that began before the day it aired (the round its title names only when the days say nothing).
 
 create table if not exists public.football_shows (
-  video_id  text primary key,                 -- YouTube id
+  video_id  text primary key,                 -- gong:<gong.bg's article id>
   league    text not null,                    -- eng.1 | ger.1
   show      text not null,                    -- eng-review | eng-sunday | eng-talk | ger-talk | ger-weekly
   title     text not null,
@@ -19,6 +20,10 @@ create table if not exists public.football_shows (
   embed     boolean not null default true,    -- false: the owner allows playing only on YouTube
   found_at  timestamptz not null default now()
 );
+alter table public.football_shows add column if not exists url   text;   -- the episode's page on gong.bg
+alter table public.football_shows add column if not exists vbox  text;   -- its vbox7 video id
+alter table public.football_shows add column if not exists descr text;   -- gong.bg's description of the episode
+alter table public.football_shows add column if not exists round int;    -- the round its title or description names
 create index if not exists football_shows_league on public.football_shows (league, aired);
 alter table public.football_shows enable row level security;
 drop policy if exists "football_shows: public read" on public.football_shows;

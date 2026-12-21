@@ -10063,7 +10063,7 @@ async function loadFootball(league, force){
       // Gong's Premier League / Bundesliga shows: an extra, the results still show if they can't be read
       let shows = [];
       if (SHOW_NAMES[league]) {
-        const sh = await SB.from('football_shows').select('video_id,show,title,channel,length,aired,embed').eq('league', league).order('aired', { ascending: true });
+        const sh = await SB.from('football_shows').select('video_id,show,title,length,aired,url,vbox,descr,round').eq('league', league).order('aired', { ascending: true });
         if (sh.error) log('Shows could not be loaded: ' + sh.error.message); else shows = sh.data || [];
       }
       FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]) + '.' + shows.length, matches, rounds, world: true, shows: showsByRound(rounds, shows) };
@@ -11006,15 +11006,17 @@ const SHOW_NAMES = {
   'eng.1': { 'eng-review': 'Обзор на кръга', 'eng-sunday': 'Неделен обзор на Висшата лига', 'eng-talk': 'Премиър лийг токшоу' },
   'ger.1': { 'ger-weekly': 'Седмично в Бундеслигата', 'ger-talk': 'Бундеслига токшоу' },
 };
-// each episode goes with the last round that began before the day it aired (within 10 days):
-// the Sunday review with the weekend's round, the midweek talk show with the round before it
+// each episode goes with the last round that began before the day it aired (within 10 days): the Monday review with the
+// weekend's round, the midweek talk show with the round before the midweek one. (Gong's titles sometimes name the wrong
+// round, "7 кръг" twice in October, so the round they name is only used when the days say nothing.)
 function showsByRound(rounds, shows){
-  const out = {}, starts = rounds.map((r, i) => ({ i, day: r.ko ? '' : sofiaDay(Math.min(...r.matches.map(wTime))) })).filter(x => x.day);
+  const out = {}, starts = rounds.map((r, i) => ({ i, no: r.no, day: r.ko ? '' : sofiaDay(Math.min(...r.matches.map(wTime))) })).filter(x => x.day);
   for (const v of shows) {
     let pick = null;
     for (const x of starts) if (x.day < v.aired && (!pick || x.day > pick.day)) pick = x;
-    if (!pick || Date.parse(v.aired) - Date.parse(pick.day) > 10 * 864e5) continue;
-    (out[pick.i] ??= []).push(v);
+    if (pick && Date.parse(v.aired) - Date.parse(pick.day) > 10 * 864e5) pick = null;
+    pick ??= v.round ? starts.find(x => x.no === v.round) : null;
+    if (pick) (out[pick.i] ??= []).push(v);
   }
   return out;
 }
@@ -11027,17 +11029,18 @@ function worldShowsHtml(lg, i, R, d){
     // a note only for a round played in the last week; Gong posts the shows a day or two later
     const done = R.matches.filter(m => m.status === 'finished').length, last = Math.max(...R.matches.map(wTime));
     if (done < Math.ceil(R.matches.length * 0.8) || Date.now() - last > 7 * 864e5) return '';
-    return `<div class="rreview none">Предаванията на Gong.bg за кръга (${esc(order.map(k => names[k]).join(', '))}) още не са намерени в YouTube.</div>`;
+    return `<div class="rreview none">Предаванията на Gong.bg за кръга (${esc(order.map(k => names[k]).join(', '))}) още не са качени. Gong ги публикува ден-два след кръга.</div>`;
   }
   return eps.map(v => {
-    const k = `show:${v.video_id}`, open = v.embed !== false && FB.open.has(k);
-    const ytBtn = `<a class="ytbtn" href="${ytWatch(v.video_id)}" target="_blank" rel="noopener noreferrer"><span class="yti" aria-hidden="true"></span>Гледай в YouTube</a>`;
-    const action = v.embed === false ? ytBtn : `<button class="rrplay" data-review="${esc(k)}" aria-expanded="${open}">${open ? 'Затвори' : '▶ Гледай'}</button>`;
-    const player = open ? `<div class="mplayer">${playerHtml({ kind: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?autoplay=1&rel=0` })}
-      <div class="mfoot"><span class="mnote">Ако клипът не тръгва тук, гледай го в YouTube.</span>${ytBtn}</div></div>` : '';
+    // Gong puts these shows only on gong.bg, in a vbox7 player that plays here too
+    const k = `show:${v.video_id}`, open = !!v.vbox && FB.open.has(k);
+    const gongBtn = `<a class="ytbtn" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Гледай в Gong.bg</a>`;
+    const action = !v.vbox ? gongBtn : `<button class="rrplay" data-review="${esc(k)}" aria-expanded="${open}">${open ? 'Затвори' : '▶ Гледай'}</button>`;
+    const player = open ? `<div class="mplayer">${playerHtml({ kind: 'Vbox7', key: 'vb:' + v.vbox, src: `https://www.vbox7.com/emb/external.php?vid=${encodeURIComponent(v.vbox)}&autoplay=1` })}
+      <div class="mfoot"><span class="mnote">${esc(v.descr || 'Ако клипът не тръгва тук, гледай го в Gong.bg.')}</span>${gongBtn}</div></div>` : '';
     return `<section class="rreview" aria-label="${esc(names[v.show] || 'Предаване')}"><span class="rrbadge" aria-hidden="true"><i></i></span>
     <div class="rrtext"><div class="rrlabel">${esc(names[v.show] || 'Предаване')}</div><div class="rrtitle">${esc(v.title)}</div>
-      <div class="rrmeta">${esc([chanName(v.channel), v.length].filter(Boolean).join(' · '))}</div></div>
+      <div class="rrmeta">${esc(['Gong.bg · Диема Спорт', v.length].filter(Boolean).join(' · '))}</div></div>
     ${action}${player}</section>`;
   }).join('');
 }
