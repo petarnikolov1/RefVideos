@@ -7666,13 +7666,14 @@ function autoPaint(){
     <div class="bar">${AUTO.busy ? `<button data-au="stop">${AUTO.stop ? 'Спира след този запис…' : 'Спри'}</button>` : '<button class="primary" data-au="go">Старт</button>'}<button data-au="close"${AUTO.busy ? ' disabled' : ''}>Затвори</button></div></div>`;
   const nb = d.querySelector('.htlog'); if (nb && (keep || !box)) nb.scrollTop = nb.scrollHeight;
 }
-// the clock on a frame: the top left corner (a larger part), else the top band
+// the clock on a frame: the top left corner (a larger part), the top right one, else the top band
 async function autoClock(ocr, v, t){
   const c = await htFrame(v, t, 1280);
-  for (const [fw, fh] of [[0.5, 0.24], [1, 0.3]]) {
-    const cw = Math.round(c.width * fw), ch = Math.round(c.height * fh), x = document.createElement('canvas'), up = fw < 1 ? 2.5 : 1.6;
+  // (the top left corner, the top right corner — some boards are on that side — then the whole top band)
+  for (const [fx, fw, fh] of [[0, 0.5, 0.24], [0.5, 0.5, 0.24], [0, 1, 0.3]]) {
+    const sx = Math.round(c.width * fx), cw = Math.round(c.width * fw), ch = Math.round(c.height * fh), x = document.createElement('canvas'), up = fw < 1 ? 2.5 : 1.6;
     x.width = Math.round(cw * up); x.height = Math.round(ch * up);
-    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, 0, 0, cw, ch, 0, 0, x.width, x.height);
+    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, sx, 0, cw, ch, 0, 0, x.width, x.height);
     const k = htClock(((await ocr.recognize(x)).data.text || ''));
     if (k && k.mm <= 130) return k;
   }
@@ -9609,20 +9610,21 @@ function boardMarks(mk, stop, dur, half = 45){
   const k2 = Math.max(BOARD_K1 + len1 + 60, dur > 0 ? dur - len2 - 60 : 0);
   return { rec: mk && mk.rec, k1: BOARD_K1, k2 };
 }
-// Втора лига: a recording with a scoreboard of its own in a top corner (the TV's, or one a club added) keeps ours off,
-// not two boards; every other recording has ours. Found the way the automatic halves find the halves' starts: the match
-// clock read in the top left corner, else across the top band (the right corner too), on a few frames, and taken as a
-// board only when two frames agree on when the match started (±5 s), as the halves do — so a camera's date or time of
-// day isn't taken for one. A start marked automatic is that board already found. Read once in the browser (Tesseract,
-// through the site) and remembered on this device; while it is read, and when the read fails, ours shows.
-const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard2', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set();
-try { localStorage.removeItem('bgRefWatch.tvboard'); } catch (e) {}
+// Втора лига: a recording with a scoreboard of its own in a top corner, left or right (the TV's, or one a club added),
+// keeps ours off, not two boards; every other recording has ours. Found the way the automatic halves find the halves'
+// starts: the match clock read in the top left corner, the top right one, else across the top band, and taken as a
+// board only when two frames agree on when the match started (±5 s) — a camera's date or time of day doesn't. A start
+// marked automatic is that board already found. What a browser finds is kept for everyone (recording_board) and on this
+// device. Until it is known ours waits (no board that shows and then goes); a read that fails, or takes over 30 s, ours.
+const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard2', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set(), TVB_TRY = {};
 function tvBoard(m, rec, url){
   const mk = (MARKS[String(m.id)] || {})[rec];
   if (mk && mk.auto) return 1;
   if (TVB[rec] != null) return TVB[rec];
-  if (url && !TVB_RUN.has(rec)) { TVB_RUN.add(rec); tvBoardRead(m, rec, url); }
-  return 0;
+  if (TVB_TRY[rec] != null) return TVB_TRY[rec];
+  if (!url) return 0;
+  if (!TVB_RUN.has(rec)) { TVB_RUN.add(rec); tvBoardRead(m, rec, url); setTimeout(() => { if (TVB[rec] == null) TVB_TRY[rec] = 0; }, 30000); }
+  return null;
 }
 function tvBoardKeep(rec, has){
   TVB[rec] = has;
@@ -9634,20 +9636,25 @@ const tvAgree = starts => starts.some((a, i) => starts.some((b, j) => j > i && M
 async function tvBoardRead(m, rec, url){
   let v = null, ocr = null;
   try {
+    // found before, by anyone
+    if (SB) { const { data } = await SB.from('recording_board').select('has').eq('rec', rec).maybeSingle(); if (data) return tvBoardKeep(rec, data.has ? 1 : 0); }
     v = await htVideo(url);
     const dur = v.duration || 0, sc = dur > 0 && dur < 5400 ? dur / 6000 : 1;
     if (!window.Tesseract) await loadScript(TESS_JS);
     ocr = await Tesseract.createWorker('eng');
     await ocr.setParameters({ tessedit_char_whitelist: '0123456789:-', tessedit_pageseg_mode: '11' });
-    const at = [420, 900, 1500, 2100].map(x => x * sc).concat([dur - 1500, dur - 900]).filter(x => x > 5 && x < dur - 5);
+    // frames in pairs 20 s apart (one piece of the file: quick), a pair in the first half, then later ones
+    const at = [600, 620, 1500, 1520].map(x => x * sc).concat([dur - 1200, dur - 1180]).filter(x => x > 5 && x < dur - 5);
     const starts = [];
     for (const t of at) {
       const k = await autoClock(ocr, v, t);
       if (k) starts.push(t - (k.mm * 60 + k.ss));
       if (tvAgree(starts)) break;
     }
-    tvBoardKeep(rec, tvAgree(starts) ? 1 : 0);
-  } catch (e) { log('tv board: ' + (e.message || e)); }
+    const has = tvAgree(starts);
+    tvBoardKeep(rec, has ? 1 : 0);
+    if (SB && approved()) SB.from('recording_board').upsert({ rec, match_id: String(m.id), has, updated_at: new Date().toISOString() }, { onConflict: 'rec' }).then(() => {}, () => {});
+  } catch (e) { TVB_TRY[rec] = 0; log('tv board: ' + (e.message || e)); }
   finally {
     if (ocr) ocr.terminate().catch(() => {});
     if (v) { v.removeAttribute('src'); v.load(); }
