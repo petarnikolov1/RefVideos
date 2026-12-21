@@ -10066,7 +10066,7 @@ async function loadFootball(league, force){
         const sh = await SB.from('football_shows').select('video_id,show,title,length,aired,url,vbox,descr,round').eq('league', league).order('aired', { ascending: true });
         if (sh.error) log('Shows could not be loaded: ' + sh.error.message); else shows = sh.data || [];
       }
-      FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]) + '.' + shows.length, matches, rounds, world: true, shows: showsByRound(rounds, shows) };
+      FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]) + '.' + shows.length, matches, rounds, world: true, shows: showsByRound(rounds, shows), showKeys: [...new Set(shows.map(v => v.show))] };
     } catch (e) { FB.err = e.message || String(e); log('Results could not be loaded: ' + FB.err); }
     FB.loading[league] = false;
     if (VIEW === 'results') renderResults();
@@ -11029,7 +11029,9 @@ function worldShowsHtml(lg, i, R, d){
     // a note only for a round played in the last week; Gong posts the shows a day or two later
     const done = R.matches.filter(m => m.status === 'finished').length, last = Math.max(...R.matches.map(wTime));
     if (done < Math.ceil(R.matches.length * 0.8) || Date.now() - last > 7 * 864e5) return '';
-    return `<div class="rreview none">Предаванията на Gong.bg за кръга (${esc(order.map(k => names[k]).join(', '))}) още не са качени. Gong ги публикува ден-два след кръга.</div>`;
+    // (the Sunday review hasn't been on this season: the note names only the shows that are)
+    const now = order.filter(k => (d.showKeys || []).includes(k));
+    return `<div class="rreview none">${now.length ? `Предаванията на Gong.bg за кръга (${esc(now.map(k => names[k]).join(', '))}) още не са качени.` : 'Предаванията на Gong.bg за кръга още не са качени.'} Gong ги публикува ден-два след кръга.</div>`;
   }
   return eps.map(v => {
     // Gong puts these shows only on gong.bg, in a vbox7 player that plays here too
