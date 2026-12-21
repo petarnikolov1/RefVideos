@@ -9616,7 +9616,8 @@ function boardMarks(mk, stop, dur, half = 45){
 // board only when two frames agree on when the match started (±5 s) — a camera's date or time of day doesn't. A start
 // marked automatic is that board already found. What a browser finds is kept for everyone (recording_board) and on this
 // device. Until it is known ours waits (no board that shows and then goes); a read that fails, or takes over 30 s, ours.
-const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard2', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set(), TVB_TRY = {};
+const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard3', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set(), TVB_TRY = {};
+try { ['bgRefWatch.tvboard', 'bgRefWatch.tvboard2'].forEach(k => localStorage.removeItem(k)); } catch (e) {}   // (found before the right corner was read)
 function tvBoard(m, rec, url){
   const mk = (MARKS[String(m.id)] || {})[rec];
   if (mk && mk.auto) return 1;
