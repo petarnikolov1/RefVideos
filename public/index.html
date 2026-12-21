@@ -10059,7 +10059,14 @@ async function loadFootball(league, force){
       const matches = m.data || [];
       const rows = t.data || [], newest = rows.reduce((a, r) => r.updated_at > a ? r.updated_at : a, '');
       FB.table[league] = rows.filter(r => !newest || Date.parse(newest) - Date.parse(r.updated_at) < 3600e3);
-      FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]), matches, rounds: worldRounds(matches), world: true };
+      const rounds = worldRounds(matches);
+      // Gong's Premier League / Bundesliga shows: an extra, the results still show if they can't be read
+      let shows = [];
+      if (SHOW_NAMES[league]) {
+        const sh = await SB.from('football_shows').select('video_id,show,title,channel,length,aired,embed').eq('league', league).order('aired', { ascending: true });
+        if (sh.error) log('Shows could not be loaded: ' + sh.error.message); else shows = sh.data || [];
+      }
+      FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]) + '.' + shows.length, matches, rounds, world: true, shows: showsByRound(rounds, shows) };
     } catch (e) { FB.err = e.message || String(e); log('Results could not be loaded: ' + FB.err); }
     FB.loading[league] = false;
     if (VIEW === 'results') renderResults();
@@ -10994,6 +11001,46 @@ function defaultWorldRound(rounds){
   if (next && next.matches.some(m => m.status === 'live' || (m.kickoff && Date.parse(m.kickoff) < now + 864e5))) return i + 1;
   return i;
 }
+// Gong.bg's (Diema Sport's) shows about the Premier League and the Bundesliga, in the order they are shown with a round
+const SHOW_NAMES = {
+  'eng.1': { 'eng-review': 'Обзор на кръга', 'eng-sunday': 'Неделен обзор на Висшата лига', 'eng-talk': 'Премиър лийг токшоу' },
+  'ger.1': { 'ger-weekly': 'Седмично в Бундеслигата', 'ger-talk': 'Бундеслига токшоу' },
+};
+// each episode goes with the last round that began before the day it aired (within 10 days):
+// the Sunday review with the weekend's round, the midweek talk show with the round before it
+function showsByRound(rounds, shows){
+  const out = {}, starts = rounds.map((r, i) => ({ i, day: r.ko ? '' : sofiaDay(Math.min(...r.matches.map(wTime))) })).filter(x => x.day);
+  for (const v of shows) {
+    let pick = null;
+    for (const x of starts) if (x.day < v.aired && (!pick || x.day > pick.day)) pick = x;
+    if (!pick || Date.parse(v.aired) - Date.parse(pick.day) > 10 * 864e5) continue;
+    (out[pick.i] ??= []).push(v);
+  }
+  return out;
+}
+function worldShowsHtml(lg, i, R, d){
+  const names = SHOW_NAMES[lg];
+  if (!names || R.ko) return '';
+  const order = Object.keys(names);
+  const eps = (d.shows && d.shows[i] || []).slice().sort((a, b) => order.indexOf(a.show) - order.indexOf(b.show) || (a.aired < b.aired ? -1 : 1));
+  if (!eps.length) {
+    // a note only for a round played in the last week; Gong posts the shows a day or two later
+    const done = R.matches.filter(m => m.status === 'finished').length, last = Math.max(...R.matches.map(wTime));
+    if (done < Math.ceil(R.matches.length * 0.8) || Date.now() - last > 7 * 864e5) return '';
+    return `<div class="rreview none">Предаванията на Gong.bg за кръга (${esc(order.map(k => names[k]).join(', '))}) още не са намерени в YouTube.</div>`;
+  }
+  return eps.map(v => {
+    const k = `show:${v.video_id}`, open = v.embed !== false && FB.open.has(k);
+    const ytBtn = `<a class="ytbtn" href="${ytWatch(v.video_id)}" target="_blank" rel="noopener noreferrer"><span class="yti" aria-hidden="true"></span>Гледай в YouTube</a>`;
+    const action = v.embed === false ? ytBtn : `<button class="rrplay" data-review="${esc(k)}" aria-expanded="${open}">${open ? 'Затвори' : '▶ Гледай'}</button>`;
+    const player = open ? `<div class="mplayer">${playerHtml({ kind: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.video_id)}?autoplay=1&rel=0` })}
+      <div class="mfoot"><span class="mnote">Ако клипът не тръгва тук, гледай го в YouTube.</span>${ytBtn}</div></div>` : '';
+    return `<section class="rreview" aria-label="${esc(names[v.show] || 'Предаване')}"><span class="rrbadge" aria-hidden="true"><i></i></span>
+    <div class="rrtext"><div class="rrlabel">${esc(names[v.show] || 'Предаване')}</div><div class="rrtitle">${esc(v.title)}</div>
+      <div class="rrmeta">${esc([chanName(v.channel), v.length].filter(Boolean).join(' · '))}</div></div>
+    ${action}${player}</section>`;
+  }).join('');
+}
 function renderWorldResults(box, lg, d, force){
   const comp = compOf(lg) || { name: lg, grp: '' }, rounds = d.rounds;
   if (!rounds.length) { box.innerHTML = leagueBar() + '<p class="muted">Още няма мачове.</p>' + standingsHtml(lg); return; }
@@ -11005,7 +11052,7 @@ function renderWorldResults(box, lg, d, force){
   const span = days.length ? (() => { const a = sofiaParts(days[0]), b = sofiaParts(days[days.length - 1]); return a.d === b.d && a.m === b.m ? `${a.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`; })() : '';
   // how many rounds a full season has, where that is fixed: a double round robin, or the 8 matchdays of a UEFA league phase
   const total = R.ko ? 0 : comp.grp === 'top5' ? 2 * (R.teams - 1) : comp.grp === 'euro' && R.stage === 'Основна фаза' ? 8 : 0;
-  const key = [lg, i, d.ver].join('|');
+  const key = [lg, i, d.ver, [...FB.open].join(',')].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;
   if (!force && keepPlayer(box, lg)) return;
   RES_KEY = key;
@@ -11015,6 +11062,7 @@ function renderWorldResults(box, lg, d, force){
       <div class="mid"><h2>${esc(R.label)}${total ? ` от ${total}` : ''}</h2><div class="muted">${esc(span)}${R.ko || !R.stage || / · /.test(R.label) ? '' : ' · ' + esc(R.stage)}</div>
         <select id="rndSel" aria-label="Кръг">${rounds.map((x, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
       <button data-rnd="${i + 1}" ${i >= rounds.length - 1 ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
+    ${worldShowsHtml(lg, i, R, d)}
     ${roundTilesHtml(lg, i, list, m => R.ko ? (m.note || '') : m.note && /^Група /.test(m.note) ? m.note : '')}
     ${standingsHtml(lg)}
     <p class="muted">Резултати и класирания: <a href="https://www.espn.com/soccer/" target="_blank" rel="noopener">ESPN</a> · обновява се на всеки 30 минути${comp.grp === 'nat' ? ' · турнирите на националните отбори се показват само докато се играят те или квалификациите им' : ''}</p>`;
