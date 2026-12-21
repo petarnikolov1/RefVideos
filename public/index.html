@@ -829,6 +829,7 @@
   .slimb:hover{color:var(--text,inherit)}
   .swl{position:absolute;z-index:0;display:flex;align-items:center;gap:10px;padding-left:18px;border-radius:18px;background:#5d6b64;color:#fff;font-weight:600;transition:background .15s}
   .swl.full{background:var(--ok,#1f8a4c)}
+  .swiping{overflow-x:clip}   /* (the dragged card never sticks out past the screen, so a phone does not zoom the page out) */
   .swl b{max-width:8.5em;line-height:1.2}
   .swl svg{width:40px;height:40px;fill:none;stroke-width:3}
   .swl .t{stroke:rgba(255,255,255,.3)}
@@ -11810,13 +11811,14 @@ function swipeRead(container, redraw){
     const g = st; st = null; if (!g || !g.on) return;
     const { card, layer } = g, slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     card.style.transition = slow ? 'transform .22s ease' : '';
+    const unclip = () => container.classList.remove('swiping');
     if (ok) {
       card.style.transform = `translateX(${g.w + 30}px)`;
       const s = buildStories().find(x => x.key === card.dataset.key);
-      setTimeout(() => { layer.remove(); if (s) { SLIM_OPEN.delete(s.key); setRead(s.arts.map(a => a.aid), true); redraw(); } }, slow ? 200 : 0);
+      setTimeout(() => { layer.remove(); if (s) { SLIM_OPEN.delete(s.key); setRead(s.arts.map(a => a.aid), true); redraw(); } unclip(); }, slow ? 200 : 0);
     } else {
       card.style.transform = '';
-      setTimeout(() => { layer.remove(); card.style.cssText = ''; }, slow ? 230 : 0);
+      setTimeout(() => { layer.remove(); card.style.cssText = ''; unclip(); }, slow ? 230 : 0);
     }
     // the drag is not a tap: the click after it must not open the article
     const eat = e => { e.preventDefault(); e.stopPropagation(); };
@@ -11837,6 +11839,7 @@ function swipeRead(container, redraw){
       if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { st = null; return; }
       if (dx < 14 || dx < Math.abs(dy) * 1.3) return;
       const { card } = st;
+      container.classList.add('swiping');
       try { card.setPointerCapture(e.pointerId); } catch (_) {}
       const layer = document.createElement('div');
       layer.className = 'swl'; layer.setAttribute('aria-hidden', 'true');
