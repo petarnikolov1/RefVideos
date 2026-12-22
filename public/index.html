@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=2d862dd0"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=55923e07"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -4052,7 +4052,7 @@ const vRegion = v => v.region === 'world' ? 'world' : 'bg';
 const vCats = v => VCAT[v.id] || new Set();
 const catName = id => (CATS_V.find(c => c.id === Number(id)) || {}).name || '';
 const saveVsel = () => saveJSON('bgRefWatch.vsel', VSEL);
-const vMatch = (v, sel) => (sel.region === 'all' || vRegion(v) === sel.region) && (sel.src === 'mom' ? isMoment(v) : sel.src === 'up' ? !isMoment(v) : true) &&
+const vMatch = (v, sel) => (sel.region === 'all' || vRegion(v) === sel.region) && (sel.src === 'mom' ? isMoment(v) : sel.src === 'up' ? !isMoment(v) : !isAutoMom(v) || vCats(v).size > 0) &&
   (!sel.cat || (sel.cat === 'none' ? !vCats(v).size : vCats(v).has(Number(sel.cat))));
 
 function renderVideos(){
@@ -4132,7 +4132,7 @@ function renderVideoFilters(){
   const cnt = {};
   inS.forEach(v => vCats(v).forEach(c => cnt[c] = (cnt[c] || 0) + 1));
   // Моменти: one button plays the matches' moments one after another, on the grass
-  const moms = VIDEOS.filter(isMoment).length;
+  const moms = VIDEOS.filter(isAutoMom).length;
   $('#vReels').innerHTML = approved() && !ev && !VSEL.open ? `<h2 class="vsh">Моменти</h2><div class="vreels">
       <button class="vrgo" data-reels="all">${REEL_LINE}<span class="vrplay">${PLAY_ICON}</span>
         <span class="vrtx"><b>${moms ? plural(moms, 'момент', 'момента') : 'Моменти'}</b><span>от записите на мачовете, един след друг</span></span></button>
@@ -4451,6 +4451,9 @@ function syncPlayer(){
 // match's round of the archive, as the match page does — and the player goes from one moment to the next.
 // supabase/videos-moments-setup.sql.
 const isMoment = v => !!(v && v.ebfu_rec);
+// a moment made from the match's own statistics (s:…) is the matches' — it plays under Моменти; one a member entered
+// (their event, u:…, or cut by hand) is a clip like the others, in Видео and its categories
+const isAutoMom = v => isMoment(v) && /^s:/.test(v.event_ref || '');
 const momRec = v => { const [lg, mid, by] = String(v.ebfu_rec || '').split('|'); return { lg, mid, by }; };
 const sofiaDay = iso => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Sofia' });   // "2026-11-29"
 let CLIP_M = {}, EBFU_VER = 0;     // the moments' matches by id; EBFU_VER: a recording found (the player and the gallery follow)
@@ -4621,7 +4624,8 @@ function momFormHtml(f){
       : f.review ? '<p class="vhint">Моментът още не е във Видео. Изгледайте го, преместете началото и края, ако трябва, сменете името — и го добавете.</p>' : ''}
     <div class="cutt">${t('Начало', 'a')}${t('Край', 'b')}<span class="cutlen" aria-live="polite">${ok ? esc(fmtLen(f.b - f.a)) : ''}</span></div>
     ${f.vid || f.trim ? '' : `<label>Име<input name="cut_title" maxlength="200" autocomplete="off" value="${esc(f.title)}" placeholder="Напр. Дузпа 67′ — контакт в наказателното поле"></label>
-    <label>Описание (по желание)<textarea name="cut_note" maxlength="4000" rows="2" placeholder="Решението, правилото, какво да се гледа">${esc(f.note)}</textarea></label>`}
+    <label>Описание (по желание)<textarea name="cut_note" maxlength="4000" rows="2" placeholder="Решението, правилото, какво да се гледа">${esc(f.note)}</textarea></label>
+    ${CATS_V.length ? `<fieldset class="catpick"><legend>Категории (по желание)</legend>${catChecks('cut_cat', f.cats || new Set())}</fieldset>` : ''}`}
     <div class="bar"><button class="small primary" type="submit">${f.vid || f.trim ? 'Запази' : 'Добави във Видео'}</button><button class="small" type="button" data-momtry>▶ Пробвай</button><button class="small" type="button" data-momcancel>Отказ</button></div>
     <div class="bar momsee"><button class="small" type="button" data-momwide title="30 секунди преди началото и след края">⇔ По-широко</button><button class="small" type="button" data-momfull title="Целият запис на мача, отбелязаният откъс на лентата">▶ Целият мач</button></div>
     <div class="msg" role="status">${esc(f.msg || '')}</div>
@@ -4649,7 +4653,7 @@ function momInput(form){
   const f = MOM_FORM; if (!f) return;
   const val = n => (form.querySelector(`[name="${n}"]`) || {}).value || '';
   f.a = parseT(val('cut_a')); f.b = parseT(val('cut_b'));
-  if (!f.vid && !f.trim) { f.title = val('cut_title'); f.note = val('cut_note'); }
+  if (!f.vid && !f.trim) { f.title = val('cut_title'); f.note = val('cut_note'); f.cats = new Set([...form.querySelectorAll('[name=cut_cat]:checked')].map(i => Number(i.value))); }
   const len = form.querySelector('.cutlen');
   if (len) len.textContent = isFinite(f.a) && isFinite(f.b) && f.b > f.a ? fmtLen(f.b - f.a) : '';
   momMarks();
@@ -4694,6 +4698,13 @@ async function momSave(form){
   const { data, error } = await SB.from('videos').insert(row).select('*').single();
   if (error) { btn.disabled = false; say('Не се добави: ' + error.message, 'err'); return; }
   VIDEOS.unshift(data); CLIP_M[m.id] = m; VID_VER++;
+  // its categories, if any were ticked
+  const cats = [...(f.cats || [])];
+  if (cats.length) {
+    const { error: ce } = await SB.from('video_category_items').insert(cats.map(c => ({ video_id: data.id, category_id: c })));
+    if (ce) toast('Моментът е добавен, но категориите не се записаха: ' + ce.message);
+    else { VCAT[data.id] = new Set(cats); CATV_VER++; }
+  }
   momThumb(data);
   const reviewed = f.review;
   MOM_FORM = null; momMarks(); VPlayer.range(null);
@@ -5798,8 +5809,9 @@ async function setVideoCat(vid, cid, on){
   if (error) { alertT('Не можа да се запише: ' + error.message); return; }
   const s = VCAT[vid] || (VCAT[vid] = new Set());
   on ? s.add(cid) : s.delete(cid);
+  VID_VER++;
   VPlayer.refreshDetails();
-  renderVideoFilters();
+  renderVideos();
   $('#vCatAdmin').dataset.key = '';
   renderCatAdmin();
 }
