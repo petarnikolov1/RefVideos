@@ -10764,7 +10764,10 @@ function focusHtml(m){
   const c = crewOf(m), open = FB.open.has('crew:' + id);
   const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
   const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
-  const bar = played && EVENT_LG.has(m.league) ? barHtml(m) : '';
+  // (while the events are on their way the card is drawn as one without them, never a loading box: the line comes in
+  // only if there are goals or cards; the round's played matches are read with the tiles, so it is usually there already)
+  const est = EVENTS[id], evWait = !est || est === 'loading';
+  const bar = played && EVENT_LG.has(m.league) && !evWait ? barHtml(m) : '';
   const share = `<button class="mcb rf-share" data-rfshare="${esc(id)}" aria-label="Сподели" title="Сподели">${ICO.share3}</button>`;
   // no goals and cards to draw: the buttons stand on the grass (frosted), and the card ends with the pitch
   const grass = !bar;
@@ -10785,6 +10788,7 @@ function roundTilesHtml(lg, r, list, top){
   if (open === undefined || (open && !list.some(m => String(m.id) === open))) open = list.length ? String(list[list.length - 1].id) : '';
   const m = list.find(x => String(x.id) === open);
   if (m) { loadEvents(m); loadKits([m]); }
+  for (const x of list) if (x !== m && (x.status === 'finished' || x.status === 'live') && EVENT_LG.has(x.league)) loadEvents(x);   // (ready before a tile is tapped)
   return `<div class="mtiles">${list.map(x => tileHtml(x, String(x.id) === open, top(x))).join('')}</div>${m ? focusHtml(m) : ''}`;
 }
 // the open match again, in place (its events or the shirts' colours came)
