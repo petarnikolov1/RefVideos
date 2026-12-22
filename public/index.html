@@ -959,6 +959,19 @@
   .rf-acts .mcb .ico,.rf-acts .mcb .whistle,.rf-acts .mcb .chev{color:#fff}
   .rf-acts .mref{color:#fff} .rf-acts .mref .whistle{color:#fff}
   .rf-share{width:36px;padding:0;justify-content:center}
+  .cg{margin-top:12px}
+  .cg h4{display:flex;align-items:center;gap:10px;margin:0 0 4px;font:800 12px/1.2 var(--f-body);letter-spacing:.04em}
+  .cg h4::after{content:"";flex:1;height:1px;background:var(--line)}
+  .cg ul{list-style:none;margin:0;padding:0}
+  .cg li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:baseline;gap:6px;padding:5px 0;white-space:nowrap}
+  .cg .r{color:var(--muted);font:500 13px/1.2 var(--f-body)}
+  .cg .cn{min-width:0;font:700 17px/1.15 var(--f-head)}   /* (one line always; too long for a narrow phone: smaller, fitNames) */
+  .cg .t{color:var(--muted);font:500 12.5px/1.2 var(--f-body)}
+  @media (max-width:374px){ .cg .t{font-size:11.5px} }
+  @media (max-width:345px){ .cg .t{display:none} }   /* (the name keeps a readable size) */
+  .rf-head .cg .r,.rf-head .cg .t{color:rgba(255,255,255,.95)}
+  .rf-head .cg h4::after{background:rgba(255,255,255,.25)}
+  @media (prefers-color-scheme:dark){ .rf-head .cg .r,.rf-head .cg .t{color:rgba(255,255,255,.78)} }
   .rf-head::before,.rf-head::after{display:none}
   .rf-when{display:block;font:800 12px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase}
   .rf-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
@@ -10083,7 +10096,7 @@ const FB_SEASON = '2026/27';
 // "ПФК Локомотив София 1929" → "Локомотив София 1929"; the Third League's "Беласица (Петрич)" → "Беласица"
 const teamName = n => String(n || '').replace(/^(?:ПФК|ФК)\s+/, '').replace(/\s+\([^)]*\)$/, '');
 // A team name never breaks inside a word: when its longest word does not fit the box, the font shrinks until it does.
-const NAME_SEL = '.rf-t b,.rt-n,.mh-team b,.mteam .tname';
+const NAME_SEL = '.rf-t b,.rt-n,.mh-team b,.mteam .tname,.cg .cn';
 function fitNames(){
   for (const el of document.querySelectorAll(NAME_SEL)) {
     if (!el.isConnected || !el.clientWidth) continue;
@@ -10756,6 +10769,16 @@ function barHtml(m){
     </div>
     <div class="rb-ticks">${tick(0)}${tick(L.H)}${tick(2 * L.H)}</div>`;
 }
+// the open match's referee team, in groups: on the pitch, the VAR team, the officials; one line a person (role, name, town)
+const CREW_GROUPS = [['На терена', ['ГС', 'АС1', 'АС2', '4-ТИ', 'РЕЗЕРВЕН']], ['ВАР екип', ['ВАР', 'АВАР']], ['Официални лица', null]];
+const ROLE_SHORT = { 'ГС': 'Главен', 'АС1': 'Асистент 1', 'АС2': 'Асистент 2', '4-ТИ': 'Четвърти', 'ДЕЛЕГАТ': 'Делегат', 'СН': 'Наблюдател', 'ВАР': 'ВАР', 'АВАР': 'АВАР' };
+function crewGroups(crew){
+  const named = CREW_GROUPS.flatMap(([, rs]) => rs || []);
+  return CREW_GROUPS.map(([label, rs]) => {
+    const xs = crew.filter(x => rs ? rs.includes(x.r) : !named.includes(x.r));
+    return !xs.length ? '' : `<div class="cg"><h4>${esc(label)}</h4><ul>${xs.map(x => `<li><span class="r">${esc(ROLE_SHORT[x.r] || ROLE_BG[x.r] || x.r)}</span><b class="cn">${esc(offName(x))}</b>${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</li>`).join('')}</ul></div>`;
+  }).join('');
+}
 function focusHtml(m){
   const id = String(m.id), played = m.status === 'finished' || m.status === 'live';
   const p = m.kickoff ? sofiaParts(m.kickoff) : null;
@@ -10763,7 +10786,7 @@ function focusHtml(m){
   const sc = played ? `${m.home_score ?? ''}:${m.away_score ?? ''}` : m.status === 'postponed' || isPast(m) ? 'отложен' : p && !noTime(m) ? p.time : '—';
   const c = crewOf(m), open = FB.open.has('crew:' + id);
   const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
-  const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
+  const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}>${crewGroups(c.crew)}</div>` : '';
   // (while the events are on their way the card is drawn as one without them, never a loading box: the line comes in
   // only if there are goals or cards; the round's played matches are read with the tiles, so it is usually there already)
   const est = EVENTS[id], evWait = !est || est === 'loading';
@@ -10777,8 +10800,8 @@ function focusHtml(m){
       <span class="rf-row"><span class="rf-t">${logoHtml(m.home_logo, m.home_name)}<b>${esc(teamName(m.home_name))}</b></span>
         <span class="mscore${m.status === 'live' ? ' live' : ''}${played ? '' : ' time'}">${esc(sc)}</span>
         <span class="rf-t a">${logoHtml(m.away_logo, m.away_name)}<b>${esc(teamName(m.away_name))}</b></span></span>
-    </a>${grass ? `<div class="rf-acts">${artsBtn(m, false)}${refs}${share}</div>` : ''}</div>
-    <div class="rf-body">${bar}${grass ? '' : `<div class="mcbar">${artsBtn(m, false)}${refs}${share}</div>`}${crew}</div>
+    </a>${grass ? `<div class="rf-acts">${artsBtn(m, false)}${refs}${share}</div>${crew}` : ''}</div>
+    <div class="rf-body">${bar}${grass ? '' : `<div class="mcbar">${artsBtn(m, false)}${refs}${share}</div>${crew}`}</div>
   </section>`;
 }
 function roundTilesHtml(lg, r, list, top){
