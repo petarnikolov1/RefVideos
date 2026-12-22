@@ -951,7 +951,14 @@
   /* team names: a word is never split across lines; a name too long for its box gets a smaller font (fitNames) */
   .rf-t b,.rt-n,.mh-team b,.mteam .tname{overflow-wrap:normal;word-break:normal;hyphens:manual}
   .rfocus{padding:0;overflow:hidden;margin:10px 0}
-  .rf-head{display:block;border-radius:0;padding:14px 14px 16px;color:#fff;text-decoration:none}
+  .rf-head{display:block;border-radius:0;padding:14px 14px 16px;color:#fff}
+  .rf-link{color:#fff}
+  .rf-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:14px}
+  .rf-acts .mcb{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .rf-acts .mcb:hover,.rf-acts .mcb[aria-expanded="true"]{background:rgba(255,255,255,.2)}
+  .rf-acts .mcb .ico,.rf-acts .mcb .whistle,.rf-acts .mcb .chev{color:#fff}
+  .rf-acts .mref{color:#fff} .rf-acts .mref .whistle{color:#fff}
+  .rf-share{width:36px;padding:0;justify-content:center}
   .rf-head::before,.rf-head::after{display:none}
   .rf-when{display:block;font:800 12px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase}
   .rf-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:8px}
@@ -10444,6 +10451,7 @@ const ICO = {
   sheet: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>',
   play: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.3 8.8v6.4l5.2-3.2z"/></svg>',
   news: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>',
+  share3: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
   share: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11.5H5a1 1 0 0 0-1 1V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-6.5a1 1 0 0 0-1-1h-1"/></svg>',
   back: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
 };
@@ -10757,14 +10765,17 @@ function focusHtml(m){
   const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
   const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
   const bar = played && EVENT_LG.has(m.league) ? barHtml(m) : '';
-  return `<section class="mcard rfocus" data-mid="${esc(id)}" data-rf="${esc(m.league + '|' + id)}" aria-label="${esc(teamName(m.home_name) + ' – ' + teamName(m.away_name))}">
-    <a class="mcmain pitch rf-head" href="${matchHref(m)}">
+  const share = `<button class="mcb rf-share" data-rfshare="${esc(id)}" aria-label="Сподели" title="Сподели">${ICO.share3}</button>`;
+  // no goals and cards to draw: the buttons stand on the grass (frosted), and the card ends with the pitch
+  const grass = !bar;
+  return `<section class="mcard rfocus${grass ? ' grass' : ''}" data-mid="${esc(id)}" data-rf="${esc(m.league + '|' + id)}" aria-label="${esc(teamName(m.home_name) + ' – ' + teamName(m.away_name))}">
+    <div class="pitch rf-head"><a class="mcmain rf-link" href="${matchHref(m)}">
       <span class="rf-when">${m.status === 'live' ? '<span class="livetag">на живо</span>' : esc(when)}</span>
       <span class="rf-row"><span class="rf-t">${logoHtml(m.home_logo, m.home_name)}<b>${esc(teamName(m.home_name))}</b></span>
         <span class="mscore${m.status === 'live' ? ' live' : ''}${played ? '' : ' time'}">${esc(sc)}</span>
         <span class="rf-t a">${logoHtml(m.away_logo, m.away_name)}<b>${esc(teamName(m.away_name))}</b></span></span>
-    </a>
-    <div class="rf-body">${bar}<div class="mcbar">${artsBtn(m, false)}${refs}</div>${crew}</div>
+    </a>${grass ? `<div class="rf-acts">${artsBtn(m, false)}${refs}${share}</div>` : ''}</div>
+    <div class="rf-body">${bar}${grass ? '' : `<div class="mcbar">${artsBtn(m, false)}${refs}${share}</div>`}${crew}</div>
   </section>`;
 }
 function roundTilesHtml(lg, r, list, top){
@@ -10944,8 +10955,8 @@ function closeMatchPage(){
   });
   MP_FROM_LIST ? (canMorph() ? document.startViewTransition(nav) : nav()) : nav();
 }
-async function shareMatch(){
-  const d = FB.match && FB.data[FB.match.lg], m = d && (d.matches || []).find(x => String(x.id) === String(FB.match.id));
+async function shareMatch(mm){
+  const d = FB.match && FB.data[FB.match.lg], m = mm || (d && (d.matches || []).find(x => String(x.id) === String(FB.match.id)));
   if (!m) return;
   const played = m.status === 'finished' || m.status === 'live';
   const title = `${teamName(m.home_name)} ${played ? `${m.home_score}:${m.away_score}` : '–'} ${teamName(m.away_name)}`;
@@ -11323,6 +11334,8 @@ function initFootballUI(){
     if (e.target.closest('[data-goart]')) { toArts(true); return; }
     if (e.target.closest('[data-mback]')) { e.preventDefault(); closeMatchPage(); return; }
     if (e.target.closest('[data-mshare]')) { shareMatch(); return; }
+    const rs = e.target.closest('button[data-rfshare]');
+    if (rs) { const d = FB.data[FB.league], m = d && (d.matches || []).find(x => String(x.id) === rs.dataset.rfshare); if (m) shareMatch(m); return; }
     const mn = e.target.closest('button[data-mnews]');
     if (mn) { toggleMatchNews(mn.dataset.mnews); return; }
     const ca = e.target.closest('button[data-covall]');
