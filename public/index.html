@@ -12,7 +12,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=55923e07"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=905c7abc"><\/script>');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
@@ -5628,6 +5628,7 @@ function videoInfoHtml(v, adminOpen){
     ${match ? `<p class="vmatch">${match}</p>` : ''}
     ${isMoment(v) ? momInfoHtml(v) : ''}
     ${cats.length ? `<div class="tags">${cats.map(c => `<button class="tag div" data-vcatgo="${c}" title="Всички клипове от тази категория">${esc(catName(c))}</button>`).join('')}</div>` : ''}
+    ${!isAdmin() && approved() && CATS_V.length ? `<details class="vadmin vcatme"><summary>🏷 Категории на клипа</summary><div class="catpick"><div class="muted">Отметнете, за да добавите клипа в категория; махнете отметката, за да го извадите:</div>${catChecks('vc-' + v.id, vCats(v), v.id)}</div></details>` : ''}
     ${v.description ? `<p class="desc">${esc(v.description)}</p>` : ''}
     <div class="actions">
       <button class="small" data-vcopy="${esc(v.id)}">🔗 Копирай линк към клипа</button>
