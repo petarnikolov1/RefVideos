@@ -56,6 +56,19 @@ create or replace function public.news_past_season(t text) returns boolean langu
       and (m[1])::int < extract(year from now() - interval '6 months')::int)
 $$;
 
+-- an old article under a new address comes back from Google News with today's date (bta.bg/…/1253464?download=1): when the
+-- same headline (six words or more) was already saved from any outlet more than a week earlier, it takes that date
+-- (migration `news_same_headline_date`)
+create index if not exists news_articles_title_idx on public.news_articles (md5(lower(title)));
+create or replace function public.news_first_date(t text, d timestamptz) returns timestamptz language sql stable set search_path = '' as $$
+  -- (materialized: otherwise min() walks the whole date index for every article)
+  with same as materialized (select a.published_at p from public.news_articles a where md5(lower(a.title)) = md5(lower(t)))
+  select case when array_length(regexp_split_to_array(btrim(t), '\s+'), 1) >= 6
+    then coalesce((select min(p) from same where p < d - interval '7 days'), d) else d end
+$$;
+revoke execute on function public.news_first_date(text, timestamptz) from public, anon, authenticated;
+grant execute on function public.news_first_date(text, timestamptz) to service_role;
+
 create or replace function public.news_upsert(p_rows jsonb) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
@@ -63,7 +76,7 @@ begin
   with src as (
     select distinct on (r->>'aid')
       r->>'aid' aid, r->>'title' title, r->>'link' link, coalesce(r->>'descr', '') descr, r->>'src' src,
-      (r->>'published_at')::timestamptz published_at, r->>'scope' scope,
+      public.news_first_date(r->>'title', (r->>'published_at')::timestamptz) published_at, r->>'scope' scope,
       array(select jsonb_array_elements_text(coalesce(r->'divs', '[]'))) divs,
       array(select jsonb_array_elements_text(coalesce(r->'comps', '[]'))) comps,
       array(select jsonb_array_elements_text(coalesce(r->'cats', '[]'))) cats,
@@ -105,10 +118,15 @@ end; $$;
 
 -- Old articles (migration `news_old_articles`): Google News sometimes shows an article from earlier years with a new
 -- date. news-age (every 10 minutes) opens each article through the site's /extract, reads the date the page itself
--- gives (page_at) and takes out the ones published more than 30 days before the date we have, with a reason the
--- admins see in „Премахнати статии“ (and can bring back: a checked article is not checked again).
+-- gives (page_at) and takes out the ones published more than 30 days before the date we have (7 to 30 days: the article
+-- takes the page's date), with a reason the admins see in „Премахнати статии“ (and can bring back: a checked article is not checked again).
 alter table public.news_articles add column if not exists page_at timestamptz;
 alter table public.news_articles add column if not exists age_checked_at timestamptz;
+-- a page that didn't open or gave no date is tried again (news-age): how many times it was tried, and when next
+-- (migration `news_age_retry`)
+alter table public.news_articles add column if not exists age_tries smallint not null default 0;
+alter table public.news_articles add column if not exists age_next_at timestamptz;
+create index if not exists news_articles_age_retry on public.news_articles (age_next_at) where age_next_at is not null;
 create index if not exists news_articles_age_todo on public.news_articles (published_at desc) where age_checked_at is null;
 alter table public.news_removed add column if not exists reason text;
 

@@ -829,6 +829,7 @@
   .slimb:hover{color:var(--text,inherit)}
   .swl{position:absolute;z-index:0;display:flex;align-items:center;gap:10px;padding-left:18px;border-radius:18px;background:#5d6b64;color:#fff;font-weight:600;transition:background .15s}
   .swl.full{background:var(--ok,#1f8a4c)}
+  .swiping{overflow-x:clip}   /* (the dragged card never sticks out past the screen, so a phone does not zoom the page out) */
   .swl b{max-width:8.5em;line-height:1.2}
   .swl svg{width:40px;height:40px;fill:none;stroke-width:3}
   .swl .t{stroke:rgba(255,255,255,.3)}
@@ -7861,13 +7862,14 @@ function autoPaint(){
     <div class="bar">${AUTO.busy ? `<button data-au="stop">${AUTO.stop ? 'Спира след този запис…' : 'Спри'}</button>` : '<button class="primary" data-au="go">Старт</button>'}<button data-au="close"${AUTO.busy ? ' disabled' : ''}>Затвори</button></div></div>`;
   const nb = d.querySelector('.htlog'); if (nb && (keep || !box)) nb.scrollTop = nb.scrollHeight;
 }
-// the clock on a frame: the top left corner (a larger part), else the top band
+// the clock on a frame: the top left corner (a larger part), the top right one, else the top band
 async function autoClock(ocr, v, t){
   const c = await htFrame(v, t, 1280);
-  for (const [fw, fh] of [[0.5, 0.24], [1, 0.3]]) {
-    const cw = Math.round(c.width * fw), ch = Math.round(c.height * fh), x = document.createElement('canvas'), up = fw < 1 ? 2.5 : 1.6;
+  // (the top left corner, the top right corner — some boards are on that side — then the whole top band)
+  for (const [fx, fw, fh] of [[0, 0.5, 0.24], [0.5, 0.5, 0.24], [0, 1, 0.3]]) {
+    const sx = Math.round(c.width * fx), cw = Math.round(c.width * fw), ch = Math.round(c.height * fh), x = document.createElement('canvas'), up = fw < 1 ? 2.5 : 1.6;
     x.width = Math.round(cw * up); x.height = Math.round(ch * up);
-    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, 0, 0, cw, ch, 0, 0, x.width, x.height);
+    const g = x.getContext('2d'); g.filter = 'grayscale(1) contrast(1.8)'; g.drawImage(c, sx, 0, cw, ch, 0, 0, x.width, x.height);
     const k = htClock(((await ocr.recognize(x)).data.text || ''));
     if (k && k.mm <= 130) return k;
   }
@@ -9804,20 +9806,22 @@ function boardMarks(mk, stop, dur, half = 45){
   const k2 = Math.max(BOARD_K1 + len1 + 60, dur > 0 ? dur - len2 - 60 : 0);
   return { rec: mk && mk.rec, k1: BOARD_K1, k2 };
 }
-// Втора лига: a recording with a scoreboard of its own in a top corner (the TV's, or one a club added) keeps ours off,
-// not two boards; every other recording has ours. Found the way the automatic halves find the halves' starts: the match
-// clock read in the top left corner, else across the top band (the right corner too), on a few frames, and taken as a
-// board only when two frames agree on when the match started (±5 s), as the halves do — so a camera's date or time of
-// day isn't taken for one. A start marked automatic is that board already found. Read once in the browser (Tesseract,
-// through the site) and remembered on this device; while it is read, and when the read fails, ours shows.
-const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard2', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set();
-try { localStorage.removeItem('bgRefWatch.tvboard'); } catch (e) {}
+// Втора лига: a recording with a scoreboard of its own in a top corner, left or right (the TV's, or one a club added),
+// keeps ours off, not two boards; every other recording has ours. Found the way the automatic halves find the halves'
+// starts: the match clock read in the top left corner, the top right one, else across the top band, and taken as a
+// board only when two frames agree on when the match started (±5 s) — a camera's date or time of day doesn't. A start
+// marked automatic is that board already found. What a browser finds is kept for everyone (recording_board) and on this
+// device. Until it is known ours waits (no board that shows and then goes); a read that fails, or takes over 30 s, ours.
+const TV_LG = new Set(['mrbit']), TVB_KEY = 'bgRefWatch.tvboard3', TVB = loadJSON(TVB_KEY) || {}, TVB_RUN = new Set(), TVB_TRY = {};
+try { ['bgRefWatch.tvboard', 'bgRefWatch.tvboard2'].forEach(k => localStorage.removeItem(k)); } catch (e) {}   // (found before the right corner was read)
 function tvBoard(m, rec, url){
   const mk = (MARKS[String(m.id)] || {})[rec];
   if (mk && mk.auto) return 1;
   if (TVB[rec] != null) return TVB[rec];
-  if (url && !TVB_RUN.has(rec)) { TVB_RUN.add(rec); tvBoardRead(m, rec, url); }
-  return 0;
+  if (TVB_TRY[rec] != null) return TVB_TRY[rec];
+  if (!url) return 0;
+  if (!TVB_RUN.has(rec)) { TVB_RUN.add(rec); tvBoardRead(m, rec, url); setTimeout(() => { if (TVB[rec] == null) TVB_TRY[rec] = 0; }, 30000); }
+  return null;
 }
 function tvBoardKeep(rec, has){
   TVB[rec] = has;
@@ -9829,20 +9833,25 @@ const tvAgree = starts => starts.some((a, i) => starts.some((b, j) => j > i && M
 async function tvBoardRead(m, rec, url){
   let v = null, ocr = null;
   try {
+    // found before, by anyone
+    if (SB) { const { data } = await SB.from('recording_board').select('has').eq('rec', rec).maybeSingle(); if (data) return tvBoardKeep(rec, data.has ? 1 : 0); }
     v = await htVideo(url);
     const dur = v.duration || 0, sc = dur > 0 && dur < 5400 ? dur / 6000 : 1;
     if (!window.Tesseract) await loadScript(TESS_JS);
     ocr = await Tesseract.createWorker('eng');
     await ocr.setParameters({ tessedit_char_whitelist: '0123456789:-', tessedit_pageseg_mode: '11' });
-    const at = [420, 900, 1500, 2100].map(x => x * sc).concat([dur - 1500, dur - 900]).filter(x => x > 5 && x < dur - 5);
+    // frames in pairs 20 s apart (one piece of the file: quick), a pair in the first half, then later ones
+    const at = [600, 620, 1500, 1520].map(x => x * sc).concat([dur - 1200, dur - 1180]).filter(x => x > 5 && x < dur - 5);
     const starts = [];
     for (const t of at) {
       const k = await autoClock(ocr, v, t);
       if (k) starts.push(t - (k.mm * 60 + k.ss));
       if (tvAgree(starts)) break;
     }
-    tvBoardKeep(rec, tvAgree(starts) ? 1 : 0);
-  } catch (e) { log('tv board: ' + (e.message || e)); }
+    const has = tvAgree(starts);
+    tvBoardKeep(rec, has ? 1 : 0);
+    if (SB && approved()) SB.from('recording_board').upsert({ rec, match_id: String(m.id), has, updated_at: new Date().toISOString() }, { onConflict: 'rec' }).then(() => {}, () => {});
+  } catch (e) { TVB_TRY[rec] = 0; log('tv board: ' + (e.message || e)); }
   finally {
     if (ocr) ocr.terminate().catch(() => {});
     if (v) { v.removeAttribute('src'); v.load(); }
@@ -10246,7 +10255,14 @@ async function loadFootball(league, force){
       const matches = m.data || [];
       const rows = t.data || [], newest = rows.reduce((a, r) => r.updated_at > a ? r.updated_at : a, '');
       FB.table[league] = rows.filter(r => !newest || Date.parse(newest) - Date.parse(r.updated_at) < 3600e3);
-      FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]), matches, rounds: worldRounds(matches), world: true };
+      const rounds = worldRounds(matches);
+      // Gong's Premier League / Bundesliga shows: an extra, the results still show if they can't be read
+      let shows = [];
+      if (SHOW_NAMES[league]) {
+        const sh = await SB.from('football_shows').select('video_id,show,title,length,aired,url,vbox,descr,round').eq('league', league).order('aired', { ascending: true });
+        if (sh.error) log('Shows could not be loaded: ' + sh.error.message); else shows = sh.data || [];
+      }
+      FB.data[league] = { at: Date.now(), ver: dataVer(matches, FB.table[league]) + '.' + shows.length, matches, rounds, world: true, shows: showsByRound(rounds, shows), showKeys: [...new Set(shows.map(v => v.show))] };
     } catch (e) { FB.err = e.message || String(e); log('Results could not be loaded: ' + FB.err); }
     FB.loading[league] = false;
     if (VIEW === 'results') renderResults();
@@ -10584,7 +10600,7 @@ function recBtn(m){
 // together are moved a little apart, side by side, and stacked only when that is not enough), each a button to that
 // moment of the whole match's recording; under the line the articles and the referees, as on a match row. The two halves
 // of the line are tinted in the colours of the shirts the teams wore (KitManager, kits-sync → match_kits).
-const TILE_LG = new Set(['efbet', 'mrbit']);
+const TILE_LG = new Set(['efbet', 'mrbit']);   // (KitManager's shirts: these two leagues; every competition's round is tiles)
 const TILE_OPEN = {};                  // '<league>|<round>' → the open match's id ('' when closed by the reader)
 const KITS = {}, KITS_ASKED = new Set();   // match id → { h, a }: the shirts' colours as KitManager names them
 let BAR_GO = null;                     // { mid, key }: an event tapped on a round's line, to play once its match page is open
@@ -10725,7 +10741,7 @@ function focusHtml(m){
   const c = crewOf(m), open = FB.open.has('crew:' + id);
   const refs = c ? `<button class="mcb" data-crew="${esc(id)}" aria-expanded="${open}">${WHISTLE}Съдии<span class="chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>` : officialsHtml(m);
   const crew = c ? `<div class="mccrew" data-crewbox="${esc(id)}"${open ? '' : ' hidden'}><ul class="crewlist">${c.crew.map(x => `<li><span class="r">${esc(ROLE_BG[x.r] || x.r)}</span><b>${esc(offName(x))}${x.t ? `<span class="t">${esc(x.t)}</span>` : ''}</b></li>`).join('')}</ul></div>` : '';
-  const bar = played && STATS_LG.has(m.league) ? barHtml(m) : '';
+  const bar = played && EVENT_LG.has(m.league) ? barHtml(m) : '';
   return `<section class="mcard rfocus" data-mid="${esc(id)}" data-rf="${esc(m.league + '|' + id)}" aria-label="${esc(teamName(m.home_name) + ' – ' + teamName(m.away_name))}">
     <a class="mcmain pitch rf-head" href="${matchHref(m)}">
       <span class="rf-when">${m.status === 'live' ? '<span class="livetag">на живо</span>' : esc(when)}</span>
@@ -11157,7 +11173,7 @@ function renderResults(force){
         <select id="rndSel" aria-label="Кръг">${rounds.map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(rndOpt(lg, x))}</option>`).join('')}</select></div>
       <button data-rnd="${r + 1}" ${r >= total ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
     ${roundReviewHtml(lg, r, list, d)}
-    ${TILE_LG.has(lg) ? roundTilesHtml(lg, r, list, movedTop) : list.map(m => matchCard(m, movedTop(m))).join('')}
+    ${roundTilesHtml(lg, r, list, movedTop)}
     ${disciplineHtml(lg, r, list.filter(m => m.round === r), d)}
     ${standingsHtml(lg)}
     <p class="muted">${lg === 'sw3'
@@ -11181,6 +11197,51 @@ function defaultWorldRound(rounds){
   if (next && next.matches.some(m => m.status === 'live' || (m.kickoff && Date.parse(m.kickoff) < now + 864e5))) return i + 1;
   return i;
 }
+// Gong.bg's (Diema Sport's) shows about the Premier League and the Bundesliga, in the order they are shown with a round
+const SHOW_NAMES = {
+  'eng.1': { 'eng-review': 'Обзор на кръга', 'eng-sunday': 'Неделен обзор на Висшата лига', 'eng-talk': 'Премиър лийг токшоу' },
+  'ger.1': { 'ger-weekly': 'Седмично в Бундеслигата', 'ger-talk': 'Бундеслига токшоу' },
+};
+// each episode goes with the last round that began before the day it aired (within 10 days): the Monday review with the
+// weekend's round, the midweek talk show with the round before the midweek one. (Gong's titles sometimes name the wrong
+// round, "7 кръг" twice in October, so the round they name is only used when the days say nothing.)
+function showsByRound(rounds, shows){
+  const out = {}, starts = rounds.map((r, i) => ({ i, no: r.no, day: r.ko ? '' : sofiaDay(Math.min(...r.matches.map(wTime))) })).filter(x => x.day);
+  for (const v of shows) {
+    let pick = null;
+    for (const x of starts) if (x.day < v.aired && (!pick || x.day > pick.day)) pick = x;
+    if (pick && Date.parse(v.aired) - Date.parse(pick.day) > 10 * 864e5) pick = null;
+    pick ??= v.round ? starts.find(x => x.no === v.round) : null;
+    if (pick) (out[pick.i] ??= []).push(v);
+  }
+  return out;
+}
+function worldShowsHtml(lg, i, R, d){
+  const names = SHOW_NAMES[lg];
+  if (!names || R.ko) return '';
+  const order = Object.keys(names);
+  const eps = (d.shows && d.shows[i] || []).slice().sort((a, b) => order.indexOf(a.show) - order.indexOf(b.show) || (a.aired < b.aired ? -1 : 1));
+  if (!eps.length) {
+    // a note only for a round played in the last week; Gong posts the shows a day or two later
+    const done = R.matches.filter(m => m.status === 'finished').length, last = Math.max(...R.matches.map(wTime));
+    if (done < Math.ceil(R.matches.length * 0.8) || Date.now() - last > 7 * 864e5) return '';
+    // (the Sunday review hasn't been on this season: the note names only the shows that are)
+    const now = order.filter(k => (d.showKeys || []).includes(k));
+    return `<div class="rreview none">${now.length ? `Предаванията на Gong.bg за кръга (${esc(now.map(k => names[k]).join(', '))}) още не са качени.` : 'Предаванията на Gong.bg за кръга още не са качени.'} Gong ги публикува ден-два след кръга.</div>`;
+  }
+  return eps.map(v => {
+    // Gong puts these shows only on gong.bg, in a vbox7 player that plays here too
+    const k = `show:${v.video_id}`, open = !!v.vbox && FB.open.has(k);
+    const gongBtn = `<a class="ytbtn" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Гледай в Gong.bg</a>`;
+    const action = !v.vbox ? gongBtn : `<button class="rrplay" data-review="${esc(k)}" aria-expanded="${open}">${open ? 'Затвори' : '▶ Гледай'}</button>`;
+    const player = open ? `<div class="mplayer">${playerHtml({ kind: 'Vbox7', key: 'vb:' + v.vbox, src: `https://www.vbox7.com/emb/external.php?vid=${encodeURIComponent(v.vbox)}&autoplay=1` })}
+      <div class="mfoot"><span class="mnote">${esc(v.descr || 'Ако клипът не тръгва тук, гледай го в Gong.bg.')}</span>${gongBtn}</div></div>` : '';
+    return `<section class="rreview" aria-label="${esc(names[v.show] || 'Предаване')}"><span class="rrbadge" aria-hidden="true"><i></i></span>
+    <div class="rrtext"><div class="rrlabel">${esc(names[v.show] || 'Предаване')}</div><div class="rrtitle">${esc(v.title)}</div>
+      <div class="rrmeta">${esc(['Gong.bg · Диема Спорт', v.length].filter(Boolean).join(' · '))}</div></div>
+    ${action}${player}</section>`;
+  }).join('');
+}
 function renderWorldResults(box, lg, d, force){
   const comp = compOf(lg) || { name: lg, grp: '' }, rounds = d.rounds;
   if (!rounds.length) { box.innerHTML = leagueBar() + '<p class="muted">Още няма мачове.</p>' + standingsHtml(lg); return; }
@@ -11192,18 +11253,18 @@ function renderWorldResults(box, lg, d, force){
   const span = days.length ? (() => { const a = sofiaParts(days[0]), b = sofiaParts(days[days.length - 1]); return a.d === b.d && a.m === b.m ? `${a.d} ${a.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`; })() : '';
   // how many rounds a full season has, where that is fixed: a double round robin, or the 8 matchdays of a UEFA league phase
   const total = R.ko ? 0 : comp.grp === 'top5' ? 2 * (R.teams - 1) : comp.grp === 'euro' && R.stage === 'Основна фаза' ? 8 : 0;
-  const key = [lg, i, d.ver].join('|');
+  const key = [lg, i, d.ver, [...FB.open].join(',')].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;
   if (!force && keepPlayer(box, lg)) return;
   RES_KEY = key;
   box.dataset.shown = lg;   // not data-lg: the clicks inside would read as a league switch
-  const top = m => `${comp.name} - ${R.ko ? (m.note || R.label) : R.label + (m.note && /^Група /.test(m.note) ? ' · ' + m.note : '')}`;
   box.innerHTML = leagueBar() + `<div class="roundnav">
       <button data-rnd="${i - 1}" ${i <= 0 ? 'disabled' : ''} aria-label="Предишен кръг">‹</button>
       <div class="mid"><h2>${esc(R.label)}${total ? ` от ${total}` : ''}</h2><div class="muted">${esc(span)}${R.ko || !R.stage || / · /.test(R.label) ? '' : ' · ' + esc(R.stage)}</div>
         <select id="rndSel" aria-label="Кръг">${rounds.map((x, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
       <button data-rnd="${i + 1}" ${i >= rounds.length - 1 ? 'disabled' : ''} aria-label="Следващ кръг">›</button></div>
-    ${list.map(m => matchCard(m, top(m))).join('')}
+    ${worldShowsHtml(lg, i, R, d)}
+    ${roundTilesHtml(lg, i, list, m => R.ko ? (m.note || '') : m.note && /^Група /.test(m.note) ? m.note : '')}
     ${standingsHtml(lg)}
     <p class="muted">Резултати и класирания: <a href="https://www.espn.com/soccer/" target="_blank" rel="noopener">ESPN</a> · обновява се на всеки 30 минути${comp.grp === 'nat' ? ' · турнирите на националните отбори се показват само докато се играят те или квалификациите им' : ''}</p>`;
   afterMatchNews(box);
@@ -12007,13 +12068,14 @@ function swipeRead(container, redraw){
     const g = st; st = null; if (!g || !g.on) return;
     const { card, layer } = g, slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     card.style.transition = slow ? 'transform .22s ease' : '';
+    const unclip = () => container.classList.remove('swiping');
     if (ok) {
       card.style.transform = `translateX(${g.w + 30}px)`;
       const s = buildStories().find(x => x.key === card.dataset.key);
-      setTimeout(() => { layer.remove(); if (s) { SLIM_OPEN.delete(s.key); setRead(s.arts.map(a => a.aid), true); redraw(); } }, slow ? 200 : 0);
+      setTimeout(() => { layer.remove(); if (s) { SLIM_OPEN.delete(s.key); setRead(s.arts.map(a => a.aid), true); redraw(); } unclip(); }, slow ? 200 : 0);
     } else {
       card.style.transform = '';
-      setTimeout(() => { layer.remove(); card.style.cssText = ''; }, slow ? 230 : 0);
+      setTimeout(() => { layer.remove(); card.style.cssText = ''; unclip(); }, slow ? 230 : 0);
     }
     // the drag is not a tap: the click after it must not open the article
     const eat = e => { e.preventDefault(); e.stopPropagation(); };
@@ -12034,6 +12096,7 @@ function swipeRead(container, redraw){
       if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { st = null; return; }
       if (dx < 14 || dx < Math.abs(dy) * 1.3) return;
       const { card } = st;
+      container.classList.add('swiping');
       try { card.setPointerCapture(e.pointerId); } catch (_) {}
       const layer = document.createElement('div');
       layer.className = 'swl'; layer.setAttribute('aria-hidden', 'true');
