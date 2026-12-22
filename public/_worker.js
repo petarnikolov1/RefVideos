@@ -41,9 +41,27 @@ export default {
     if (url.pathname === '/config.json') {
       return json({ supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '' }, 200, 300);
     }
+    if (url.pathname.startsWith('/video/') && url.pathname.endsWith('.mp4')) return handleSiteVideo(request, env);
     return env.ASSETS.fetch(request);
   },
 };
+
+/* ---------------- /video/*.mp4: the site's own videos (the sign-in screen's montage) ----------------
+   The static files are sent whole whatever part is asked for, and Safari plays a video only from a server that
+   answers a Range with that part. */
+export async function handleSiteVideo(request, env) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  const up = await env.ASSETS.fetch(new Request(request.url, { method: 'GET' }));
+  if (!up.ok || !/^video\//.test(up.headers.get('Content-Type') || '')) return up;
+  const h = new Headers({ 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+  if (up.headers.get('ETag')) h.set('ETag', up.headers.get('ETag'));
+  const buf = await up.arrayBuffer(), size = buf.byteLength, body = b => request.method === 'HEAD' ? null : b;
+  if (!m || (!m[1] && !m[2])) { h.set('Content-Length', String(size)); return new Response(body(buf), { status: 200, headers: h }); }
+  const from = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2])), to = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (from > to || from >= size) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+  h.set('Content-Range', `bytes ${from}-${to}/${size}`); h.set('Content-Length', String(to - from + 1));
+  return new Response(body(buf.slice(from, to + 1)), { status: 206, headers: h });
+}
 
 /* ---------------- /feed ---------------- */
 async function handleFeed(request, url, ctx) {
