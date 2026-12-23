@@ -7715,7 +7715,18 @@ async function histDoc(kind, id, i){
   } catch (e) { if (HIST.doc) HIST.doc.err = 'Докладът не се отвори: ' + (e.message || e); }
   histDocPaint();
 }
-const HIST_DOC_CSS = `body{margin:0;font:15px/1.35 'Roboto Condensed','Arial Narrow',Arial,sans-serif;color:#333;background:#eef1ee}
+// ebfu.net's own window lays a report out with ebfu.net's style sheet (its rows and columns are classes): the same sheet is loaded
+// here, after these few rules of it, which hold if it does not come. Its font files are not given to other sites: ours stand in,
+// declared at the same three weights, so that they are the ones used
+const HIST_DOC_SHEET = 'https://ebfu.net/style.css';
+const histDocFonts = () => [['cyrillic', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'], ['latin', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122']]
+  .flatMap(([k, r]) => [300, 400, 700].map(w => `@font-face{font-family:'Roboto Condensed';font-weight:${w};font-display:swap;src:url(${location.origin}/fonts/roboto-condensed-${k}-wght-normal.woff2) format('woff2');unicode-range:${r}}`)).join('');
+// (a phone's browser must not enlarge the letters by itself: they would no longer fit their boxes)
+const HIST_DOC_OWN = `html{background:#eef1ee!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}`;
+const HIST_DOC_CSS = `.flex,.flex-row,.flex-col{display:flex}.flex-row{flex-direction:row}.flex-col{flex-direction:column}
+  .ai-c,.flex-v-center{align-items:center}.ai-fs{align-items:flex-start}.ai-fe{align-items:flex-end}
+  .jc-c{justify-content:center}.jc-sb{justify-content:space-between}.jc-fs{justify-content:flex-start}.jc-fe{justify-content:flex-end}
+  body{margin:0;font:15px/1.35 'Roboto Condensed','Arial Narrow',Arial,sans-serif;color:#333;background:#eef1ee}
   .dark_grey{color:#444}.grey{color:#888}.red{color:#c62f3b}.green,.dark_green{color:#00825a}.white{color:#fff}
   [class*="roboto21C"]{font-size:21px;font-weight:700}[class*="roboto11"]{font-size:11px}[class*="-300"]{font-weight:300}
   table{border-collapse:collapse} img{max-width:100%} a{color:#00825a}`;
@@ -7731,7 +7742,7 @@ function histDocPaint(){
     <div class="hdoc-b">${d.err ? `<div class="msg err">${esc(d.err)}</div>` : d.html ? '<iframe title="Доклад от ebfu.net" sandbox="allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe>' : LOADING('Отварям доклада от ebfu.net…')}</div>`;
   const f = w.querySelector('iframe');
   if (f) {
-    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="https://ebfu.net/" target="_blank"><style>${HIST_DOC_CSS}</style></head><body>${d.html}</body></html>`;
+    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><base href="https://ebfu.net/" target="_blank"><style>${HIST_DOC_CSS}</style><link rel="stylesheet" href="${HIST_DOC_SHEET}"><style>${histDocFonts()}${HIST_DOC_OWN}</style></head><body>${d.html}</body></html>`;
     // ebfu.net draws its reports 1000 pixels wide: a narrower window sees them smaller, whole
     const fit = () => { try { const b = f.contentDocument && f.contentDocument.body; if (!b) return; const s = Math.min(1, f.clientWidth / 1010); b.style.zoom = s < 1 ? String(s) : ''; b.querySelectorAll('[style*="100vh"]').forEach(x => { x.style.height = 'auto'; x.style.overflow = 'visible'; }); } catch (e) { /* not ours */ } };
     f.addEventListener('load', fit); window.addEventListener('resize', fit);

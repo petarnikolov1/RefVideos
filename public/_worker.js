@@ -1217,9 +1217,10 @@ async function ebfuHistoryRead(session, body, diag) {
   return { ok: true, ...r, session: jarStr(jar) };
 }
 // a report, as ebfu.net draws it in its window: its HTML without scripts, event handlers or ebfu.net's close button
+// (a <style> of its own stays: it is part of how the report is laid out)
 export function ebfuDocClean(html) {
   return String(html)
-    .replace(/<(script|style|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
     .replace(/<\/?(script|iframe|object|embed|link|meta|base|input|button|form|textarea|select)\b[^>]*>/gi, '')
     .replace(/\s+on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/\s(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '')

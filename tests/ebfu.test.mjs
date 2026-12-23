@@ -135,6 +135,12 @@ const wide = `<html><body><div class="header">Иван Иванов <img src="..
   j = await call({ session: 'PHPSESSID=old', league: 'world', round: 12 });
   ok(!j.ok && !j.expired && /league/.test(j.error), 'only the ten Bulgarian leagues');
 }
+// a report's HTML: no scripts or handlers, but the classes, styles and <style> that lay it out in rows stay
+{
+  const { ebfuDocClean } = await import('../public/_worker.js');
+  const c = ebfuDocClean('<style>.cell{width:100px}</style><script>x()</script><div class="flex-row ai-c" style="width: 960px;" onclick="x()">Съдия</div><button>Затвори</button>');
+  ok(c.includes('<style>.cell{width:100px}</style>') && c.includes('<div class="flex-row ai-c" style="width: 960px;">Съдия</div>') && !/script|onclick|button/.test(c), 'a report keeps its layout and loses its scripts: ' + c);
+}
 // /ebfu/file: a recording relayed a piece at a time, each piece tried again when ebfu.net fails; only ebfu.net's video
 // links, only from this site
 {
