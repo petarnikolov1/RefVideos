@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=cf1c1835"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=ee76bac4"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -7335,7 +7335,7 @@ const GATE_FORMS = {
       ${gatePass('ebfu_pass', 'Парола за ebfu.net', 'maxlength="200" autocomplete="current-password"')}
       <div id="accMsg" class="msg${blocked ? ' err' : ''}" role="status">${blocked ? 'Два неуспешни опита за последните 30 минути. Проверете потребителското име и паролата в самия ebfu.net и опитайте по-късно.' : ''}</div>
       <button class="gbtn" type="submit" ${blocked ? 'disabled' : ''}>Влез с ebfu.net</button>
-      <p class="gnote">Влизате веднага, без одобрение. Паролата отива веднъж до ebfu.net и не се пази.</p>
+      <p class="gnote">Паролата отива веднъж до ebfu.net и не се пази.</p>
     </form>`,
   login: () => `<form class="form" id="loginForm">
       <label>Имейл<input type="email" name="email" required autocomplete="email"></label>

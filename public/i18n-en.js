@@ -470,7 +470,6 @@ window.BGRW_EN = {
     'Преди мача, по време на мача и след него.': 'Before the match, during it and after it.',
     'Съдийството на едно място.': 'Refereeing in one place.',
     'Покажи': 'Show',
-    'Влизате веднага, без одобрение. Паролата отива веднъж до ebfu.net и не се пази.': 'You are in straight away, with no approval. The password goes to ebfu.net once and is not stored.',
     'Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате.': 'An email account waits for an admin’s approval. With an ebfu.net account you don’t wait.',
     'Грешно потребителско име или парола.': 'Wrong username or password.',
     'Остава ви 1 опит. После входът спира за 30 минути, за да не се заключи профилът ви в ebfu.net.': 'You have 1 try left. After that logging in stops for 30 minutes, so that ebfu.net doesn’t lock your account.',
