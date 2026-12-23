@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=b9fe18c6"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=14040718"><\/script>');
     if (location.hash === '#account' && !Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
@@ -1544,7 +1544,7 @@
   .catedbg{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
   .catedbox{width:min(420px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:var(--card);color:var(--text);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
   .catedbox h2{margin:0;font:800 22px/1.1 var(--f-num)}
-  .catedsq{cursor:grab;touch-action:none}.catedsq:active{cursor:grabbing}
+  .catedsq{cursor:grab;touch-action:none}.catedsq.wide{aspect-ratio:2/1}.catedsq:active{cursor:grabbing}
   .catedz{display:flex;align-items:center;gap:10px;font-weight:600}.catedz input{flex:1}
   .evn{font-weight:800;font-variant-numeric:tabular-nums;margin-left:3px}
   .reelsbar{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0 4px}
@@ -2929,6 +2929,9 @@ let NOTE_EDIT = '';  // the note being edited
 let VTAB = (() => { try { return localStorage.getItem('bgRefWatch.vtab') === 'notes' ? 'notes' : 'comments'; } catch (e) { return 'comments'; } })();
 let VID_VER = 0;     // bumps when videos, comments or notes change (re-draw the Videos list only then)
 let CATS_V = [], VCAT = {}, CATV_VER = 0;   // video categories (in order) and video id -> Set of category ids
+// „Всички клипове“ keeps its photo in a row of its own among the categories, by this name; it is never a category
+const ALL_CAT = '__all__';
+let ALLCAT = null;
 let SIGNED = {};     // storage path -> { url, at }: uploaded files play through short-lived signed links (members only)
 let SB_CONF = { url: '', key: '' };
 const approved = () => !!(PROFILE && (PROFILE.approved || PROFILE.role === 'admin'));
@@ -2988,7 +2991,8 @@ async function loadVideos(){
   VIDEOS = v.data || [];
   await loadArtVids();
   if (c.error) log('Could not load video categories: ' + c.error.message);
-  else if (JSON.stringify(c.data) !== JSON.stringify(CATS_V)) { CATS_V = c.data || []; CATV_VER++; }
+  else { const rows = c.data || [], cats = rows.filter(r => r.name !== ALL_CAT), all = rows.find(r => r.name === ALL_CAT) || null;
+    if (JSON.stringify(cats) !== JSON.stringify(CATS_V) || JSON.stringify(all) !== JSON.stringify(ALLCAT)) { CATS_V = cats; ALLCAT = all; CATV_VER++; } }
   VCAT = {};
   if (i.error) log('Could not load video categories: ' + i.error.message);
   else for (const r of i.data || []) (VCAT[r.video_id] || (VCAT[r.video_id] = new Set())).add(r.category_id);
@@ -4271,11 +4275,13 @@ function renderVideoFilters(){
     </section>`;
 }
 const kl = k => `${k} ${k === 1 ? 'клип' : 'клипа'}`;
-const allTile = k => `<div class="vct wide"><button class="vctb" data-vcat="">${CAT_PITCH}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
-    <span class="vctx"><b>Всички клипове</b><span>${kl(k)}</span></span></button></div>`;
+const allPic = () => ALLCAT && ALLCAT.photo_url ? catPic(ALLCAT) : CAT_PITCH;
+const allTile = k => `<div class="vct wide"><button class="vctb" data-vcat="">${allPic()}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
+    <span class="vctx"><b>Всички клипове</b><span>${kl(k)}</span></span></button>
+    ${isAdmin() ? `<button class="vcedit" data-vcatedit="all" aria-label="Снимка на „Всички клипове“" title="Смени, приближи, отрежи или премести снимката"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>` : ''}</div>`;
 const allOpenHtml = k => `<section class="vcatopen" aria-label="Всички клипове">
     <button class="vcback" data-vhome aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Видео</button>
-    <div class="vcban vctb">${CAT_PITCH}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
+    <div class="vcban vctb">${allPic()}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
       <span class="vctx"><b>Всички клипове</b><span>${kl(k)}</span></span></div>
   </section>`;
 // the wide tile's picture: the pitch's halfway line and its penalty box, in chalk
@@ -4376,9 +4382,9 @@ function catTile(c, k){
 // ── an admin places a category's photo: another photo, zoom in or out, drag it inside the square ──
 let CATED = null;   // { id, url, z, x, y, file, blobUrl, busy, msg }
 function catEditOpen(id){
-  const c = CATS_V.find(x => x.id === Number(id));
+  const all = id === 'all', c = all ? (ALLCAT || { id: 0 }) : CATS_V.find(x => x.id === Number(id));
   if (!c || !isAdmin()) return;
-  CATED = { id: c.id, name: c.name, url: c.photo_url || '', z: c.photo_zoom || 1, x: c.photo_x || 0, y: c.photo_y || 0, file: null, blobUrl: '', busy: false, msg: '' };
+  CATED = { all, id: c.id, name: all ? 'Всички клипове' : c.name, url: c.photo_url || '', z: c.photo_zoom || 1, x: c.photo_x || 0, y: c.photo_y || 0, file: null, blobUrl: '', busy: false, msg: '' };
   catEditPaint();
 }
 function catEditClose(){ if (CATED && CATED.blobUrl) URL.revokeObjectURL(CATED.blobUrl); CATED = null; const d = $('#catEd'); if (d) d.remove(); }
@@ -4389,7 +4395,7 @@ function catEditPaint(){
   const s = CATED, src = s.blobUrl || s.url;
   d.innerHTML = `<div class="catedbox" role="dialog" aria-modal="true" aria-labelledby="catEdT">
     <h2 id="catEdT">Снимка: <span data-noi18n>${esc(s.name)}</span></h2>
-    <div class="catedsq vctb">${src ? `<img class="vcpic" src="${esc(src)}" alt="" draggable="false" style="${catPicStyle(s.z, s.x, s.y)}">` : CAT_BOOK}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
+    <div class="catedsq vctb${s.all ? ' wide' : ''}">${src ? `<img class="vcpic" src="${esc(src)}" alt="" draggable="false" style="${catPicStyle(s.z, s.x, s.y)}">` : CAT_BOOK}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
       <span class="vctx"><b data-noi18n>${esc(s.name)}</b></span></div>
     <p class="muted">${src ? 'Плъзнете снимката, за да я преместите. Колелото на мишката или плъзгачът я приближават и отдалечават.' : 'Изберете снимка.'}</p>
     <label class="catedz">Размер<input type="range" id="catEdZ" min="0.5" max="4" step="0.01" value="${s.z}" ${src ? '' : 'disabled'}><output id="catEdZo">${Math.round(s.z * 100)}%</output></label>
@@ -4439,7 +4445,13 @@ async function catEditSave(){
   const s = CATED; if (!s || s.busy) return;
   s.busy = true; s.msg = ''; catEditPaint();
   try {
-    const c = CATS_V.find(x => x.id === s.id), old = c && c.photo_url;
+    // („Всички клипове“: its row is made the first time it gets a photo)
+    if (s.all && !s.id) {
+      const { data, error } = await SB.from('video_categories').insert({ name: ALL_CAT, sort: -1 }).select('id,name,sort,photo_url,photo_zoom,photo_x,photo_y').single();
+      if (error) throw error;
+      ALLCAT = data; s.id = data.id;
+    }
+    const c = s.all ? ALLCAT : CATS_V.find(x => x.id === s.id), old = c && c.photo_url;
     let url = s.url;
     if (s.file) url = await catPhotoUpload(s.file, s.id);
     const r2 = n => Math.round(n * 100) / 100;

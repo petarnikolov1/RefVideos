@@ -545,6 +545,7 @@ window.BGRW_EN = {
     'Одобрените членове качват клипове и ги коментират. Администраторите могат да изтрият всеки клип или коментар от страницата „Видео“ (коментарите не се редактират от никого). Всеки член може да пази и лични бележки към клип — никой друг не ги вижда, включително администраторите; членът ги редактира или изтрива.': 'Approved members upload clips and comment on them. Admins can delete any clip or comment from the Video page (comments can’t be edited by anyone). Each member can also keep private notes on a clip — no one else sees them, admins included; the member edits or deletes them.',
     'Категории (по желание)': 'Categories (optional)',
     '🏷 Категории на клипа': '🏷 The clip’s categories', 'Отметнете, за да добавите клипа в категория; махнете отметката, за да го извадите:': 'Tick to put the clip in a category; untick to take it out:',
+    'Снимка на „Всички клипове“': 'Photo of “All clips”',
     'Всички клипове': 'All clips', 'от записите на мачовете, един след друг': 'from the match recordings, one after another', '‹ Назад към видеата': '‹ Back to the videos', 'Назад': 'Back',
     'Кадри': 'Shorts', 'Други клипове': 'Other clips', 'Изчисти търсенето': 'Clear the search', 'Търси клип': 'Search the clips', 'Събития от мачовете': 'Match events',
     'Опитайте с отбор, играч или съдия.': 'Try a team, a player or a referee.', 'Моментите от записите на мачовете, един след друг': 'The moments of the match recordings, one after another',
