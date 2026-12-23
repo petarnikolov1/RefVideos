@@ -1791,7 +1791,8 @@
   .gate{--night:#0b2a1e;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--night);color:#fff;color-scheme:dark}
   .gin{position:relative;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom) - 14px) env(safe-area-inset-left)}
   .gvid{position:absolute;left:0;right:0;top:0;height:min(133.4vw,68vh);overflow:hidden}
-  .gvid video{width:100%;height:100%;object-fit:cover;display:block}
+  .gvid video,.gvid img{width:100%;height:100%;object-fit:cover;display:block} .gvid img{position:absolute;inset:0}
+  .gvid video::-webkit-media-controls-start-playback-button{display:none!important}   /* iOS draws its own ▶ on a video it won't start */
   .gvid::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/0) 25%,rgb(11 42 30/0) 37%,rgb(11 42 30/.62) 65%,rgb(11 42 30/.93) 86%,var(--night))}
   .gtop{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;height:76px;padding:0 12px 0 20px;flex:none}
   .gbrand{display:flex;align-items:center;gap:10px;font:800 28px/1 var(--f-head)}
@@ -7381,18 +7382,35 @@ function drawGate(box){
 // the wide montage on a screen lying down, the tall one on a phone; a still picture with reduced motion or data saving;
 // at rest while another section is on screen
 const GATE_WIDE = matchMedia('(min-aspect-ratio: 1/1)'), GATE_STILL = matchMedia('(prefers-reduced-motion: reduce)');
+const GATE_V = '?v=3';   // raise it when the montage changes: browsers keep it a day
 function gateVideo(){
   const vs = [...document.querySelectorAll('.gvid video')], over = !!document.getElementById('ebfuGate'), shown = v => over ? !!v.closest('#ebfuGate') : VIEW === 'account';
   for (const m of document.querySelectorAll('meta[name=theme-color]')) { m.dataset.own ||= m.content; m.content = vs.some(shown) ? '#0b2a1e' : m.dataset.own; }   // the phone's own bars
   const src = '/video/login-' + (GATE_WIDE.matches ? 'wide' : 'phone'), still = GATE_STILL.matches || !!(navigator.connection && navigator.connection.saveData);
   for (const v of vs) {
-    if (v.getAttribute('poster') !== src + '.jpg') { v.poster = src + '.jpg'; v.removeAttribute('src'); }
+    const moving = v.parentElement.querySelector('img');
+    if (v.getAttribute('poster') !== src + '.jpg' + GATE_V) { v.poster = src + '.jpg' + GATE_V; v.removeAttribute('src'); if (moving) moving.remove(); }
     v.muted = true;
-    if (still || !shown(v)) { v.pause(); continue; }
-    if (v.getAttribute('src') !== src + '.mp4?v=2') v.src = src + '.mp4?v=2';   // (v: raise it when the montage changes, browsers keep it a day)
-    const q = v.play(); if (q) q.catch(() => { /* low power: the still picture stays */ });
+    if (still) { if (moving) moving.remove(); v.pause(); continue; }
+    if (!shown(v)) { v.pause(); continue; }
+    if (v.getAttribute('src') !== src + '.mp4' + GATE_V) v.src = src + '.mp4' + GATE_V;
+    const q = v.play();
+    if (q) q.then(() => { const im = v.parentElement && v.parentElement.querySelector('img'); if (im) im.remove(); }, e => { if (e.name !== 'AbortError') gateMoving(v, src); });
   }
 }
+// The browser won't start the video by itself (an iPhone in Low Power Mode refuses even a silent one): the same montage
+// as a moving picture, which needs no permission, lies over it until the video does play.
+function gateMoving(v, src){
+  if (!v.isConnected || v.parentElement.querySelector('img') || v.getAttribute('poster') !== src + '.jpg' + GATE_V) return;
+  const im = new Image(); im.alt = '';
+  im.onload = () => { if (v.isConnected && v.paused && !v.parentElement.querySelector('img')) v.after(im); };
+  im.src = src + '.webp' + GATE_V;
+}
+// a phone stops the video when the site goes to the background, and a touch is allowed to start what wasn't by itself
+const gateAgain = () => { if (!document.hidden && [...document.querySelectorAll('.gvid video')].some(v => v.paused)) gateVideo(); };
+document.addEventListener('visibilitychange', gateAgain);
+window.addEventListener('pageshow', gateAgain);
+document.addEventListener('touchend', e => { if (e.target.closest && e.target.closest('.gate')) gateAgain(); }, { passive: true });
 document.addEventListener('click', e => {
   const show = e.target.closest('.gate [data-gshow]'); if (!show) return;
   const i = show.parentElement.querySelector('input'), on = i.type === 'password';
