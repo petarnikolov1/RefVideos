@@ -7382,7 +7382,7 @@ function drawGate(box){
 // the wide montage on a screen lying down, the tall one on a phone; a still picture with reduced motion or data saving;
 // at rest while another section is on screen
 const GATE_WIDE = matchMedia('(min-aspect-ratio: 1/1)'), GATE_STILL = matchMedia('(prefers-reduced-motion: reduce)');
-const GATE_V = '?v=3';   // raise it when the montage changes: browsers keep it a day
+const GATE_V = '?v=4';   // raise it when the montage changes: browsers keep it a day
 function gateVideo(){
   const vs = [...document.querySelectorAll('.gvid video')], over = !!document.getElementById('ebfuGate'), shown = v => over ? !!v.closest('#ebfuGate') : VIEW === 'account';
   for (const m of document.querySelectorAll('meta[name=theme-color]')) { m.dataset.own ||= m.content; m.content = vs.some(shown) ? '#0b2a1e' : m.dataset.own; }   // the phone's own bars
@@ -7399,7 +7399,8 @@ function gateVideo(){
   }
 }
 // The browser won't start the video by itself (an iPhone in Low Power Mode refuses even a silent one): the same montage
-// as a moving picture, which needs no permission, lies over it until the video does play.
+// as a moving picture, which needs no permission, lies over it until the video does play. It has the video's own size, frames
+// and quality: saving battery never means a worse picture.
 function gateMoving(v, src){
   if (!v.isConnected || v.parentElement.querySelector('img') || v.getAttribute('poster') !== src + '.jpg' + GATE_V) return;
   const im = new Image(); im.alt = '';
