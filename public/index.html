@@ -1740,8 +1740,11 @@
   .vempty{display:grid;justify-items:start;gap:6px;margin:22px 0;padding:22px 20px;border:1.5px dashed var(--line);border-radius:14px}
   .vempty b{font:750 18px/1.2 var(--f-head)} .vempty>span{color:var(--muted);font-size:14px} .vempty button{margin-top:6px}
   /* the sign-in screen („Дума по дума“): the montage behind, the headline and the ways in at the bottom; the same in light and dark */
-  /* (the page behind takes the screen's colour too: an iPhone shows it under Safari's bar and by the home line) */
-  html:has(#view-account:not([hidden]) .gate),body:has(#view-account:not([hidden]) .gate){background:#0a1f17;overflow:hidden}
+  /* (everything behind takes the screen's colour, and the top and bottom bars go: an iPhone colours the area round its
+     address bar like the page's fixed bars, else like the page) */
+  html:has(#view-account:not([hidden]) .gate){--bg:#0a1f17;background:#0a1f17}
+  body:has(#view-account:not([hidden]) .gate){overflow:hidden}
+  body:has(#view-account:not([hidden]) .gate) header.top{display:none}
   .gate{--night:#0a1f17;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--night);color:#fff;color-scheme:dark}
   .gin{position:relative;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom) - 14px) env(safe-area-inset-left)}
   .gvid{position:absolute;left:0;right:0;top:0;height:min(133.4vw,68vh);overflow:hidden}
