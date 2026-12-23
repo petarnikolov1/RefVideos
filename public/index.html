@@ -1515,7 +1515,7 @@
   #reels .rpos{white-space:nowrap}
   #reels .seg button.on{background:#fff;color:#0b2a1e}
   #reels .rpos{margin-left:auto;font-size:13px;color:#b9cbbf}
-  #reels .rlist{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+  #reels .rlist{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none}
   #reels .rlist::-webkit-scrollbar{display:none}
   #reels .rslide{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
   #reels .rempty,#reels .loading:not(.rev,.rsvid,.rsetup){position:absolute;inset:0;display:grid;place-items:center;color:#b9cbbf}
@@ -1526,7 +1526,7 @@
   #reels .rclg{font-size:14px;color:#cfe3d6;font-weight:600}
   #reels .rcteams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
   #reels .rct{display:flex;flex-direction:column;align-items:center;gap:8px;font:700 18px/1.1 var(--f-head)}
-  #reels .rct .tlogo,#reels .rct .tinit{width:64px;height:64px;object-fit:contain;display:grid;place-items:center;border-radius:50%;background:#ffffff14;font:800 22px/1 var(--f-head)}
+  #reels .rct .tlogo,#reels .rct .tinit{width:64px;height:64px;flex:0 0 64px;object-fit:contain;display:grid;place-items:center;border-radius:50%;background:#ffffff14;font:800 22px/1 var(--f-head)}
   #reels .rcsc{font:800 54px/1 var(--f-num);letter-spacing:.02em}
   #reels .rcmeta{display:flex;flex-direction:column;gap:4px;font-size:15px;color:#e1ece5}
   #reels .rcbad b{display:block;font:800 24px/1.1 var(--f-head);color:#ff8a93}
@@ -5006,7 +5006,7 @@ async function rlSheets(){
     ids.slice(i, i + 150).forEach(id => { REELS.sheets[id] = null; });
     for (const r of data || []) { REELS.sheets[r.match_id] = (r.officials || []).filter(o => o && o.n); if (!SHEETS.byMatch.has(r.match_id)) SHEETS.byMatch.set(r.match_id, r); }   // (the players' numbers too)
   }
-  if (REELS.open && !REELS.setup) rlPaint();
+  if (REELS.open && !REELS.setup) rlPaint(true);
 }
 const twoNames = n => { const w = String(n || '').trim().split(/\s+/); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : w.join(' '); };
 const rlRef = id => { const o = REELS.sheets[id] || [], g = o.find(x => x.r === 'ГС') || o[0]; return g ? twoNames(g.n) : ''; };
@@ -5030,9 +5030,9 @@ function rlCard(it){
   return `<div class="rcard">
     <div class="rclg">${esc(LEAGUES[m.league] || '')}${m.round ? ` · ${esc(rndName(m.league, m.round))}` : ''}</div>
     <div class="rcteams" data-noi18n>
-      <div class="rct">${logoHtml(m.home_logo, m.home_name)}<b>${esc(teamName(m.home_name))}</b></div>
+      <div class="rct" data-own>${logoHtml(m.home_logo, m.home_name)}<b>${esc(teamName(m.home_name))}</b></div>
       <div class="rcsc">${esc(sc)}</div>
-      <div class="rct">${logoHtml(m.away_logo, m.away_name)}<b>${esc(teamName(m.away_name))}</b></div></div>
+      <div class="rct" data-own>${logoHtml(m.away_logo, m.away_name)}<b>${esc(teamName(m.away_name))}</b></div></div>
     <div class="rcmeta">${ref ? `<div>Съдия <b data-noi18n>${esc(ref)}</b></div>` : ''}<div>${esc(rlWhen(m))}</div></div>
     ${st.done
       ? `<div class="rcok"><span class="big" aria-hidden="true">✓</span><b>Полувремената са отбелязани</b><span>${REELS.mode === 'halves' ? 'Превъртете към следващия мач' : `${it.play} ${it.play === 1 ? 'момент' : 'момента'} следват — превъртете надолу`}</span></div>
@@ -5058,21 +5058,28 @@ function rlEv(it, idx){
       ${USER && (bad.set_by === USER.id || isAdmin()) ? `<button class="rbadundo" data-rlok="${idx}">Не е повредено</button>` : ''}</div>`;
   return `<div class="rev" data-rli="${idx}">
     <div class="revtop"><b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
-    <div class="rvwrap"><div class="rvslot"></div>${rlOver(false)}<div class="rwait" hidden></div></div>
+    <div class="rvwrap" data-own><div class="rvslot"></div>${rlOver(false)}<div class="rwait" hidden></div></div>
     <div class="revbot"><div class="revtx"><div data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</div>
       <div class="muted">${it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
       <button class="rtrim rbadbtn" data-rlbad="${idx}" title="Записът на този момент е повреден: не се добавя във Видео и се показва само като текст" aria-label="Повредено видео">⚠</button>
       <button class="rtrim" data-rltrim="${idx}" title="Скъсете момента или вижте по-широко и целия мач">✎ Редактирай</button></div></div>`;
 }
-function rlPaint(){
+// Drawn over what is there (patchHtml): the slides already on the screen stay as they are, their crests and video too, and
+// new ones come in around them. (Rebuilt whole, the crests loaded again and the screen flickered each time the archive's
+// look found another round.) keep: only more to show — the video playing goes on, one paused stays paused.
+const rlKeyOf = it => it.type + ' ' + it.id + (it.type === 'ev' ? ' ' + it.x.ref + (EVBAD[it.x.ref] ? ' bad' : '') : '');
+function rlPaint(keep){
   const box = $('#reels');
   if (!box) return;
   box.hidden = !REELS.open;
   document.documentElement.classList.toggle('reels-on', REELS.open);
   if (!REELS.open) { box.innerHTML = ''; return; }
   rlAuthGate();
-  const scrollTop = (box.querySelector('.rlist') || {}).scrollTop;
-  rlPark();   // (the recordings' players are kept, out of the slides rebuilt now)
+  const old = box.querySelector('.rlist'), scrollTop = old ? old.scrollTop : null;
+  // (the slide on the screen, to stay on it when others come in above it)
+  const at = old && old.clientHeight ? old.children[Math.round(scrollTop / old.clientHeight)] : null, atTop = at ? at.offsetTop : 0;
+  if (!keep || REELS.setup) rlPark();   // (the recordings' players are kept, out of the slides)
+  const su = box.querySelector('.rsetup'); if (su) su.remove();   // (the marking is drawn anew)
   const unk = (REELS.unknown || []).length;
   const empty = !EVPOOL.at ? LOADING('Зареждаме мачовете…', true)
     : REELS.items.length ? ''
@@ -5080,21 +5087,22 @@ function rlPaint(){
     : unk && rlLooking() ? LOADING('Търсим записите на мачовете в ebfu.net…', true)
     : `<div class="rempty">${REELS.mode === 'halves' ? 'Всички мачове със запис са с отбелязани полувремена.' : 'Няма мачове със запис във видеоархива на ebfu.net.'}</div>`;
   if (!REELS.items.length && unk && !momCan() && EVPOOL.at) rlNeedConnect({ league: '', id: '' });
-  box.innerHTML = `<div class="rtop">
+  patchHtml(box, `<div class="rtop" data-key="rtop">
       <button class="rclose" data-rlclose aria-label="Затвори">✕</button>
       <div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${REELS.mode === 'all' ? 'on' : ''}" aria-selected="${REELS.mode === 'all'}" data-rlmode="all">Моменти</button><button role="tab" class="${REELS.mode === 'halves' ? 'on' : ''}" aria-selected="${REELS.mode === 'halves'}" data-rlmode="halves"><span class="rlg">Само полувремената</span><span class="rsh">Полувремена</span></button></div>
       ${momCan() ? '' : '<button class="rconn" data-rlpop aria-label="Свържи ebfu.net">Свържи<span class="rlg"> ebfu.net</span></button>'}
       <span class="rpos">${REELS.items.length ? `${REELS.i + 1} / ${REELS.items.length}` : ''}</span></div>
-    ${empty || `<div class="rlist" tabindex="-1">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : rlEv(it, i)}</section>`).join('')}</div>`}
+    ${empty || `<div class="rlist" tabindex="-1" data-key="rlist">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-key="${esc(rlKeyOf(it))}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : rlEv(it, i)}</section>`).join('')}</div>`}
     ${REELS.setup ? rlSetupHtml() : ''}
-    ${REELS.pop ? rlPopHtml() : ''}`;
+    ${REELS.pop ? rlPopHtml() : ''}`);
   const list = box.querySelector('.rlist');
   if (list) {
-    if (scrollTop != null && !REELS.jump) list.scrollTop = scrollTop; else list.scrollTop = REELS.i * list.clientHeight;
+    const top = scrollTop == null || REELS.jump ? REELS.i * list.clientHeight : scrollTop + (at && at.isConnected ? at.offsetTop - atTop : 0);
+    if (Math.abs(list.scrollTop - top) > 1) list.scrollTop = top;   // (left alone when nothing moved: a swipe under way goes on)
     REELS.jump = false;
     rlObserve(list);
   }
-  rlStart();
+  rlStart(keep);
   if (REELS.setup) rlSetupStart();
 }
 let RL_IO = null;
@@ -5219,12 +5227,12 @@ const rlWaitMsg = it => {
   return '<div class="rmsg"><p>Търсим записа на мача в ebfu.net…</p></div>';
 };
 // the slide shown plays; the next recordings get ready in the background
-function rlStart(){
+function rlStart(keep){
   rlAuthNudge();
   REELS.items.slice(Math.max(0, REELS.i - 1), REELS.i + 5).forEach(x => rlAsk(x.m));
   const list = $('#reels .rlist');
   if (!list) return;
-  const it = REELS.items[REELS.i], keep = new Set();
+  const it = REELS.items[REELS.i], held = new Set();
   let on = null;
   if (it && it.type === 'ev' && !REELS.setup && !EVBAD[it.x.ref]) {
     const slide = list.children[REELS.i] && list.children[REELS.i].querySelector('.rev'), wait = slide && slide.querySelector('.rwait');
@@ -5232,22 +5240,23 @@ function rlStart(){
     if (slide && !src) { wait.hidden = false; wait.innerHTML = rlWaitMsg(it); rlNeedConnect(it.m); }
     else if (slide) {
       wait.hidden = true;
-      on = rlVid(src); keep.add(src);
+      on = rlVid(src); held.add(src);
+      const here = keep && on._rl && on._rl.root === slide;
       rlUse(on, it.a, it.b, slide);
       if (REELS.muted === false) on.muted = false;
-      on.play().catch(() => { on.muted = true; on.play().catch(() => {}); });
+      if (!here) on.play().catch(() => { on.muted = true; on.play().catch(() => {}); });
     }
   }
   for (const v of RL_POOL.values()) if (v !== on && !(REELS.setup && v._rl)) { v.pause(); if (v._rl && v._rl.root.classList.contains('rev')) { rlHold().appendChild(v); v._rl = null; } }
-  for (let j = REELS.i + 1; j < Math.min(REELS.items.length, REELS.i + 8) && keep.size < 3; j++) {
+  for (let j = REELS.i + 1; j < Math.min(REELS.items.length, REELS.i + 8) && held.size < 3; j++) {
     const x = REELS.items[j];
     if (x.type !== 'ev' || EVBAD[x.x.ref]) continue;
     const s = rlSrc(x.x.at.rec);
-    if (!s || keep.has(s)) continue;
-    keep.add(s);
+    if (!s || held.has(s)) continue;
+    held.add(s);
     rlCue(rlVid(s), x.a);
   }
-  rlLetGo(keep);
+  rlLetGo(held);
 }
 const rlClock = t => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 const rlVideo = () => $('#reels .rsetup .rvid') || $(`#reels [data-rli="${REELS.i}"] .rvid`);
@@ -5372,7 +5381,7 @@ function rlFull(){
 // ── connecting ebfu.net from here: a small form over the slides ──
 function rlPopHtml(){
   const blocked = recentFails().length >= 2, msg = REELS.popMsg;
-  return `<div class="rpop" role="dialog" aria-label="Свързване с ebfu.net"><form class="rpopbox" id="rlEbfuForm">
+  return `<div class="rpop" data-key="rpop" role="dialog" aria-label="Свързване с ebfu.net"><form class="rpopbox" id="rlEbfuForm">
     <h2>Свържете ebfu.net</h2>
     <p class="muted">Моментите се пускат от видеоархива на ebfu.net с вашия профил там. Паролата отива веднъж до ebfu.net и не се пази.</p>
     <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
@@ -5417,7 +5426,7 @@ function rlSetupHtml(){
   const before = !src ? '' : s.before
     ? `<form class="rsbefore" data-rlbfform><label>Мачът започна <input name="bf" inputmode="decimal" placeholder="2:00" size="5" value="${mk.k1 != null && mk.k1 < 0 ? rlClock(-mk.k1) : ''}"> преди записа</label><button class="rsmini primary" type="submit">Запази</button><button class="rsmini" type="button" data-rlbfno>Откажи</button>${s.bfBad ? '<span class="err">Напишете минути и секунди, напр. 2:00 (до 60 мин).</span>' : ''}</form>`
     : `<button class="rslink" data-rlbefore>Записът започва след началния сигнал?</button>`;
-  return `<div class="rsetup" role="dialog" aria-label="Отбелязване на полувремената">
+  return `<div class="rsetup" data-key="rsetup" role="dialog" aria-label="Отбелязване на полувремената">
     <div class="rstop"><button class="rclose" data-rlsetclose aria-label="Назад към мачовете">←</button>
       <b data-noi18n>${esc(teamName(m.home_name))} ${esc(m.home_score ?? '')}:${esc(m.away_score ?? '')} ${esc(teamName(m.away_name))}</b>
       ${recs.length > 1 ? `<select class="rsrec" aria-label="Запис">${recs.map(r => `<option value="${esc(r.rec)}"${r.rec === rec ? ' selected' : ''}>${r.rec.endsWith('|home') ? 'Записът на домакина' : r.rec.endsWith('|away') ? 'Записът на госта' : 'Запис'}</option>`).join('')}</select>` : ''}</div>
@@ -5439,12 +5448,12 @@ function rlAuthGate(){
   REELS.popMsg = EBFU_EXPIRED ? { cls: '', text: 'Връзката с ebfu.net изтече. Свържете се отново.' } : null;
   return true;
 }
-const rlAuthNudge = () => { if (rlAuthGate()) setTimeout(rlPaint, 0); };
+const rlAuthNudge = () => { if (rlAuthGate()) setTimeout(() => rlPaint(true), 0); };
 function rlNeedConnect(m){
   if (momCan() || REELS.pop || !m || EBFU_V.x[m.league + '|' + m.id]) return;
   REELS.pop = true;
   REELS.popMsg = EBFU_EXPIRED ? { cls: '', text: 'Връзката с ebfu.net изтече. Свържете се отново.' } : null;
-  setTimeout(rlPaint, 0);
+  setTimeout(() => rlPaint(true), 0);
 }
 function rlSetupStart(){
   const s = REELS.setup, root = $('#reels .rsetup .rsvid'), src = s && s.rec && rlSrc(s.rec);
@@ -5490,11 +5499,11 @@ function reelsFound(){
   const cur = REELS.items[REELS.i], sig = x => x ? x.type + ':' + x.id + ':' + (x.x ? x.x.ref : '') : '';
   const before = REELS.items.map(sig).join('|');
   rlBuild();
-  if (REELS.items.map(sig).join('|') === before) { rlStart(); if (!REELS.items.length) rlPaint(); return; }
+  if (REELS.items.map(sig).join('|') === before) { rlStart(true); if (!REELS.items.length) rlPaint(); return; }
   const j = cur ? REELS.items.findIndex(x => sig(x) === sig(cur)) : -1;
   REELS.i = j >= 0 ? j : Math.min(REELS.i, Math.max(0, REELS.items.length - 1));
-  REELS.jump = true;
-  rlPaint();
+  if (j < 0) REELS.jump = true;
+  rlPaint(true);
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
