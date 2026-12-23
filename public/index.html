@@ -2959,7 +2959,7 @@ async function initSupabase(){
 async function handleSession(session){
   const uid = session && session.user ? session.user.id : null;
   if (uid && USER && USER.id === uid && PROFILE) { AUTH = 'ready'; return; }
-  if (!USER || USER.id !== uid) Object.assign(HIST, { season: '', seasons: [], by: {}, busy: '', err: '', all: null, doc: null, main: null });   // my matches are read anew for each login
+  if (!USER || USER.id !== uid) Object.assign(HIST, { season: '', seasons: [], by: {}, busy: '', err: '', all: null, doc: null, main: null }), mineReset();   // my matches are read anew for each login
   USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARE = null; REP = null;
   if (!USER) USERS = [];
   if (USER) {
@@ -8338,11 +8338,15 @@ function avCard(){
 // anywhere (the match page, Кадри, the player), takes the match off: the count is read again after each mark saved here,
 // when the page comes back into view, and every few minutes. Once both halves are marked, the match page reads my
 // referee's report (never the observer's) and offers its goals, cards and substitutions as events.
+// The marks are given to logged-in members only: without a live login the database answers with an empty list and no error,
+// which is not "nothing is marked". So nothing is counted without a login, and a login that ends or changes clears the count.
 const MINE = { ids: new Map(), missing: new Set(), at: 0, busy: false, counted: 0 };
+function mineReset(){ Object.assign(MINE, { ids: new Map(), missing: new Set(), at: 0, busy: false, counted: 0, tried: false }); }
 async function mineLoad(force){
   if (!EBFU || !approved() || !SB || MINE.busy) return;
   if (!force && MINE.at && Date.now() - MINE.at < 15 * 60e3) return mineCount();
   MINE.busy = true;
+  const run = MINE.ids;   // (another login since: mineReset has put a new list here, and this reading is dropped)
   try {
     const now = histSeasonNow();
     if (!HIST.by[now]) { const s = await histRead(''); if (!HIST.season) HIST.season = s; }
@@ -8365,18 +8369,23 @@ async function mineLoad(force){
         if (card.videos.length && !(EBFU_V.m[lg + '|' + m.id] || {}).v) EBFU_V.m[lg + '|' + m.id] = { v: pairs.get(String(m.id)).videos.map(v => ({ url: v.url, by: v.by })), at: Date.now() };
       }
     }
+    if (MINE.ids !== run) return;
     MINE.ids = ids; MINE.at = Date.now();
   } catch (e) { log('my matches: ' + (e.message || e)); ebfuReport('mine-err', { stage: 'mine', error: String(e.message || e).slice(0, 200) }); }
+  if (MINE.ids !== run && !MINE.at) return;
   log(`my matches: ${MINE.ids.size} of this season on the site`);
   MINE.busy = false;
   await mineCount();
 }
 // which of them have no recording with both halves' starts marked
 async function mineCount(){
+  const ids = MINE.ids;
+  if (!approved() || !await siteToken() || MINE.ids !== ids) return;
   const list = [...MINE.ids.values()].filter(x => (x.r.videos || []).length);
   if (!list.length) { MINE.missing = new Set(); return mineShow(); }
   const { data, error } = await SB.from('recording_marks').select('match_id,rec,k1,k2').in('match_id', list.map(x => String(x.m.id)));
   if (error) { log('my matches, the halves: ' + error.message); return; }
+  if (MINE.ids !== ids) return;
   const done = new Set((data || []).filter(x => x.k1 != null && x.k2 != null).map(x => String(x.match_id)));
   MINE.missing = new Set(list.map(x => String(x.m.id)).filter(id => !done.has(id)));
   MINE.counted = Date.now();
@@ -8392,7 +8401,7 @@ function mineShow(){
 function mineState(m){
   const x = MINE.ids.get(String(m.id));
   if (!x) return null;
-  const got = EBFU_V.m[m.league + '|' + m.id], mk = MARKS[String(m.id)];
+  const got = EBFU_V.m[m.league + '|' + m.id], mk = MARKS_ERR.has(String(m.id)) ? null : MARKS[String(m.id)];
   const marked = mk && got && got.v.length ? got.v.some((v, j) => { const r = mk[recKey(m, v, j)]; return r && r.k1 != null && r.k2 != null; }) : !MINE.missing.has(String(m.id));
   // (this page has just read the match's marks: the number by the name follows them at once)
   if (mk && marked !== !MINE.missing.has(String(m.id))) { if (marked) MINE.missing.delete(String(m.id)); else MINE.missing.add(String(m.id)); setTimeout(renderNav, 0); }
@@ -8933,7 +8942,7 @@ const canNote = m => approved() && NOTE_LG.has(m.league);
 const EV_PRIV_K = new Set(['dispute', 'warn']);   // kinds that are private unless chosen otherwise
 let MEMBER_NAMES = {};    // members' names by id: whose notes were shared with me, whom I shared with
 let SHARE = null;  // the share panel: { mid, where, q, res: [{ id, display_name }], sel: Map(id → name), busy, msg }
-const EVENTS = {}, MARKS = {}, MARKS_ASKED = new Set();   // match id → { row, user, at } | 'loading' | { err }; match id → { rec → { k1, k2 } }
+const EVENTS = {}, MARKS = {}, MARKS_ASKED = new Set(), MARKS_ERR = new Set();   // (MARKS_ERR: the marks could not be read, so none known is not none marked) match id → { row, user, at } | 'loading' | { err }; match id → { rec → { k1, k2 } }
 const MARKLOG = {};   // match id → the history of its recordings' marks, newest first: [{ id, rec, half, old, new, set_by, at, moved }]
 let MARK_HIST = null; // { mid, where }: the history open
 let REASONS = null;   // the admins' wording of the reasons: the statistics' text → theirs
@@ -8974,13 +8983,14 @@ async function memberNames(ids){
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
+    if (!await siteToken()) throw new Error('no login');
     const [{ data, error }, lg] = await Promise.all([SB.from('recording_marks').select('rec,k1,k2,e1,e2,k3,e3,k4,e4,kp,set_by,auto').eq('match_id', id),
       SB.from('recording_mark_log').select('id,rec,half,old,new,set_by,at,moved').eq('match_id', id).order('at', { ascending: false }).limit(80)]);
     if (error) throw error;
-    MARKS[id] = Object.fromEntries((data || []).map(r => [r.rec, r]));
+    MARKS[id] = Object.fromEntries((data || []).map(r => [r.rec, r])); MARKS_ERR.delete(id);
     MARKLOG[id] = (lg && !lg.error ? lg.data || [] : []).sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.id - a.id);
     await memberNames(MARKLOG[id].map(r => r.set_by));
-  } catch (e) { MARKS[id] = MARKS[id] || {}; }
+  } catch (e) { if (!MARKS[id]) { MARKS[id] = {}; MARKS_ERR.add(id); } }
 }
 // "45+6" → { h: 1, m: 45, x: 6 }; "почивка" → the break; a cup match's extra time, 2×15: "91"…"105+2" → h 3,
 // "106"…"120+3" → h 4; its penalty shootout ("дузпи") → h 6
