@@ -2959,6 +2959,7 @@ async function initSupabase(){
 async function handleSession(session){
   const uid = session && session.user ? session.user.id : null;
   if (uid && USER && USER.id === uid && PROFILE) { AUTH = 'ready'; return; }
+  if (!USER || USER.id !== uid) Object.assign(HIST, { season: '', seasons: [], by: {}, busy: '', err: '', all: null, doc: null, main: null });   // my matches are read anew for each login
   USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARE = null; REP = null;
   if (!USER) USERS = [];
   if (USER) {
@@ -7404,12 +7405,19 @@ function ebfuCard(){
     ${msg}</div>`;
 }
 async function siteToken(){ const { data } = await SB.auth.getSession(); return data.session ? data.session.access_token : null; }
-async function ebfuCall(action, payload){
+async function ebfuCall(action, payload, retried){
   const token = await siteToken();
   if (!token) throw new Error('Влезте отново в сайта.');
   const r = await fetch('/ebfu/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(payload) });
   if (!(r.headers.get('content-type') || '').includes('json')) throw new Error('Връзката с ebfu.net работи само на публикувания сайт.');
   const j = await r.json();
+  // the login to the site was ended elsewhere (this browser still holds it): renewed once, else the sign-in screen
+  if (r.status === 401 && /site login has expired/.test(j.error || '')) {
+    const { error } = retried ? { error: { status: 401 } } : await SB.auth.refreshSession();
+    if (!error) return ebfuCall(action, payload, true);
+    if (error.status >= 400 && error.status < 500 && error.status !== 429) await SB.auth.signOut({ scope: 'local' });
+    throw new Error('Влезте отново в сайта.');
+  }
   if (j.diag && j.diag.length) log('ebfu.net ' + action + ': ' + j.diag.join(' → '));
   return j;
 }
@@ -7588,7 +7596,7 @@ async function histLoad(season, again){
   if (HIST.busy) return;
   HIST.busy = 'list'; HIST.err = ''; histPaint();
   try { HIST.season = await histRead(want); }
-  catch (e) { HIST.err = e.message; if (e.expired) { HIST.busy = ''; return renderAccount(true); } }
+  catch (e) { HIST.err = e.message; HIST.busy = ''; return e.expired ? renderAccount(true) : histPaint(); }   // (it stops here: „Опитай пак“ reads again, never by itself)
   HIST.busy = ''; histPaint();
   if (!HIST.all) setTimeout(histLoadAll, 300);   // (the other seasons: which have matches, and the all-time numbers)
 }
@@ -12648,7 +12656,7 @@ function initUI(){
     if (e.target.closest('[data-gclose]')) { gateClose(); return; }
     const show = e.target.closest('[data-gshow]');
     if (show) { const i = show.parentElement.querySelector('input'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; show.textContent = on ? 'Скрий' : 'Покажи'; show.setAttribute('aria-pressed', on); i.focus(); return; }
-    if (e.target.id === 'btnLogout') { await SB.auth.signOut(); return; }
+    if (e.target.id === 'btnLogout') { await SB.auth.signOut({ scope: 'local' }); return; }   // (this device only: the phone's app, Safari and the computer each keep their own login)
     if (e.target.id === 'btnEbfuOff') { EBFU = null; ebfuForget(); saveJSON(EBFU_KEY, null); return ebfuSay('Връзката с ebfu.net на това устройство е прекъсната.', 'ok'); }
     if (e.target.id === 'btnForgot') {
       const email = $('#accountBox input[name=email]').value.trim();
