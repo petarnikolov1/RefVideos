@@ -29,24 +29,32 @@ const BROWSER_HEADERS = { 'User-Agent': UA, 'Accept-Language': 'bg-BG,bg;q=0.9,e
 const GOOGLE_COOKIES = 'CONSENT=YES+cb.20240101-00-p0.bg+FX+000; SOCS=CAESHAgBEhJnd3NfMjAyNDAxMDEtMF9SQzIaAmJnIAEaBgiA_LyuBg';
 
 export default {
+  // the site is for referees with a profile: every answer asks the search engines to leave it out
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    if (url.pathname === '/feed') return handleFeed(request, url, ctx);
-    if (url.pathname === '/extract') return handleExtract(request, url, ctx);
-    if (url.pathname === '/selftest') return handleSelftest(url, ctx);
-    if (url.pathname === '/logo') return handleLogo(request, url, ctx);
-    if (url.pathname === '/ebfu/file') return handleEbfuFile(request, url);
-    if (url.pathname === '/ebfu/clip') return handleEbfuClip(request, url, ctx);
-    if (url.pathname.startsWith('/ebfu/')) return handleEbfu(request, url, env);
-    if (url.pathname === '/drive/list') return handleDrive(request, env);
-    if (url.pathname === '/drive/video') return handleDriveVideo(request, url, env, ctx);
-    if (url.pathname === '/config.json') {
-      return json({ supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '' }, 200, 300);
-    }
-    if (url.pathname.startsWith('/video/') && url.pathname.endsWith('.mp4')) return handleSiteVideo(request, env);
-    return env.ASSETS.fetch(request);
+    const r = await route(request, env, ctx);
+    if (r.status === 101) return r;
+    const out = new Response(r.body, r);
+    out.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    return out;
   },
 };
+async function route(request, env, ctx) {
+  const url = new URL(request.url);
+  if (url.pathname === '/feed') return handleFeed(request, url, ctx);
+  if (url.pathname === '/extract') return handleExtract(request, url, ctx);
+  if (url.pathname === '/selftest') return handleSelftest(url, ctx);
+  if (url.pathname === '/logo') return handleLogo(request, url, ctx);
+  if (url.pathname === '/ebfu/file') return handleEbfuFile(request, url);
+  if (url.pathname === '/ebfu/clip') return handleEbfuClip(request, url, ctx);
+  if (url.pathname.startsWith('/ebfu/')) return handleEbfu(request, url, env);
+  if (url.pathname === '/drive/list') return handleDrive(request, env);
+  if (url.pathname === '/drive/video') return handleDriveVideo(request, url, env, ctx);
+  if (url.pathname === '/config.json') {
+    return json({ supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '' }, 200, 300);
+  }
+  if (url.pathname.startsWith('/video/') && url.pathname.endsWith('.mp4')) return handleSiteVideo(request, env);
+  return env.ASSETS.fetch(request);
+}
 
 /* ---------------- /video/*.mp4: the site's own videos (the sign-in screen's montage) ----------------
    The static files are sent whole whatever part is asked for, and Safari plays a video only from a server that

@@ -460,6 +460,13 @@ window.BGRW_EN = {
     'Кадрите са за одобрените членове.': 'Shorts are for approved members.', 'Полувремената се отбелязват от одобрени членове.': 'Approved members mark the halves.',
     'Преди мача': 'Before the match', 'След мача': 'After the match', 'Почивка': 'Half-time',
     // the sign-in screen
+    'Сайтът е само за съдии и се отваря, щом администраторът одобри профила ви.': 'The site is for referees only and opens once the admin approves your profile.',
+    'Услугата за вход не се зареди. Проверете връзката си с интернет и опитайте пак.': 'The sign-in service did not load. Check your internet connection and try again.',
+    'Профилът е създаден. Сайтът ще се отвори, щом администраторът го одобри.': 'Your profile is created. The site opens once the admin approves it.',
+    'Входът още не е настроен на този сайт.': 'Signing in is not set up on this site yet.',
+    'Свържете': 'Connect',
+    'Записите на мачовете се пускат от видеоархива на ebfu.net с вашия профил там.': 'The match recordings play from the ebfu.net video archive, with your account there.',
+    'Паролата отива веднъж до ebfu.net и не се пази.': 'The password goes to ebfu.net once and is not stored.',
     'Преди мача, по време на мача и след него.': 'Before the match, during it and after it.',
     'Съдийството на едно място.': 'Refereeing in one place.',
     'Покажи': 'Show',

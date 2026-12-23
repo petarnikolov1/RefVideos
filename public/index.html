@@ -20,12 +20,15 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=14040718"><\/script>');
-    if (location.hash === '#account' && !Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=cf1c1835"><\/script>');
+    /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
+    if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
 </script>
 <title>eRefBG</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<!-- for referees with a profile only: kept out of the search engines (the worker says it for every file) -->
 <!-- what a link to the site shows in Viber, Facebook, Telegram, X and search results -->
 <meta name="description" content="Съдийството в българския футбол: новините за съдиите, събрани по теми, мачовете със съдийските назначения и ситуациите от мачове и видеа.">
 <meta property="og:type" content="website">
@@ -1648,22 +1651,11 @@
   #reels .rmsg{max-width:340px;text-align:center;background:#000c;padding:16px;border-radius:16px;display:flex;flex-direction:column;gap:12px;align-items:center;margin:auto}
   #reels .rsvid>.rmsg{position:absolute;inset:0;height:max-content}
   #reels .rmsg p{margin:0}
-  #reels .rmsg button,#reels .rpopbox button{height:48px;padding:0 20px;border-radius:24px;border:2px solid #fff;background:none;color:#fff;font:700 16px var(--f-body);cursor:pointer}
-  #reels .rmsg button.primary,#reels .rpopbox button.primary{background:#fff;color:#0b2a1e}
+  #reels .rmsg button{height:48px;padding:0 20px;border-radius:24px;border:2px solid #fff;background:none;color:#fff;font:700 16px var(--f-body);cursor:pointer}
+  #reels .rmsg button.primary{background:#fff;color:#0b2a1e}
   #reels .fast::after{content:"2×";position:absolute;top:12px;right:12px;z-index:3;background:#fff;color:#000;font:800 16px/1 var(--f-body);padding:6px 10px;border-radius:10px}
-  #ebfuGate{position:fixed;inset:0;z-index:3000;background:#000b;display:grid;place-items:center;padding:16px}
-  #ebfuGate .egbox{width:min(420px,100%);box-sizing:border-box;background:var(--card);color:var(--text);border-radius:20px;padding:20px;box-shadow:0 24px 60px #0008}
-  #ebfuGate h2{margin:0 0 8px;font:800 22px/1.2 var(--f-head)}
-  #ebfuGate .bar{justify-content:flex-end}
+  #ebfuGate{position:fixed;inset:0;z-index:3000}   /* the sign-in screen (.gate), for connecting ebfu.net */
   /* connecting ebfu.net */
-  #reels .rpop{position:absolute;inset:0;z-index:8;background:#000a;display:grid;place-items:center;padding:16px}
-  #reels .rpopbox{width:min(400px,100%);box-sizing:border-box;background:#0f2a1f;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px}
-  #reels .rpopbox h2{margin:0;font:800 22px/1.2 var(--f-head)}
-  #reels .rpopbox label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-  #reels .rpopbox input{height:46px;border-radius:12px;border:1px solid #ffffff40;background:#06140e;color:#fff;padding:0 12px;font:16px var(--f-body)}
-  #reels .rpopbox .bar{display:flex;gap:10px;justify-content:flex-end}
-  #reels .rpopbox .msg.err{color:#ff8a93}
-  #reels .rpopbox .muted{margin:0;color:#cfe3d6;font-size:14px}
   #reels .rsmark{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #reels .rsdone{display:flex;justify-content:center}
   #reels .rsnext{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px 0 28px;border-radius:26px;border:0;background:#3ddc84;color:#06140e;font:800 17px var(--f-body);cursor:pointer;box-shadow:0 10px 28px -12px #3ddc84}
@@ -1793,8 +1785,8 @@
      address bar in the colour the page opened with and keeps it, whatever the page changes later. A phone in light mode
      that opens the site straight here gets it before the first paint: .gate0, set in <head>) */
   html.gate0{--bg:#0b2a1e;--text:#eef3ec;--muted:#a9bcb1;--rule:#eef3ec;background:#0b2a1e}
-  html:has(#view-account:not([hidden]) .gate){--bg:#0b2a1e;background:#0b2a1e}
-  body:has(#view-account:not([hidden]) .gate){overflow:hidden}
+  html:has(#view-account:not([hidden]) .gate),html:has(#ebfuGate){--bg:#0b2a1e;background:#0b2a1e}
+  body:has(#view-account:not([hidden]) .gate),body:has(#ebfuGate){overflow:hidden}
   body:has(#view-account:not([hidden]) .gate) header.top{display:none}
   .gate{--night:#0b2a1e;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--night);color:#fff;color-scheme:dark}
   .gin{position:relative;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom) - 14px) env(safe-area-inset-left)}
@@ -1807,6 +1799,7 @@
   .gate button{color:#fff}
   .gclose,.gback{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:rgb(6 34 20/.55)}
   .gclose svg,.gback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.locked #nav{display:none}   /* a member waiting for approval: nothing to go to yet */
   .gbody{position:relative;margin-top:auto;padding:0 20px;display:flex;flex-direction:column;gap:14px}
   .ghead{--h:min(46px,11.8vw);margin:0;font:800 var(--h)/1.02 var(--f-body);letter-spacing:-.035em}
   .gl{display:block;white-space:nowrap} .gl.lt{font-weight:400}
@@ -1817,6 +1810,7 @@
   .gways{display:flex;justify-content:space-between;gap:12px}
   .gate:not([data-step="start"]) .gbody{background:var(--night);padding-top:4px}
   .gate:not([data-step="start"]) .gbody::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:linear-gradient(180deg,rgb(11 42 30/0),var(--night));pointer-events:none}
+  .gate[data-step="connect"] .ghead{--h:min(42px,10.8vw)} .gate[data-step="connect"] .gtext{margin:0}
   .gtitle{display:flex;align-items:center;gap:8px;margin-left:-10px} .gtitle .gback{background:none} .gtitle h2{margin:0;font:800 34px/1.05 var(--f-head)}
   .gate .form{gap:14px;margin:0} .gate .form label{gap:6px;font-size:15px;font-weight:500;color:#eef3ec}
   .gate .form input{width:100%;height:52px;padding:0 14px;font-size:17px;border:1px solid #7d978a;border-radius:12px;background:#143126;color:#fff}
@@ -2922,7 +2916,7 @@ function matchMediaHtml(s, MM){
 }
 
 /* ======================= SUPABASE: ACCOUNTS, VIDEOS, ADMIN ======================= */
-let SB = null, USER = null, PROFILE = null, AUTH = 'loading', RECOVERY = false, VIDEOS = [], USERS = [], PREFILL = null;
+let SB = null, USER = null, PROFILE = null, AUTH = 'loading', RECOVERY = false, PROF_ERR = false, VIDEOS = [], USERS = [], PREFILL = null;
 let COMMENTS = {};   // video id -> comments, oldest first
 let NOTES = {};      // video id -> my own notes, oldest first (the database gives no one anyone else's)
 let NOTE_EDIT = '';  // the note being edited
@@ -2935,6 +2929,25 @@ let ALLCAT = null;
 let SIGNED = {};     // storage path -> { url, at }: uploaded files play through short-lived signed links (members only)
 let SB_CONF = { url: '', key: '' };
 const approved = () => !!(PROFILE && (PROFILE.approved || PROFILE.role === 'admin'));
+// The site is for referees with a profile: without one, or before it is approved, there is only the sign-in screen (or
+// Профил, saying that it waits). The database enforces it — it answers approved members only — this keeps the page to match.
+// While the sign-in is still being read, this browser's saved session decides; „waits for approval“ is remembered for it.
+const WAIT_KEY = 'bgRefWatch.waits';
+const hasToken = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
+const locked = () => AUTH === 'ready' ? !approved() && !(USER && PROF_ERR) : !hasToken() || !!loadJSON(WAIT_KEY);
+let WAS_LOCKED = locked();
+// signed in, approved or signed out: the page starts again, so nothing of the other state stays in it
+function lockCheck(){
+  if (AUTH !== 'ready') return;
+  const now = locked();
+  saveJSON(WAIT_KEY, now && !!USER);
+  if (now) { try { localStorage.removeItem(NEWS_CACHE); } catch (e) { /* no storage */ } }
+  if (now === WAS_LOCKED || RECOVERY) return;
+  WAS_LOCKED = now;
+  if (now ? hasToken() : !hasToken()) { applyView(); if (!now) autoCheck(); return; }   // (waiting for approval; or a browser that keeps no session)
+  if (!now && !/^#(?!account$)[a-z]+[\w/%.-]*$/.test(location.hash)) history.replaceState(null, '', location.pathname + '#bg');
+  location.reload();
+}
 const isAdmin = () => !!(PROFILE && PROFILE.role === 'admin');
 
 async function initSupabase(){
@@ -2948,8 +2961,8 @@ async function initSupabase(){
     SB = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     SB_CONF = { url, key };
   } catch (e) { AUTH = 'error'; log('Supabase failed to load: ' + e.message); showWarn('Базата с новините не е достъпна: ' + e.message); renderAll(); return; }
-  loadNews(true);
-  loadMatchIndex();   // the news cards link to the matches they are about; every match lists its stories
+  if (!locked()) loadNews(true);
+  if (!locked()) loadMatchIndex();   // the news cards link to the matches they are about; every match lists its stories
   SB.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') { RECOVERY = true; go('account'); }
     setTimeout(() => handleSession(session), 0);   // never await Supabase calls inside this callback
@@ -2968,11 +2981,12 @@ async function handleSession(session){
   if (USER) {
     const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url,avatar_src').eq('id', USER.id).maybeSingle();
     if (error) log('Could not load profile: ' + error.message);
-    PROFILE = data || null;
+    PROFILE = data || null; PROF_ERR = !!error;
     syncReads();
     if (isAdmin()) loadUsers();
   }
   AUTH = 'ready';
+  lockCheck();
   Quiz.reset();          // the tests and their results are someone else's now: loaded again when the forum is opened
   renderAll();
   loadVideos();          // the members' videos depend on who is logged in
@@ -3444,7 +3458,9 @@ const VIEWS = ['bg', 'world', 'results', 'videos', 'forum', 'account', 'admin'];
 function go(v){ if (location.hash !== '#' + v) location.hash = v; else applyView(); }
 let SCROLL_TO = null;
 function applyView(){
-  const v = (location.hash || '#bg').slice(1);
+  const lock = locked(), v = lock ? 'account' : (location.hash || '#bg').slice(1);   // (the address stays: signed in, it opens what it points to)
+  document.body.classList.toggle('locked', lock);
+  if (lock && REELS.open) reelsClose();
   const vm = /^video-(\d+)(?:-c(\d+))?$/.exec(v);      // #video-12 opens the player at that clip; #video-12-c5 plays its cut 5
   const vid = vm ? Number(vm[1]) : 0;
   PENDING_CUT = vm && vm[2] ? Number(vm[2]) : 0;
@@ -3473,7 +3489,7 @@ function applyView(){
   $('#view-account').hidden = VIEW !== 'account';
   $('#view-admin').hidden = VIEW !== 'admin';
   $('#view-results').hidden = VIEW !== 'results';
-  if (VIEW !== 'account') { GATE_FROM = location.hash; document.documentElement.classList.remove('gate0'); }
+  if (VIEW !== 'account') { document.documentElement.classList.remove('gate0'); }
   shown = PAGE_SIZE;
   renderAll();
   gateVideo();
@@ -5135,7 +5151,7 @@ function rlPaint(keep){
   if (!box) return;
   box.hidden = !REELS.open;
   document.documentElement.classList.toggle('reels-on', REELS.open);
-  if (!REELS.open) { box.innerHTML = ''; return; }
+  if (!REELS.open) { box.innerHTML = ''; egPaint(); return; }
   rlAuthGate();
   const old = box.querySelector('.rlist'), scrollTop = old ? old.scrollTop : null;
   // (the slide on the screen, to stay on it when others come in above it)
@@ -5155,8 +5171,8 @@ function rlPaint(keep){
       ${momCan() ? '' : '<button class="rconn" data-rlpop aria-label="Свържи ebfu.net">Свържи<span class="rlg"> ebfu.net</span></button>'}
       <span class="rpos">${REELS.items.length ? `${REELS.i + 1} / ${REELS.items.length}` : ''}</span></div>
     ${empty || `<div class="rlist" tabindex="-1" data-key="rlist">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-key="${esc(rlKeyOf(it))}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : rlEv(it, i)}</section>`).join('')}</div>`}
-    ${REELS.setup ? rlSetupHtml() : ''}
-    ${REELS.pop ? rlPopHtml() : ''}`);
+    ${REELS.setup ? rlSetupHtml() : ''}`);
+  egPaint();
   const list = box.querySelector('.rlist');
   if (list) {
     const top = scrollTop == null || REELS.jump ? REELS.i * list.clientHeight : scrollTop + (at && at.isConnected ? at.offsetTop - atTop : 0);
@@ -5479,17 +5495,7 @@ function rlFull(){
     if (REELS.open) { rlBuild(); rlPaint(); }
   }, 400);
 }
-// ── connecting ebfu.net from here: a small form over the slides ──
-function rlPopHtml(){
-  const blocked = recentFails().length >= 2, msg = REELS.popMsg;
-  return `<div class="rpop" data-key="rpop" role="dialog" aria-label="Свързване с ebfu.net"><form class="rpopbox" id="rlEbfuForm">
-    <h2>Свържете ebfu.net</h2>
-    <p class="muted">Моментите се пускат от видеоархива на ebfu.net с вашия профил там. Паролата отива веднъж до ebfu.net и не се пази.</p>
-    <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="current-password"></label>
-    <div class="bar"><button type="button" data-rlpopclose title="Без ebfu.net Кадрите не работят: затваря ги">Затвори</button><button class="primary" type="submit" ${blocked || REELS.popBusy ? 'disabled' : ''}>${REELS.popBusy ? 'Свързване…' : 'Свържи'}</button></div>
-    <div class="msg ${blocked ? 'err' : msg ? msg.cls : ''}">${blocked ? 'Два неуспешни опита за последните 30 минути. Опитайте по-късно.' : msg ? esc(msg.text) : ''}</div></form></div>`;
-}
+// ── connecting ebfu.net from here: the sign-in screen over the slides (egPaint) ──
 async function rlPopSubmit(form){
   const f = new FormData(form), username = String(f.get('ebfu_user') || '').trim(), password = String(f.get('ebfu_pass') || '');
   if (!username || !password || recentFails().length >= 2) return;
@@ -5497,7 +5503,7 @@ async function rlPopSubmit(form){
   try {
     const j = await ebfuAuth(username, password, true);
     REELS.popBusy = false;
-    if (!j.ok) { REELS.popMsg = { cls: 'err', text: await ebfuFailed(j) }; rlPaint(); return; }
+    if (!j.ok) { REELS.popMsg = { cls: 'err', text: await ebfuWhy(j) }; rlPaint(); const pw = $('#rlEbfuForm input[name=ebfu_pass]'); if (pw) pw.value = ''; return; }
     ebfuSession(j);
     if (j.approved) await reloadProfile();
     setTimeout(() => avFromEbfu(true), 500);
@@ -5610,7 +5616,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reels]')) { e.preventDefault(); reelsOpen(e.target.closest('[data-reels]').dataset.reels || 'all'); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlpopclose],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok]');
+  const t = e.target.closest('[data-rlclose],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -5621,7 +5627,6 @@ document.addEventListener('click', e => {
   else if (d.rlk) rlKey(d.rlk);
   else if (d.rlmark) rlMark(d.rlmark);
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
-  else if ('rlpopclose' in d) reelsClose();   // (nothing in Кадри works without ebfu.net)
   else if (d.rltrim) rlTrim(Number(d.rltrim));
   else if (d.rlbad) rlBad(Number(d.rlbad), true, t);
   else if (d.rlok) rlBad(Number(d.rlok), false, t);
@@ -7298,8 +7303,8 @@ function renderAccount(force){
   if (AUTH !== 'loading') document.documentElement.classList.remove('gate0');
 }
 function drawAccount(box){
-  if (AUTH === 'off') { box.innerHTML = `<div class="card"><h2>Профили</h2><p class="muted">Входът още не е настроен на този сайт. Новините са отворени за всички — профил трябва само за клиповете.</p></div>`; return; }
-  if (AUTH === 'error') { box.innerHTML = `<div class="warn">Услугата за вход не се зареди. Опитайте по-късно.</div>`; return; }
+  if (AUTH === 'off') { box.innerHTML = `<div class="card"><h2>Профили</h2><p class="muted">Входът още не е настроен на този сайт.</p></div>`; return; }
+  if (AUTH === 'error') { box.innerHTML = `<div class="warn">Услугата за вход не се зареди. Проверете връзката си с интернет и опитайте пак.</div><div class="bar"><button class="primary" onclick="location.reload()">Опитай пак</button></div>`; return; }
   if (AUTH === 'loading') { box.innerHTML = LOADING(); return; }
   if (RECOVERY) {
     box.innerHTML = `<div class="card"><h2>Нова парола</h2><form class="form" id="pwForm"><label>Нова парола<input type="password" name="password" minlength="8" required autocomplete="new-password"></label><button class="primary" type="submit">Запази паролата</button><div id="accMsg" class="msg"></div></form></div>`;
@@ -7310,7 +7315,7 @@ function drawAccount(box){
     const status = isAdmin() ? 'Администратор' : approved() ? 'Одобрен член — можете да гледате, качвате и коментирате клипове' : 'Чака одобрение от администратор';
     const viaEbfu = viaEbfuAddr(USER.email);
     box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || (viaEbfu ? 'Член' : USER.email))}</h2>${avCard()}
-      <p class="muted">${viaEbfu ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</p><p><b>Статус:</b> ${esc(status)}</p>
+      <p class="muted">${viaEbfu ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</p><p><b>Статус:</b> ${esc(status)}</p>${approved() ? '' : '<p>Сайтът е само за съдии и се отваря, щом администраторът одобри профила ви.</p>'}
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p>
       <div class="bar">${approved() ? '<a class="btn primary" href="#videos">Качи клип</a>' : ''}${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button id="btnLogout">Изход</button></div></div>
       ${ebfuCard()}${approved() ? sharedInCard() : ''}`;
@@ -7356,18 +7361,16 @@ function gateHead(){
   let n = 0;
   return `<h2 class="ghead" data-noi18n>${GATE_HEAD.map(([t, c]) => `<span class="gl ${c || ''}">${t.split(' ').map(w => `<span class="gw" style="--i:${n++}">${w}</span>`).join(' ')} </span>`).join('')}</h2>`;
 }
+const GATE_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const gateShell = (close, attrs = '') => `<div class="gate" ${attrs}><div class="gin">
+      <div class="gvid" aria-hidden="true"><video muted loop playsinline disablepictureinpicture tabindex="-1"></video></div>
+      <header class="gtop"><span class="gbrand" data-noi18n><svg viewBox="0 0 32 32" aria-hidden="true"><line x1="16" y1="1" x2="16" y2="31"/><circle cx="16" cy="16" r="12"/><circle class="spot" cx="16" cy="16" r="2.4"/></svg>eRefBG</span>
+        ${close ? `<button type="button" class="gclose" ${close} aria-label="Затвори">${GATE_X}</button>` : ''}</header>
+      <div class="gbody"></div></div></div>`;
 function drawGate(box){
   const step = ACC_TAB, link = ([k, l]) => `<button type="button" class="glink" data-tab="${k}">${l}</button>`;
   let g = box.querySelector('.gate');
-  if (!g) {
-    box.innerHTML = `<div class="gate"><div class="gin">
-      <div class="gvid" aria-hidden="true"><video muted loop playsinline disablepictureinpicture tabindex="-1"></video></div>
-      <header class="gtop"><span class="gbrand" data-noi18n><svg viewBox="0 0 32 32" aria-hidden="true"><line x1="16" y1="1" x2="16" y2="31"/><circle cx="16" cy="16" r="12"/><circle class="spot" cx="16" cy="16" r="2.4"/></svg>eRefBG</span>
-        <button type="button" class="gclose" data-gclose aria-label="Затвори"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-      <div class="gbody"></div></div></div>`;
-    g = box.querySelector('.gate');
-    gateVideo();
-  }
+  if (!g) { box.innerHTML = gateShell(''); g = box.querySelector('.gate'); gateVideo(); }
   g.dataset.step = step;
   g.querySelector('.gbody').innerHTML = step === 'start'
     ? `${gateHead()}<p class="gtext"><b>Преди мача, по време на мача и след него.</b><br>Съдийството на едно място.</p>
@@ -7379,20 +7382,24 @@ function drawGate(box){
 // at rest while another section is on screen
 const GATE_WIDE = matchMedia('(min-aspect-ratio: 1/1)'), GATE_STILL = matchMedia('(prefers-reduced-motion: reduce)');
 function gateVideo(){
-  const v = document.querySelector('#accountBox .gvid video'), on = !!v && VIEW === 'account';
-  for (const m of document.querySelectorAll('meta[name=theme-color]')) { m.dataset.own ||= m.content; m.content = on ? '#0b2a1e' : m.dataset.own; }   // the phone's own bars
-  if (!v) return;
+  const vs = [...document.querySelectorAll('.gvid video')], over = !!document.getElementById('ebfuGate'), shown = v => over ? !!v.closest('#ebfuGate') : VIEW === 'account';
+  for (const m of document.querySelectorAll('meta[name=theme-color]')) { m.dataset.own ||= m.content; m.content = vs.some(shown) ? '#0b2a1e' : m.dataset.own; }   // the phone's own bars
   const src = '/video/login-' + (GATE_WIDE.matches ? 'wide' : 'phone'), still = GATE_STILL.matches || !!(navigator.connection && navigator.connection.saveData);
-  if (v.getAttribute('poster') !== src + '.jpg') { v.poster = src + '.jpg'; v.removeAttribute('src'); }
-  v.muted = true;
-  if (still || VIEW !== 'account') { v.pause(); return; }
-  if (v.getAttribute('src') !== src + '.mp4?v=2') v.src = src + '.mp4?v=2';   // (v: raise it when the montage changes, browsers keep it a day)
-  const q = v.play(); if (q) q.catch(() => { /* low power: the still picture stays */ });
+  for (const v of vs) {
+    if (v.getAttribute('poster') !== src + '.jpg') { v.poster = src + '.jpg'; v.removeAttribute('src'); }
+    v.muted = true;
+    if (still || !shown(v)) { v.pause(); continue; }
+    if (v.getAttribute('src') !== src + '.mp4?v=2') v.src = src + '.mp4?v=2';   // (v: raise it when the montage changes, browsers keep it a day)
+    const q = v.play(); if (q) q.catch(() => { /* low power: the still picture stays */ });
+  }
 }
+document.addEventListener('click', e => {
+  const show = e.target.closest('.gate [data-gshow]'); if (!show) return;
+  const i = show.parentElement.querySelector('input'), on = i.type === 'password';
+  i.type = on ? 'text' : 'password'; show.textContent = on ? 'Скрий' : 'Покажи'; show.setAttribute('aria-pressed', on); i.focus();
+});
 GATE_WIDE.addEventListener('change', gateVideo); GATE_STILL.addEventListener('change', gateVideo);
 // closed: back to the section one came from (the match, when it sent here to connect ebfu.net), else the news
-let GATE_FROM = '';
-function gateClose(){ const h = EBFU_BACK || GATE_FROM || '#bg'; EBFU_BACK = ''; ACC_TAB = 'start'; ACC_KEY = ''; location.replace(h); }
 // the sign-in service's errors, in words for the member
 const AUTH_ERR = {
   invalid_credentials: 'Грешен имейл или парола.', email_not_confirmed: 'Имейлът още не е потвърден. Отворете линка, който ви изпратихме.',
@@ -7497,6 +7504,12 @@ async function ebfuFailed(j){
   }
   return j.error || 'Входът не успя.';
 }
+// the same for the forms: in Bulgarian, and after one refused try that one is left
+async function ebfuWhy(j){
+  const t = await ebfuFailed(j);
+  return (j.refused && !/ebfu\.net says/.test(t) ? I18N.tr('Грешно потребителско име или парола.') : t.replace(/^ebfu\.net says: /, 'ebfu.net: '))
+    + (j.refused && recentFails().length === 1 ? ' ' + I18N.tr('Остава ви 1 опит. После входът спира за 30 минути, за да не се заключи профилът ви в ebfu.net.') : '');
+}
 function ebfuSession(j){
   EBFU = { session: j.ebfu.session, name: j.ebfu.name || '', at: Date.now(), w: j.ebfu.width || '' };
   EBFU_EXPIRED = false;
@@ -7504,7 +7517,8 @@ function ebfuSession(j){
 }
 // ── the ebfu.net form as a pop-up, everywhere a recording is needed and there is no session (never connected, or it ran
 // out): it opens by itself at once. Closed („Затвори“), it stays closed on this page until the next thing that needs it.
-// In Кадри their own form opens instead (nothing there works without it).
+// It is the sign-in screen, the montage behind the form. In Кадри the same one opens, but closing it closes them (nothing there
+// works without it).
 const EG = { open: false, busy: false, msg: null, no: new Set() };
 function ebfuGate(ctx, force){
   if (!USER || (EBFU && EBFU.session)) return;
@@ -7515,21 +7529,26 @@ function ebfuGate(ctx, force){
   EG.msg = EBFU_EXPIRED === 'relogin' ? { cls: '', text: 'Свържете ebfu.net отново (еднократно), за да може сайтът да чете видеоархива.' }
     : EBFU_EXPIRED ? { cls: '', text: 'Връзката с ebfu.net изтече. Свържете се отново.' } : null;
   egPaint();
-  setTimeout(() => { const u = document.querySelector('#ebfuGate input[name=ebfu_user]'); if (u) u.focus(); }, 50);
+  if (matchMedia('(hover: hover)').matches) setTimeout(() => { const u = document.querySelector('#ebfuGate input[name=ebfu_user]'); if (u) u.focus(); }, 50);   // (on a phone the keyboard would cover it)
 }
 function egPaint(){
+  const c = REELS.open && REELS.pop ? { form: 'rlEbfuForm', close: 'data-rlpopclose', busy: REELS.popBusy, msg: REELS.popMsg } : EG.open ? { form: 'ebfuGateForm', close: 'data-egclose', busy: EG.busy, msg: EG.msg } : null;
   let el = document.getElementById('ebfuGate');
-  if (!EG.open) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'ebfuGate'; document.body.appendChild(el); }
-  const blocked = recentFails().length >= 2, msg = EG.msg, keep = el.querySelector('form') ? new FormData(el.querySelector('form')) : null;
-  el.innerHTML = `<div class="egbox" role="dialog" aria-modal="true" aria-labelledby="egH"><form id="ebfuGateForm" class="form">
-    <h2 id="egH">Свържете ebfu.net</h2>
-    <p class="muted">Записите на мачовете се пускат от видеоархива на ebfu.net с вашия профил там. Паролата отива веднъж до ebfu.net и не се пази.</p>
-    <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-    <label>Парола за ebfu.net<input type="password" name="ebfu_pass" required autocomplete="current-password"></label>
-    <div class="bar"><button type="button" data-egclose>Затвори</button><button class="primary" type="submit" ${blocked || EG.busy ? 'disabled' : ''}>${EG.busy ? 'Свързване…' : 'Свържи'}</button></div>
-    <div class="msg ${blocked ? 'err' : msg ? msg.cls : ''}" role="status">${blocked ? 'Два неуспешни опита за последните 30 минути. Опитайте по-късно.' : msg ? esc(msg.text) : ''}</div></form></div>`;
-  if (keep) { const f = el.querySelector('form'); f.ebfu_user.value = keep.get('ebfu_user') || ''; f.ebfu_pass.value = keep.get('ebfu_pass') || ''; }
+  if (!c) { if (el) { el.remove(); gateVideo(); } return; }
+  const blocked = recentFails().length >= 2, msg = blocked ? { cls: 'err', text: 'Два неуспешни опита за последните 30 минути. Опитайте по-късно.' } : c.msg;
+  const key = JSON.stringify([c, blocked]);
+  if (el && el._key === key) return;   // (Кадри redraw often: what is typed, and the picture, stay)
+  if (!el) { el = document.createElement('div'); el.id = 'ebfuGate'; el.innerHTML = gateShell(c.close, 'data-step="connect" role="dialog" aria-modal="true" aria-labelledby="egH"'); document.body.appendChild(el); gateVideo(); }
+  el._key = key;
+  preserveForm(el, () => { el.querySelector('.gbody').innerHTML = `<h2 class="ghead" id="egH"><span class="gl lt">Свържете</span> <span class="gl" data-noi18n>ebfu.net</span></h2>
+    <p class="gtext">Записите на мачовете се пускат от видеоархива на ebfu.net с вашия профил там.</p>
+    <form class="form" id="${c.form}">
+      <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      ${gatePass('ebfu_pass', 'Парола за ebfu.net', 'maxlength="200" autocomplete="current-password"')}
+      <div class="msg ${msg ? msg.cls : ''}" role="status">${msg ? esc(msg.text) : ''}</div>
+      <button class="gbtn" type="submit" ${blocked || c.busy ? 'disabled' : ''}>${c.busy ? 'Свързване…' : 'Свържи'}</button>
+      <p class="gnote">Паролата отива веднъж до ebfu.net и не се пази.</p>
+    </form>`; });
 }
 async function egSubmit(form){
   const f = new FormData(form), username = String(f.get('ebfu_user') || '').trim(), password = String(f.get('ebfu_pass') || '');
@@ -7538,7 +7557,7 @@ async function egSubmit(form){
   try {
     const j = await ebfuAuth(username, password, true);
     EG.busy = false;
-    if (!j.ok) { EG.msg = { cls: 'err', text: await ebfuFailed(j) }; egPaint(); const pw = document.querySelector('#ebfuGate input[name=ebfu_pass]'); if (pw) pw.value = ''; return; }
+    if (!j.ok) { EG.msg = { cls: 'err', text: await ebfuWhy(j) }; egPaint(); const pw = document.querySelector('#ebfuGate input[name=ebfu_pass]'); if (pw) pw.value = ''; return; }
     ebfuSession(j);
     if (j.approved) await reloadProfile();
     setTimeout(() => avFromEbfu(true), 500);
@@ -7548,7 +7567,8 @@ async function egSubmit(form){
     applyView();
   } catch (e) { EG.busy = false; EG.msg = { cls: 'err', text: e.message || String(e) }; egPaint(); }
 }
-document.addEventListener('click', e => { if (e.target.closest('#ebfuGate [data-egclose]')) { EG.no.add(EG.open); EG.open = false; egPaint(); } });
+document.addEventListener('click', e => { if (e.target.closest('#ebfuGate [data-rlpopclose]')) { reelsClose(); return; }   // (nothing in Кадри works without ebfu.net)
+  if (e.target.closest('#ebfuGate [data-egclose]')) { EG.no.add(EG.open); EG.open = false; egPaint(); } });
 document.addEventListener('submit', e => { if (e.target.id === 'ebfuGateForm') { e.preventDefault(); egSubmit(e.target); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && EG.open) { EG.no.add(EG.open); EG.open = false; egPaint(); } });
 window.addEventListener('hashchange', () => { EG.no.clear(); });
@@ -7559,6 +7579,7 @@ async function reloadProfile(){
   if (!USER) return;
   const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url,avatar_src').eq('id', USER.id).maybeSingle();
   if (data) PROFILE = data;
+  lockCheck();
   renderAll(); loadVideos(); Forum.load();
 }
 async function ebfuConnect(form){
@@ -8548,7 +8569,7 @@ async function ebfuSignIn(form){
   btn.disabled = true; btn.textContent = 'Влизане…'; accSay('');
   try {
     const j = await ebfuAuth(username, password, false);
-    if (!j.ok) { const t = await ebfuFailed(j); renderAccount(true); if (recentFails().length < 2) accSay((j.refused && !/ebfu\.net says/.test(t) ? I18N.tr('Грешно потребителско име или парола.') : t.replace(/^ebfu\.net says: /, 'ebfu.net: ')) + (j.refused && recentFails().length === 1 ? ' ' + I18N.tr('Остава ви 1 опит. После входът спира за 30 минути, за да не се заключи профилът ви в ebfu.net.') : ''), 'err'); return; }   // (two refused: the form says it stops)
+    if (!j.ok) { const t = await ebfuWhy(j); renderAccount(true); if (recentFails().length < 2) accSay(t, 'err'); return; }   // (two refused: the form says it stops)
     ebfuSession(j);
     const { error } = await SB.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
     if (error) throw error;
@@ -10309,11 +10330,11 @@ async function onAccountSubmit(form){
       const { data, error } = await SB.auth.signUp({ email: f.get('email'), password: f.get('password'),
         options: { data: { display_name: String(f.get('name')).trim() }, emailRedirectTo: redirectTo() } });
       if (error) throw error;
-      accSay(data.session ? 'Профилът е създаден. Администраторът ще го одобри, за да можете да качвате клипове.' : 'Проверете имейла си и отворете линка за потвърждение. След това администраторът може да одобри профила ви.', 'ok');
+      accSay(data.session ? 'Профилът е създаден. Сайтът ще се отвори, щом администраторът го одобри.' : 'Проверете имейла си и отворете линка за потвърждение. След това администраторът може да одобри профила ви.', 'ok');
     } else if (form.id === 'pwForm') {
       const { error } = await SB.auth.updateUser({ password: f.get('password') });
       if (error) throw error;
-      RECOVERY = false; renderAccount(true);
+      RECOVERY = false; lockCheck(); renderAccount(true);
     }
   } catch (e) { accSay(authErr(e), 'err'); }
   finally { btn.disabled = false; }
@@ -12714,9 +12735,6 @@ function initUI(){
     if (e.target.closest('[data-avrm]')) { avRemove(); return; }
     const tab = e.target.closest('[data-tab]'); if (tab) { ACC_TAB = tab.dataset.tab; renderAccount(true);
       const g = $('#accountBox .gate'), f = g && g.querySelector('.gbody input'); if (g) g.scrollTop = 0; if (f) f.focus({ preventScroll: true }); return; }
-    if (e.target.closest('[data-gclose]')) { gateClose(); return; }
-    const show = e.target.closest('[data-gshow]');
-    if (show) { const i = show.parentElement.querySelector('input'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; show.textContent = on ? 'Скрий' : 'Покажи'; show.setAttribute('aria-pressed', on); i.focus(); return; }
     if (e.target.id === 'btnLogout') { await SB.auth.signOut({ scope: 'local' }); return; }   // (this device only: the phone's app, Safari and the computer each keep their own login)
     if (e.target.id === 'btnEbfuOff') { EBFU = null; ebfuForget(); saveJSON(EBFU_KEY, null); return ebfuSay('Връзката с ebfu.net на това устройство е прекъсната.', 'ok'); }
     if (e.target.id === 'btnForgot') {
@@ -12733,7 +12751,7 @@ function initUI(){
 
   $('#btnRefresh').addEventListener('click', () => loadNews(true));
 }
-function autoCheck(){ loadNews(false); loadMatchIndex(); }
+function autoCheck(){ if (locked()) return; loadNews(false); loadMatchIndex(); }
 
 // the language switch: Bulgarian ⇄ English, remembered on this device (the page starts again in the other language)
 function drawLangBtn(){
