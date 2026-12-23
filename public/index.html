@@ -5171,44 +5171,58 @@ function rlObserve(list){
 // moment has to read that index again before it can show anything. So Кадри keep one <video> for each recording and
 // move it into the slide shown: the next moment of the same match only jumps there. The next two recordings are
 // opened in the background, at their moment, while this one plays. At most 3 are kept; the rest are let go.
-const RL_POOL = new Map();   // the recording's address → its <video>, the latest used last
+// That is the way for marking the halves, and for a recording the site can't cut. Otherwise a moment is a small file of
+// its own (/ebfu/clip: the same picture and sound, its time from 0), so it shows at once; the next two and the one
+// before wait in their slides, their first picture already there when the swipe brings them in.
+const RL_POOL = new Map();   // the recording's (or the moment's) address → its <video>, the latest used last
 function rlHold(){
   let h = document.getElementById('rlpool');
   if (!h) { h = document.createElement('div'); h.id = 'rlpool'; h.setAttribute('aria-hidden', 'true'); document.body.appendChild(h); }
   return h;
 }
-function rlVid(src){
+const RL_WHOLE = new Set();   // the recordings that can't be cut: played whole
+let RL_ON = null, RL_NEXT = 0;
+const rlClip = it => { const src = rlSrc(it.x.at.rec); return src && !RL_WHOLE.has(src) ? '/ebfu/clip?u=' + encodeURIComponent(src) + '&a=' + Math.round(it.a * 10) / 10 + '&b=' + Math.round(it.b * 10) / 10 : ''; };
+function rlVid(src, whole){   // whole: src is a moment's own file, cut from this recording
   let v = RL_POOL.get(src);
   if (v) { RL_POOL.delete(src); RL_POOL.set(src, v); return v; }
   v = document.createElement('video');
   v.className = 'rvid'; v.muted = REELS.muted !== false; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
   v.dataset.src = src;
   let tried = false;
-  v.addEventListener('error', () => { if (!tried && v.dataset.src) { tried = true; v.src = '/ebfu/file?u=' + encodeURIComponent(src); v.load(); } });
-  v.addEventListener('loadedmetadata', () => { const t = v._rl ? v._rl.a : v._cue; if (t != null) v.currentTime = t; });
+  if (whole) v._whole = whole;
+  v.addEventListener('error', () => {
+    if (!whole || !v.dataset.src) return;
+    if (!tried) { tried = true; setTimeout(() => { if (v.dataset.src) { v.src = src + '&again=1'; v.load(); if (v === RL_ON) v.play().catch(() => {}); } }, 600); return; }
+    // (twice: the whole recording plays instead)
+    RL_WHOLE.add(whole); rlDrop(src, v); if (REELS.open) rlStart();
+  });
+  if (!whole) v.addEventListener('error', () => { if (!tried && v.dataset.src) { tried = true; v.src = '/ebfu/file?u=' + encodeURIComponent(src); v.load(); } });
+  v.addEventListener('loadedmetadata', () => { const t = v._rl ? v._rl.a : v._cue; if (t != null && (t || v.currentTime)) v.currentTime = t; });
   rlVidWire(v);
   v.src = src;
   rlHold().appendChild(v);
   RL_POOL.set(src, v);
   return v;
 }
+function rlDrop(src, v){ RL_POOL.delete(src); if (v === RL_ON) RL_ON = null; v._rl = null; v.pause(); v.removeAttribute('src'); delete v.dataset.src; v.load(); v.remove(); }
 function rlLetGo(keep){
-  for (const [src, v] of RL_POOL) {
-    if (RL_POOL.size <= 3) break;
-    if (keep.has(src)) continue;
-    v.pause(); v.removeAttribute('src'); delete v.dataset.src; v.load(); v.remove(); RL_POOL.delete(src);
+  for (const [src, v] of [...RL_POOL]) {
+    if (RL_POOL.size <= 4) break;
+    if (!keep.has(src)) rlDrop(src, v);
   }
 }
 function rlPoolClear(){
-  for (const v of RL_POOL.values()) { v.pause(); v.removeAttribute('src'); delete v.dataset.src; v.load(); v.remove(); }
-  RL_POOL.clear();
+  clearTimeout(RL_NEXT);
+  for (const [src, v] of [...RL_POOL]) rlDrop(src, v);
 }
 const rlPark = () => { const h = rlHold(); for (const v of RL_POOL.values()) { if (v.parentNode !== h) h.appendChild(v); v._rl = null; } };
 // the listeners, once for each <video>: they act on the slide it is in now (v._rl: { a, b, root }; a = b = null: the whole recording)
 function rlVidWire(v){
-  const R = () => v._rl, paint = () => { const r = R(); if (r) r.root.classList.toggle('paused', v.paused); };
+  const R = () => v._rl, paint = () => { const r = R(); if (r && (!v._whole || v === RL_ON)) r.root.classList.toggle('paused', v.paused); };
   v.addEventListener('play', paint); v.addEventListener('pause', paint);
-  v.addEventListener('waiting', () => { const r = R(); if (r) r.root.classList.add('loading'); });
+  v.addEventListener('ended', () => { if (v._whole && v === RL_ON) { v.currentTime = 0; v.play().catch(() => {}); } });
+  v.addEventListener('waiting', () => { const r = R(); if (r && (!v._whole || v === RL_ON)) r.root.classList.add('loading'); });
   v.addEventListener('playing', () => { const r = R(); if (r) r.root.classList.remove('loading'); });
   v.addEventListener('timeupdate', () => {
     const r = R(); if (!r) return;
@@ -5257,7 +5271,7 @@ function rlUse(v, a, b, root){
   const slot = root.querySelector('.rvslot');
   if (slot && v.parentNode !== slot) slot.appendChild(v);
   v._rl = { a, b, root }; v._cue = null;
-  root.classList.toggle('paused', v.paused);
+  root.classList.toggle('paused', v.paused && (!v._whole || v === RL_ON));
   if (a != null && v.readyState >= 1 && (v.currentTime < a - 1 || v.currentTime > b)) v.currentTime = a;
   const seek = root.querySelector('.rseek'), sp = root.querySelector('.rspeed');
   if (seek) seek.oninput = () => { const lo = a ?? 0, hi = b ?? (v.duration || 0), t = lo + (seek.value / 1000) * (hi - lo); if (a == null) rlJump(v, t); else v.currentTime = t; };
@@ -5290,23 +5304,48 @@ function rlStart(keep){
     if (slide && !src) { wait.hidden = false; wait.innerHTML = rlWaitMsg(it); rlNeedConnect(it.m); }
     else if (slide) {
       wait.hidden = true;
-      on = rlVid(src); held.add(src);
-      const here = keep && on._rl && on._rl.root === slide;
-      rlUse(on, it.a, it.b, slide);
-      if (REELS.muted === false) on.muted = false;
+      const clip = rlClip(it), id = clip || src;
+      on = rlVid(id, clip ? src : ''); held.add(id);
+      const here = keep && RL_ON === on && on._rl && on._rl.root === slide;
+      RL_ON = on;
+      if (on.readyState < 3) slide.classList.add('loading');
+      clip ? rlUse(on, 0, it.b - it.a, slide) : rlUse(on, it.a, it.b, slide);
+      on.muted = REELS.muted !== false;
       if (!here) on.play().catch(() => { on.muted = true; on.play().catch(() => {}); });
     }
   }
-  for (const v of RL_POOL.values()) if (v !== on && !(REELS.setup && v._rl)) { v.pause(); if (v._rl && v._rl.root.classList.contains('rev')) { rlHold().appendChild(v); v._rl = null; } }
-  for (let j = REELS.i + 1; j < Math.min(REELS.items.length, REELS.i + 8) && held.size < 3; j++) {
-    const x = REELS.items[j];
-    if (x.type !== 'ev' || EVBAD[x.x.ref]) continue;
-    const s = rlSrc(x.x.at.rec);
-    if (!s || held.has(s)) continue;
-    held.add(s);
-    rlCue(rlVid(s), x.a);
-  }
+  if (!on) RL_ON = null;
+  for (const v of RL_POOL.values()) if (v !== on && !(REELS.setup && v._rl)) { v.pause(); if (v._whole) { if (v._rl) v._rl.root.classList.remove('paused', 'loading'); continue; } if (v._rl && v._rl.root.classList.contains('rev')) { rlHold().appendChild(v); v._rl = null; } }
+  // the next two moments and the one before; once this one plays, so they don't slow it down
+  const can = j => { const x = REELS.items[j]; return x && x.type === 'ev' && !EVBAD[x.x.ref] && rlSrc(x.x.at.rec); }, ready = [];
+  for (let j = REELS.i + 1; j < Math.min(REELS.items.length, REELS.i + 8) && ready.length < 2; j++) if (can(j)) ready.push(j);
+  if (can(REELS.i - 1)) ready.push(REELS.i - 1);
+  for (const j of ready) held.add(rlClip(REELS.items[j]) || rlSrc(REELS.items[j].x.at.rec));
   rlLetGo(held);
+  clearTimeout(RL_NEXT);
+  if (REELS.setup) return;
+  const t0 = Date.now(), go = () => {
+    if (!REELS.open || REELS.setup || RL_AWAY || $('#reels').classList.contains('away')) return;
+    if (on && RL_ON === on && on.readyState < 3 && Date.now() - t0 < 4000) { RL_NEXT = setTimeout(go, 150); return; }
+    for (const j of ready) rlReady(j);
+    rlLetGo(held);
+  };
+  RL_NEXT = setTimeout(go, on ? 150 : 0);
+}
+// a moment near the one shown, made ready in its own slide: opened, its first picture drawn (a phone loads nothing of a
+// video until it is played: it starts without sound and stops at once)
+function rlReady(j){
+  const x = REELS.items[j], list = $('#reels .rlist'), src = x && rlSrc(x.x.at.rec), clip = src && rlClip(x);
+  if (!src || !list) return;
+  if (!clip) { if (j > REELS.i) rlCue(rlVid(src), x.a); return; }
+  const slide = list.children[j] && list.children[j].querySelector('.rev'), v = rlVid(clip, src);
+  if (!slide || v === RL_ON) return;
+  if (!v._rl || v._rl.root !== slide) rlUse(v, 0, x.b - x.a, slide);
+  const wait = slide.querySelector('.rwait'); if (wait) wait.hidden = true;
+  if (v._primed) return;
+  v._primed = true; v.muted = true;
+  const stop = () => { if (v !== RL_ON) { v.pause(); if (v.currentTime) v.currentTime = 0; } };
+  v.play().then(stop, () => {});
 }
 const rlClock = t => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 const rlVideo = () => $('#reels .rsetup .rvid') || $(`#reels [data-rli="${REELS.i}"] .rvid`);
@@ -5336,7 +5375,7 @@ function rlFullscreen(){
       range: { start: x.a, end: x.b, label: x.x.e.min ? x.x.e.min + "'" : 'Момент' } }; });
   RL_POOL.forEach(v => v.pause());
   $('#reels').classList.add('away');
-  VPlayer.open({ items, index: start, at: v0 && cur && cur.type === 'ev' ? Math.max(cur.a, v0.currentTime) : items[start].range.start, vswipe: true,
+  VPlayer.open({ items, index: start, at: v0 && cur && cur.type === 'ev' ? Math.max(cur.a, v0.currentTime + (v0._whole ? cur.a : 0)) : items[start].range.start, vswipe: true,
     onClose: (silent, at) => {
       const box = $('#reels'); if (box) box.classList.remove('away');
       if (!REELS.open) return;

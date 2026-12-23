@@ -11,6 +11,7 @@
 //                                 members only), including its subfolders, so a whole folder can be added at once.
 //   /drive/video?id=...           a Google Drive clip of the site's own videos, streamed (with seeking) to the page's
 //                                 own player: Google gives the file to a server but refuses it to another site's page.
+//   /ebfu/clip?u=...&a=...&b=...  one moment of a club's full-match recording, as a small MP4 of its own (Кадри)
 //   POST /ebfu/photo              the member's own profile photo in ebfu.net
 //   POST /ebfu/main               the member's coming matches and the referees' team in each
 //   POST /ebfu/history, /ebfu/doc  the member's own matches (ebfu.net's История) and their reports, read with their session
@@ -35,6 +36,7 @@ export default {
     if (url.pathname === '/selftest') return handleSelftest(url, ctx);
     if (url.pathname === '/logo') return handleLogo(request, url, ctx);
     if (url.pathname === '/ebfu/file') return handleEbfuFile(request, url);
+    if (url.pathname === '/ebfu/clip') return handleEbfuClip(request, url, ctx);
     if (url.pathname.startsWith('/ebfu/')) return handleEbfu(request, url, env);
     if (url.pathname === '/drive/list') return handleDrive(request, env);
     if (url.pathname === '/drive/video') return handleDriveVideo(request, url, env, ctx);
@@ -1375,6 +1377,230 @@ async function handleEbfuFile(request, url) {
   h.set('Cache-Control', 'private, max-age=3600');
   h.set('X-Content-Type-Options', 'nosniff');
   return new Response(request.method === 'HEAD' ? null : up.body, { status: up.status, headers: h });
+}
+/* ---------------- /ebfu/clip: one moment of a club's full-match recording ----------------
+   A recording is the whole match in one file: several GB, with an index of all of it to be read before anything shows,
+   so going from one moment to the next took very long on a phone. This answers with a small MP4 of the moment alone
+   (u: the recording, a–b: seconds into it), its time starting at a. The pictures and the sound are not touched: they lie
+   next to each other in the recording, so that part of it is passed on as it is, after a short index written for it.
+   Of the recording's index only the entries of the moment are read. A recording it can't do this with (another kind of
+   file): 415, and the page plays the whole recording, as before. */
+const CLIP_MAX = 15 * 60, CLIP_BYTES = 400e6;
+const clipNo = m => Object.assign(new Error(m), { clip: true });
+const clipCat = list => { let n = 0; for (const x of list) n += x.length; const o = new Uint8Array(n); n = 0; for (const x of list) { o.set(x, n); n += x.length; } return o; };
+const clipView = u => new DataView(u.buffer, u.byteOffset, u.byteLength);
+const clipU32 = (...n) => { const o = new Uint8Array(n.length * 4), v = clipView(o); n.forEach((x, i) => v.setUint32(i * 4, x >>> 0)); return o; };
+const clipBox = (type, ...parts) => { const body = clipCat(parts); return clipCat([clipU32(body.length + 8), Uint8Array.from(type, c => c.charCodeAt(0)), body]); };
+function clipHead(b, o) {   // a box's size and type at o
+  const v = clipView(b); let size = v.getUint32(o), head = 8;
+  if (size === 1) { size = v.getUint32(o + 8) * 4294967296 + v.getUint32(o + 12); head = 16; }
+  return { size, head, type: String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]) };
+}
+// read(at, length) gives that part of the file (shorter at its end); it is asked for 64 KB or more, so small neighbours come along
+export function clipReader(read) {
+  let blocks = [];
+  return async (at, len) => {
+    const hit = blocks.find(b => at >= b.at && at + len <= b.at + b.d.length);
+    if (hit) return hit.d.subarray(at - hit.at, at - hit.at + len);
+    const d = await read(at, Math.max(len, 65536));
+    if (d.length < len) throw clipNo('the file ends early');
+    blocks = [{ at, d }, ...blocks].slice(0, 8);
+    return d.subarray(0, len);
+  };
+}
+// the recording's index: where the tables of its picture and sound are, with the short ones read
+export async function clipIndex(read, total) {
+  const rd = clipReader(read);
+  const kids = async (at, end) => {
+    const out = {};
+    while (at + 8 <= end) {
+      const h = clipHead(await rd(at, Math.min(16, end - at)), 0);
+      if (h.size === 0) h.size = end - at;
+      if (h.size < h.head || at + h.size > end) throw clipNo('a broken box ' + h.type);
+      (out[h.type] = out[h.type] || []).push({ at: at + h.head, len: h.size - h.head, box: at, size: h.size });
+      at += h.size;
+      if (h.type === 'moov') break;
+    }
+    return out;
+  };
+  const top = await kids(0, total), moov = top.moov && top.moov[0];
+  if (!moov) throw clipNo('no index');
+  const mk = await kids(moov.at, moov.at + moov.len);
+  if (mk.mvex) throw clipNo('a fragmented file');
+  const whole = async (b, max = 6e6) => { if (b.size > max) throw clipNo('a table too long'); return (await rd(b.box, b.size)).slice(); };
+  const mvhd = await whole(mk.mvhd[0]), mv = clipView(mvhd), tracks = [];
+  for (const t of mk.trak || []) {
+    const tk = await kids(t.at, t.at + t.len), md = await kids(tk.mdia[0].at, tk.mdia[0].at + tk.mdia[0].len);
+    const hdlr = await whole(md.hdlr[0]), kind = String.fromCharCode(...hdlr.subarray(16, 20));
+    if ((kind !== 'vide' && kind !== 'soun') || tracks.some(x => x.kind === kind)) continue;
+    const mi = await kids(md.minf[0].at, md.minf[0].at + md.minf[0].len), st = await kids(mi.stbl[0].at, mi.stbl[0].at + mi.stbl[0].len);
+    const mdhd = await whole(md.mdhd[0]), scale = clipView(mdhd).getUint32(mdhd[8] === 1 ? 28 : 20);
+    // where its own time starts (an edit list: empty time first, then the start in the track)
+    let shift = 0, wait = 0;
+    const el = tk.edts && (await kids(tk.edts[0].at, tk.edts[0].at + tk.edts[0].len)).elst;
+    if (el) {
+      const e = await whole(el[0]), v = clipView(e), n = v.getUint32(12), w = e[8] === 1 ? 20 : 12;
+      const rows = Array.from({ length: Math.min(n, 4) }, (_, i) => { const o = 16 + i * w;
+        return w === 12 ? [v.getUint32(o), v.getInt32(o + 4)] : [Number(v.getBigUint64(o)), Number(v.getBigInt64(o + 8))]; });
+      if (rows[0] && rows[0][1] === -1) wait = rows.shift()[0] / mv.getUint32(mvhd[8] === 1 ? 28 : 20);
+      if (rows.length > 1 || n > 4) throw clipNo('an edited file');
+      if (rows[0]) shift = rows[0][1];
+    }
+    const chunks = (st.stco || st.co64)[0], sz = clipView((await rd(st.stsz[0].at + 4, 8)).slice()), cn = clipView((await rd(chunks.at + 4, 4)).slice()).getUint32(0);
+    tracks.push({ kind, scale, shift, wait, wide: !st.stco, stsz: st.stsz[0], same: sz.getUint32(0), count: sz.getUint32(4), stco: chunks, chunks: cn, tkhd: await whole(tk.tkhd[0]), mdhd, hdlr,
+      mhd: await whole((mi.vmhd || mi.smhd || mi.nmhd)[0]), dinf: await whole(mi.dinf[0]), stsd: await whole(st.stsd[0]),
+      stts: await whole(st.stts[0]), stsc: await whole(st.stsc[0]), ctts: st.ctts ? await whole(st.ctts[0]) : null, stss: st.stss ? await whole(st.stss[0]) : null });
+  }
+  if (!tracks.some(t => t.kind === 'vide')) throw clipNo('no picture');
+  return { mvhd, tracks };
+}
+// the samples of a table of runs (stts, ctts) for samples from..to, as runs again
+function clipRuns(t, from, to) {
+  const v = clipView(t), n = v.getUint32(12), out = [];
+  for (let i = 0, s = 0; i < n && s < to; i++) {
+    const c = v.getUint32(16 + i * 8), x = Math.max(s, from), y = Math.min(s + c, to);
+    if (y > x) out.push(y - x, v.getUint32(20 + i * 8));
+    s += c;
+  }
+  return out;
+}
+// the moment a–b: the index of its own (head) and the part of the recording to send after it (from, size)
+export async function clipBuild(read, ix, a, b) {
+  const picks = (await Promise.all(ix.tracks.map(async t => {
+    const stts = clipView(t.stts), n = stts.getUint32(12), { same, count } = t;
+    const t0 = Math.round((a - t.wait) * t.scale) + t.shift, t1 = Math.round((b - t.wait) * t.scale) + t.shift;
+    const at = want => {   // the last sample starting at or before a time of the track
+      let s = 0, time = 0;
+      for (let i = 0; i < n; i++) {
+        const c = stts.getUint32(16 + i * 8), d = stts.getUint32(20 + i * 8);
+        if (d && time + c * d > want) { const k = Math.max(0, Math.floor((want - time) / d)); return { s: s + k, time: time + k * d }; }
+        s += c; time += c * d;
+      }
+      return { s, time };
+    };
+    const first = at(Math.max(0, t0)), last = Math.min(count, at(Math.max(0, t1)).s + 2);
+    if (first.s >= count) { if (t.kind === 'vide') throw clipNo('after the end'); return null; }   // (the sound ends sooner: the picture alone)
+    let from = first.s;
+    if (t.kind === 'soun') from = Math.max(0, from - 2);   // (a little before, for the decoder to start cleanly)
+    else {
+      if (t.stss) {                                        // back to the key frame
+        const k = clipView(t.stss), m = k.getUint32(12); let lo = 0, hi = m - 1, best = 1;
+        // (a frame is shown later than it is decoded: the key frame must be shown by then too)
+        while (lo <= hi) { const mid = (lo + hi) >> 1, s = k.getUint32(16 + mid * 4); if (s - 1 <= from) { best = s; lo = mid + 1; } else hi = mid - 1; }
+        const shown = s => { let x = 0, time = 0;
+          for (let i = 0; i < n; i++) { const c = stts.getUint32(16 + i * 8), d = stts.getUint32(20 + i * 8); if (x + c > s) { time += (s - x) * d; break; } x += c; time += c * d; }
+          return time + (t.ctts ? (clipRuns(t.ctts, s, s + 1)[1] | 0) : 0); };
+        if (hi > 0 && shown(best - 1) > t0) best = k.getUint32(16 + (hi - 1) * 4);
+        from = best - 1;
+      }
+    }
+    let time = 0, s = 0;
+    for (let i = 0; i < n && s < from; i++) { const c = Math.min(stts.getUint32(16 + i * 8), from - s); time += c * stts.getUint32(20 + i * 8); s += c; }
+    // the chunks they are in
+    const sc = clipView(t.stsc), rows = sc.getUint32(12), parts = [];
+    let sample = 0;
+    for (let i = 0; i < rows && sample < last; i++) {
+      const c0 = sc.getUint32(16 + i * 12), per = sc.getUint32(20 + i * 12), desc = sc.getUint32(24 + i * 12), c1 = i + 1 < rows ? sc.getUint32(28 + i * 12) : t.chunks + 1;
+      if (!per) throw clipNo('an empty chunk');
+      let c = c0;
+      if (sample + (c1 - c0) * per <= from) { sample += (c1 - c0) * per; continue; }
+      if (from > sample) { const skip = Math.floor((from - sample) / per); c += skip; sample += skip * per; }
+      for (; c < c1 && sample < last; c++, sample += per) parts.push({ c, first: sample, x: Math.max(sample, from), y: Math.min(sample + per, last), desc });
+    }
+    if (!parts.length) throw clipNo('no samples');
+    const s0 = parts[0].first, w = t.wide ? 8 : 4, cN = parts[parts.length - 1].c - parts[0].c + 1;
+    const [sb, cb] = await Promise.all([same ? null : read(t.stsz.at + 12 + s0 * 4, (last - s0) * 4), read(t.stco.at + 8 + (parts[0].c - 1) * w, cN * w)]);
+    const sizes = same ? null : clipView(sb), size = i => same || sizes.getUint32((i - s0) * 4), co = clipView(cb);
+    for (const p of parts) {
+      const o = (p.c - parts[0].c) * w;
+      p.at = t.wide ? co.getUint32(o) * 4294967296 + co.getUint32(o + 4) : co.getUint32(o);
+      for (let i = p.first; i < p.x; i++) p.at += size(i);
+      p.end = p.at; for (let i = p.x; i < p.y; i++) p.end += size(i);
+    }
+    return { t, from, last, time, parts, size, t0: Math.max(0, t0) };
+  }))).filter(Boolean);
+  let lo = Infinity, hi = 0;
+  for (const p of picks) for (const c of p.parts) { lo = Math.min(lo, c.at); hi = Math.max(hi, c.end); }
+  if (hi - lo > CLIP_BYTES) throw clipNo('its parts are far from each other');
+  const dur = Math.round((b - a) * 1000), full = new Uint8Array(4);
+  const make = base => {
+    const traks = picks.map(({ t, from, last, time, parts, size, t0 }) => {
+      const tkhd = t.tkhd.slice(), mdhd = t.mdhd.slice(), n = last - from;
+      const tv = clipView(tkhd), dv = clipView(mdhd), long = [];
+      tkhd[8] === 1 ? (tv.setUint32(36, 0), tv.setUint32(40, dur)) : tv.setUint32(28, dur);
+      const stts = clipRuns(t.stts, from, last); let md = 0; for (let i = 0; i < stts.length; i += 2) md += stts[i] * stts[i + 1];
+      mdhd[8] === 1 ? (dv.setUint32(32, 0), dv.setUint32(36, md)) : dv.setUint32(24, md);
+      const stsz = new Uint8Array(12 + n * 4), sv = clipView(stsz); sv.setUint32(8, n);
+      for (let i = 0; i < n; i++) sv.setUint32(12 + i * 4, size(from + i));
+      const stsc = []; parts.forEach((p, i) => { const l = stsc.length; if (!l || stsc[l - 2] !== p.y - p.x || stsc[l - 1] !== p.desc) stsc.push(i + 1, p.y - p.x, p.desc); });
+      const tables = [t.stsd, clipBox('stts', full, clipU32(stts.length / 2, ...stts))];
+      if (t.ctts) { const r = clipRuns(t.ctts, from, last); tables.push(clipBox('ctts', t.ctts.subarray(8, 12), clipU32(r.length / 2, ...r))); }
+      if (t.stss) { const v = clipView(t.stss), m = v.getUint32(12); for (let i = 0; i < m; i++) { const s = v.getUint32(16 + i * 4) - 1; if (s >= last) break; if (s >= from) long.push(s - from + 1); } tables.push(clipBox('stss', full, clipU32(long.length, ...long))); }
+      tables.push(clipBox('stsc', full, clipU32(stsc.length / 3, ...stsc)), clipBox('stsz', stsz), clipBox('stco', full, clipU32(parts.length, ...parts.map(p => p.at - lo + base))));
+      return clipBox('trak', tkhd, clipBox('edts', clipBox('elst', full, clipU32(1, dur, Math.max(0, t0 - time), 0x10000))),
+        clipBox('mdia', mdhd, t.hdlr, clipBox('minf', t.mhd, t.dinf, clipBox('stbl', ...tables))));
+    });
+    const mvhd = ix.mvhd.slice(), mv = clipView(mvhd);
+    mvhd[8] === 1 ? (mv.setUint32(28, 1000), mv.setUint32(32, 0), mv.setUint32(36, dur)) : (mv.setUint32(20, 1000), mv.setUint32(24, dur));
+    return clipCat([clipBox('ftyp', Uint8Array.from('isom\0\0\x02\0isomiso2mp41', c => c.charCodeAt(0))), clipBox('moov', mvhd, ...traks), clipU32(hi - lo + 8), Uint8Array.from('mdat', c => c.charCodeAt(0))]);
+  };
+  return { head: make(make(0).length), from: lo, size: hi - lo };
+}
+const CLIP_IX = new Map();   // the indexes read last, for the next moments of the same matches
+async function clipOf(u, a, b, ctx) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const key = new Request(`https://refvideos.pages.dev/__ebfu_clip/1/${id}/${a}-${b}`);
+  const hit = cache && await cache.match(key);
+  if (hit) return { head: new Uint8Array(await hit.arrayBuffer()), from: Number(hit.headers.get('X-From')), size: Number(hit.headers.get('X-Size')) };
+  const read = async (at, len) => {
+    const r = await ebfuUpstream(u, `bytes=${at}-${at + len - 1}`);
+    if (!r || r.status !== 206) { if (r && r.body) r.body.cancel().catch(() => {}); if (r && r.status === 200) throw clipNo('no ranges'); throw new Error('ebfu.net did not answer'); }
+    read.total = Number((r.headers.get('Content-Range') || '').split('/')[1]) || read.total;
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  let ix = CLIP_IX.get(id);
+  if (!ix) {
+    const start = await read(0, 262144);
+    if (!read.total) throw clipNo('no length');
+    ix = clipIndex(async (at, len) => at + len <= start.length ? start.subarray(at, at + len) : read(at, Math.min(len, read.total - at)), read.total);
+    CLIP_IX.set(id, ix); ix.catch(() => CLIP_IX.delete(id));
+    if (CLIP_IX.size > 6) CLIP_IX.delete(CLIP_IX.keys().next().value);
+  }
+  const c = await clipBuild(read, await ix, a, b);
+  if (cache) ctx.waitUntil(cache.put(key, new Response(c.head, { headers: { 'Cache-Control': 'public, max-age=21600', 'X-From': String(c.from), 'X-Size': String(c.size) } })));
+  return c;
+}
+export async function handleEbfuClip(request, url, ctx) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
+  const u = url.searchParams.get('u') || '', a = Number(url.searchParams.get('a')), b = Number(url.searchParams.get('b'));
+  if (!EBFU_FILE.test(u)) return text('Not an ebfu.net video', 400);
+  if (!(a >= 0 && b > a && b - a <= CLIP_MAX)) return text('Not a moment', 400);
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site && site !== 'same-origin' && site !== 'none') return text('Only from this site', 403);
+  let c;
+  try { c = await clipOf(u, a, b, ctx); }
+  catch (e) { return e.clip || e instanceof TypeError || e instanceof RangeError ? text('Not a recording to cut: ' + e.message, 415) : text(e.message, 502); }
+  const hl = c.head.length, total = hl + c.size, m = (request.headers.get('Range') || '').match(/^bytes=(\d*)-(\d*)$/), part = m && (m[1] || m[2]);
+  const h = new Headers({ 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  let x = 0, y = total - 1;
+  if (part) {
+    if (m[1]) { x = +m[1]; if (m[2]) y = Math.min(y, +m[2]); } else x = Math.max(0, total - +m[2]);
+    if (x > y) { h.set('Content-Range', 'bytes */' + total); return new Response(null, { status: 416, headers: h }); }
+    y = Math.min(y, x + EBFU_PIECE - 1);
+    h.set('Content-Range', `bytes ${x}-${y}/${total}`);
+  }
+  h.set('Content-Length', String(y - x + 1));
+  const status = part ? 206 : 200;
+  if (request.method === 'HEAD') return new Response(null, { status, headers: h });
+  if (y < hl) return new Response(c.head.slice(x, y + 1), { status, headers: h });
+  const up = await ebfuUpstream(u, `bytes=${c.from + Math.max(0, x - hl)}-${c.from + y - hl}`);
+  if (!up || up.status !== 206) return text('ebfu.net did not answer', 502);
+  if (x >= hl) return new Response(up.body, { status, headers: h });
+  const { readable, writable } = typeof FixedLengthStream !== 'undefined' ? new FixedLengthStream(y - x + 1) : new TransformStream();
+  const done = (async () => { const w = writable.getWriter(); await w.write(c.head.slice(x)); w.releaseLock(); await up.body.pipeTo(writable); })().catch(() => {});
+  if (ctx && ctx.waitUntil) ctx.waitUntil(done);
+  return new Response(readable, { status, headers: h });
 }
 // what ebfu.net answers for a recording: the start, and the place where playing failed (at: 0–1 of the file)
 async function ebfuProbe(u, at) {
