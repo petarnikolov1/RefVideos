@@ -15,10 +15,12 @@
 <link rel="preload" href="/fonts/sofia-sans-condensed-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   /* before the first paint: the language chosen on this device, and the chalk lines drawn once per visit */
+  /* Android's own install window, kept for the install bar (it can be offered before the page's script runs) */
+  addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); window.BIP = e; });
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=ad974ca3"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=03328679"><\/script>');
     if (location.hash === '#account' && !Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
@@ -1267,6 +1269,46 @@
      the page first loads (#splash, gone once the section on screen has something to show), and inside a section that
      waits for its data (.loadmark, which fades in only after a moment, so a quick load never flashes it). With reduced
      motion the mark stands still. (If the page's script never ran, the splash still steps aside after 20 s.) */
+  /* the invitation to put the site on the home screen (phones only): a bar over the tab bar in Новини, and at the foot of the
+     sign-in screen's first step, there in that screen's own colour, which Safari's bar takes too; and a sheet with the steps */
+  #instBar{display:none}
+  @media (max-width:759px){
+    body.inst[data-view="bg"] #instBar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:29;display:flex;align-items:stretch;background:#1d6b43;color:#fff;transition:transform .2s ease}
+    body.inst[data-view="bg"].typing #instBar{transform:translateY(calc(110% + 62px + env(safe-area-inset-bottom)))}
+    #instBar button{border:0;border-radius:0;background:none;color:inherit;min-height:48px;font:650 15.5px/1.2 var(--f-body)}
+    #instBar .ibgo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 4px 0 16px;text-align:left}
+    #instBar .ibx{flex:0 0 48px;padding:0;display:grid;place-items:center}
+    #instBar svg{width:22px;height:22px;flex:0 0 auto}
+    #instBar button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+    body.inst[data-view="bg"] main.wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+    body.inst[data-view="bg"] :is(#toast,.updbar){bottom:calc(124px + env(safe-area-inset-bottom))}
+    body.inst[data-view="bg"] #vBulk{bottom:calc(118px + env(safe-area-inset-bottom))}
+  }
+  @media (max-width:759px){
+    body.inst[data-view="account"]:has(.gate[data-step="start"]) #instBar{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;align-items:stretch;padding-bottom:max(4px,env(safe-area-inset-bottom) - 14px);background:#0b2a1e;border-top:1px solid #28473a;color:#fff}
+    body.inst .gate[data-step="start"] .gin{padding-bottom:calc(61px + max(4px,env(safe-area-inset-bottom) - 14px))}
+  }
+  @media (max-width:759px) and (prefers-color-scheme:dark){ body.inst[data-view="bg"] #instBar{background:#1a5a3c} }
+  #instBar svg,#instDlg svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #instDlg{width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--text);overflow-y:auto;overscroll-behavior:contain}
+  #instDlg::backdrop{background:rgba(5,20,13,.6)}
+  #instDlg .igrab{height:24px;margin:-10px -20px 0;padding-top:10px;touch-action:none}
+  #instDlg .igrab::before{content:"";display:block;width:36px;height:4px;margin:0 auto;border-radius:2px;background:var(--line)}
+  #instDlg .ihead{display:flex;align-items:center;gap:14px;margin:8px 0 10px}
+  #instDlg .ihead img{width:56px;height:56px;flex:0 0 auto}
+  #instDlg h2{margin:0;font:800 24px/1.1 var(--f-head)}
+  #instDlg .ihead p{margin:4px 0 0;font-size:15px;line-height:1.35;color:var(--muted)}
+  #instDlg ol{list-style:none;margin:0 0 14px;padding:0}
+  #instDlg li{display:flex;align-items:center;gap:14px;padding:13px 0}
+  #instDlg li+li{border-top:1px solid var(--line)}
+  #instDlg .ino{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 15px/1 var(--f-body)}
+  #instDlg .itx{flex:1;min-width:0;display:grid;gap:2px}
+  #instDlg .itx b{font-size:16.5px;line-height:1.25;font-weight:700}
+  #instDlg .itx span{font-size:14.5px;line-height:1.35;color:var(--muted)}
+  #instDlg .iic{flex:0 0 42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--chip);color:var(--accent)}
+  #instDlg .iic svg{width:23px;height:23px}
+  #instDlg .iok{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:700 16.5px/1 var(--f-body)}
+  @media (prefers-reduced-motion:no-preference){ #instDlg[open]{animation:instup .28s cubic-bezier(.2,.8,.2,1)} @keyframes instup{from{transform:translateY(100%)}} }
   #splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
     background:var(--bg);color:var(--rule);transition:opacity .25s ease;animation:splashoff .3s ease 20s forwards}
   #splash.gone{opacity:0;pointer-events:none}
@@ -3418,6 +3460,7 @@ function applyView(){
   FB.backFrom = was && !FB.match && VIEW === 'results' ? was.id : null;
   if (!FB.backFrom && !FB.match) FB.listY = null;   // kept while on the match page, for the way back
   if (VIEW === 'admin' && !isAdmin() && AUTH !== 'loading') VIEW = 'account';
+  document.body.dataset.view = VIEW;
   $('#view-news').hidden = !(VIEW === 'bg' || VIEW === 'world');
   document.querySelector('main').classList.toggle('wide', VIEW === 'bg' || VIEW === 'world');
   $('#view-videos').hidden = VIEW !== 'videos';
@@ -12359,9 +12402,81 @@ function artUpload(s){
   }
 }
 
+/* ======================= ON THE HOME SCREEN ======================= */
+// On a phone, in Новини (over the tab bar) and on the sign-in screen: "Натисни тук, за да свалиш eRefBG". On Android a tap opens the phone's own install window;
+// iPhone has none for sites, so a sheet shows where to tap in this browser. × puts the bar away for 30 days; it never shows
+// in the site opened from the home screen.
+const INST_KEY = 'bgRefWatch.instOff', INST_REST = 30 * 864e5;
+const INST_IC = {
+  down: '<path d="M12 4v10M8 10.5l4 4 4-4M4.5 15.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3.5"/>',
+  x: '<path d="M7 7l10 10M17 7L7 17"/>',
+  lines: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  share: '<path d="M12 15V3.5M8.5 6.8L12 3.5l3.5 3.3M8 10H6a1.5 1.5 0 0 0-1.5 1.5v7.5A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7.5A1.5 1.5 0 0 0 18 10h-2"/>',
+  more: '<path d="M6 9.5l6 6 6-6"/>',
+  add: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  dots: '<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3.2"/>',
+  safari: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+};
+const instIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${INST_IC[k]}</svg>`;
+// which phone and browser: the steps differ (Safari 27 moved Share behind the three lines by the address; Safari 26 has it
+// in its bar or behind •••). Safari's own version is in "Version/"; an app's built-in browser has no "Safari/" at all.
+function instKind(ua, touchMac){
+  if (/Android/i.test(ua)) return 'android';
+  if (!/iPhone|iPad|iPod/.test(ua) && !touchMac) return '';
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua)) return 'ios-other';
+  const v = /Version\/(\d+)/.exec(ua);
+  if (!v || !/Safari\//.test(ua) || /FBA[NV]|Instagram|Viber|GSA\//.test(ua)) return 'ios-app';
+  return Number(v[1]) >= 27 ? 'ios27' : Number(v[1]) >= 26 ? 'ios26' : 'ios';
+}
+const INST_ADD = ['Избери „Add to Home Screen“', 'После натисни „Add“ горе вдясно и готово', 'add'];
+const INST_MORE = ['Натисни „View More“', 'Бутонът със стрелка надолу', 'more'];
+const INST_STEPS = {
+  ios27: [['Натисни трите линии', 'Вляво от адреса в Safari', 'lines'], ['Избери „Share“', 'Горе в менюто', 'share'], INST_MORE, INST_ADD],
+  ios26: [['Натисни „Share“', 'Ако не го виждаш, първо натисни ••• до адреса', 'share'], INST_MORE, INST_ADD],
+  ios: [['Натисни „Share“', 'Квадратът със стрелка в лентата на Safari', 'share'], ['Превърти менюто надолу', 'Търси „Add to Home Screen“', 'more'], INST_ADD],
+  'ios-other': [['Натисни „Share“', 'Квадратът със стрелка до адреса', 'share'], ['Превърти менюто надолу', 'Ако има „View More“, натисни го', 'more'], INST_ADD],
+  'ios-app': [['Отвори сайта в Safari', 'От менюто на това приложение, „Open in Safari“ или „Open in browser“', 'safari'], ['Натисни пак същата лента', 'Там ще видиш следващите стъпки', 'down']],
+  android: [['Отвори менюто на браузъра', 'Обикновено трите точки до адреса', 'dots'], ['Избери „Инсталиране“', 'Или „Добавяне към началния екран“', 'add'], ['Потвърди', 'Иконата се появява при другите приложения', 'ok']],
+};
+const instHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function instBar(){
+  const kind = instKind(navigator.userAgent, /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (!kind || instHome() || Date.now() - (Number(loadJSON(INST_KEY)) || 0) < INST_REST) return;
+  const bar = document.createElement('div'); bar.id = 'instBar';
+  bar.innerHTML = `<button class="ibgo" type="button">${instIc('down')}<span>Натисни тук, за да свалиш eRefBG</span></button><button class="ibx" type="button" aria-label="Скрий поканата">${instIc('x')}</button>`;
+  $('header.top').after(bar);
+  document.body.classList.add('inst');
+  const off = () => { document.body.classList.remove('inst'); bar.remove(); };
+  bar.querySelector('.ibx').addEventListener('click', () => { saveJSON(INST_KEY, Date.now()); off(); });
+  bar.querySelector('.ibgo').addEventListener('click', async () => {
+    const ev = window.BIP;
+    if (!ev) { instSheet(kind); return; }
+    window.BIP = null;                             // the phone's window opens once per event; the browser sends a new one when it may be asked again
+    try { await ev.prompt(); } catch (e) { instSheet(kind); }
+  });
+  window.addEventListener('appinstalled', off);
+}
+function instSheet(kind){
+  let d = $('#instDlg');
+  if (!d) { d = document.createElement('dialog'); d.id = 'instDlg'; d.setAttribute('aria-labelledby', 'instT'); document.body.appendChild(d); }
+  d.innerHTML = `<div class="igrab"></div><div class="ihead"><img src="/icons/icon-192.png" alt="" width="56" height="56"><div><h2 id="instT">Свали eRefBG</h2><p>Отваря се на цял екран като приложение. Без App Store.</p></div></div>
+    <ol>${INST_STEPS[kind].map(([t, x, ic], i) => `<li><span class="ino" aria-hidden="true">${i + 1}</span><div class="itx"><b>${t}</b><span>${x}</span></div><span class="iic">${instIc(ic)}</span></li>`).join('')}</ol>
+    <button class="iok" type="button" autofocus>Разбрах</button>`;
+  if (kind === 'android') d.querySelector('.ihead p').textContent = 'Отваря се на цял екран като приложение. Без Google Play.';
+  d.onclick = e => { if (e.target === d || e.target.closest('.iok')) d.close(); };
+  // the sheet follows the finger down by its handle, and closes past a third of the way
+  const g = d.querySelector('.igrab'); let y0 = null;
+  g.onpointerdown = e => { y0 = e.clientY; g.setPointerCapture(e.pointerId); };
+  g.onpointermove = e => { if (y0 !== null) d.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; };
+  g.onpointerup = g.onpointercancel = e => { const far = y0 !== null && e.type === 'pointerup' && e.clientY - y0 > d.offsetHeight / 3; y0 = null; d.style.transform = ''; if (far) d.close(); };
+  d.showModal();
+}
+
 /* ======================= EVENTS & INIT ======================= */
 function initUI(){
   window.addEventListener('hashchange', applyView);
+  instBar();
   $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
   $('#acct').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view); });
   // on a phone the tab bar steps aside while typing, so it never covers a form or the keyboard's suggestions
