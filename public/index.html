@@ -1740,9 +1740,10 @@
   .vempty{display:grid;justify-items:start;gap:6px;margin:22px 0;padding:22px 20px;border:1.5px dashed var(--line);border-radius:14px}
   .vempty b{font:750 18px/1.2 var(--f-head)} .vempty>span{color:var(--muted);font-size:14px} .vempty button{margin-top:6px}
   /* the sign-in screen („Дума по дума“): the montage behind, the headline and the ways in at the bottom; the same in light and dark */
-  body:has(#view-account:not([hidden]) .gate){overflow:hidden}
+  /* (the page behind takes the screen's colour too: an iPhone shows it under Safari's bar and by the home line) */
+  html:has(#view-account:not([hidden]) .gate),body:has(#view-account:not([hidden]) .gate){background:#0a1f17;overflow:hidden}
   .gate{--night:#0a1f17;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--night);color:#fff;color-scheme:dark}
-  .gin{position:relative;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .gin{position:relative;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom) - 14px) env(safe-area-inset-left)}
   .gvid{position:absolute;left:0;right:0;top:0;height:min(133.4vw,68vh);overflow:hidden}
   .gvid video{width:100%;height:100%;object-fit:cover;display:block}
   .gvid::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(10 31 23/.62),rgb(10 31 23/0) 25%,rgb(10 31 23/0) 37%,rgb(10 31 23/.62) 65%,rgb(10 31 23/.93) 86%,var(--night))}
@@ -1752,7 +1753,7 @@
   .gate button{color:#fff}
   .gclose,.gback{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:rgb(6 34 20/.55)}
   .gclose svg,.gback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .gbody{position:relative;margin-top:auto;padding:0 20px 22px;display:flex;flex-direction:column;gap:14px}
+  .gbody{position:relative;margin-top:auto;padding:0 20px;display:flex;flex-direction:column;gap:14px}
   .ghead{--h:min(53px,13.59vw);margin:0;font:800 var(--h)/1 var(--f-body);letter-spacing:-.035em}
   .gl{display:block;white-space:nowrap} .gl.lt{font-weight:400} .gl.sm{font-size:.83em;line-height:1.1}
   .gw{display:inline-block}
@@ -1780,7 +1781,7 @@
   }
   @media (min-width:600px) and (max-aspect-ratio:1/1){ .gbody{padding-right:calc(100% - 540px)} .ghead{--h:76px} }
   @media (prefers-reduced-motion:no-preference){
-    .gw{animation:gword 14.43s cubic-bezier(.16,1,.3,1) calc(var(--i)*.45s) infinite backwards}
+    .gw{animation:gword 13.43s cubic-bezier(.16,1,.3,1) calc(var(--i)*.45s) infinite backwards}
     @keyframes gword{0%{opacity:0;transform:translateY(18px)}5%,95%{opacity:1;transform:none}100%{opacity:0;transform:none}}
   }
 </style>
@@ -7188,7 +7189,7 @@ function drawAccount(box){
     return;
   }
   if (USER) {
-    ACC_TAB = 'start';
+    ACC_TAB = 'start'; setTimeout(gateVideo, 0);
     const status = isAdmin() ? 'Администратор' : approved() ? 'Одобрен член — можете да гледате, качвате и коментирате клипове' : 'Чака одобрение от администратор';
     const viaEbfu = viaEbfuAddr(USER.email);
     box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || (viaEbfu ? 'Член' : USER.email))}</h2>${avCard()}
@@ -7261,12 +7262,14 @@ function drawGate(box){
 // at rest while another section is on screen
 const GATE_WIDE = matchMedia('(min-aspect-ratio: 1/1)'), GATE_STILL = matchMedia('(prefers-reduced-motion: reduce)');
 function gateVideo(){
-  const v = document.querySelector('#accountBox .gvid video'); if (!v) return;
+  const v = document.querySelector('#accountBox .gvid video'), on = !!v && VIEW === 'account';
+  for (const m of document.querySelectorAll('meta[name=theme-color]')) { m.dataset.own ||= m.content; m.content = on ? '#0a1f17' : m.dataset.own; }   // the phone's own bars
+  if (!v) return;
   const src = '/video/login-' + (GATE_WIDE.matches ? 'wide' : 'phone'), still = GATE_STILL.matches || !!(navigator.connection && navigator.connection.saveData);
   if (v.getAttribute('poster') !== src + '.jpg') { v.poster = src + '.jpg'; v.removeAttribute('src'); }
   v.muted = true;
   if (still || VIEW !== 'account') { v.pause(); return; }
-  if (v.getAttribute('src') !== src + '.mp4') v.src = src + '.mp4';
+  if (v.getAttribute('src') !== src + '.mp4?v=2') v.src = src + '.mp4?v=2';   // (v: raise it when the montage changes, browsers keep it a day)
   const q = v.play(); if (q) q.catch(() => { /* low power: the still picture stays */ });
 }
 GATE_WIDE.addEventListener('change', gateVideo); GATE_STILL.addEventListener('change', gateVideo);
