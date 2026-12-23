@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=03328679"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=b9fe18c6"><\/script>');
     if (location.hash === '#account' && !Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
   } catch (e) { /* no storage */ }
@@ -12422,7 +12422,7 @@ const instIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${INST_IC[k]}</
 // which phone and browser: the steps differ (Safari 27 moved Share behind the three lines by the address; Safari 26 has it
 // in its bar or behind •••). Safari's own version is in "Version/"; an app's built-in browser has no "Safari/" at all.
 function instKind(ua, touchMac){
-  if (/Android/i.test(ua)) return 'android';
+  if (/Android/i.test(ua)) return /; wv\)|FBA[NV]|FB_IAB|Instagram|Viber/.test(ua) ? 'and-app' : /SamsungBrowser/.test(ua) ? 'samsung' : /Firefox\//.test(ua) ? 'and-ff' : 'android';
   if (!/iPhone|iPad|iPod/.test(ua) && !touchMac) return '';
   if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua)) return 'ios-other';
   const v = /Version\/(\d+)/.exec(ua);
@@ -12437,7 +12437,10 @@ const INST_STEPS = {
   ios: [['Натисни „Share“', 'Квадратът със стрелка в лентата на Safari', 'share'], ['Превърти менюто надолу', 'Търси „Add to Home Screen“', 'more'], INST_ADD],
   'ios-other': [['Натисни „Share“', 'Квадратът със стрелка до адреса', 'share'], ['Превърти менюто надолу', 'Ако има „View More“, натисни го', 'more'], INST_ADD],
   'ios-app': [['Отвори сайта в Safari', 'От менюто на това приложение, „Open in Safari“ или „Open in browser“', 'safari'], ['Натисни пак същата лента', 'Там ще видиш следващите стъпки', 'down']],
-  android: [['Отвори менюто на браузъра', 'Обикновено трите точки до адреса', 'dots'], ['Избери „Инсталиране“', 'Или „Добавяне към началния екран“', 'add'], ['Потвърди', 'Иконата се появява при другите приложения', 'ok']],
+  android: [['Натисни трите точки', 'До адреса, горе вдясно', 'dots'], ['Избери „Добавяне към началния екран“', 'На английски: „Add to Home screen“', 'add'], ['Натисни „Инсталиране“', 'Иконата се появява при другите приложения', 'ok']],
+  samsung: [['Натисни трите линии', 'Долу вдясно в Samsung Internet', 'lines'], ['Избери „Добавяне на страница към“', 'На английски: „Add page to“', 'add'], ['Избери „Начален екран“', 'После потвърди с „Добавяне“', 'ok']],
+  'and-ff': [['Натисни трите точки', 'До адреса във Firefox', 'dots'], ['Избери „Добавяне към началния екран“', 'Ако го няма, първо натисни „Още“ (More)', 'add'], ['Потвърди', 'Иконата се появява при другите приложения', 'ok']],
+  'and-app': [['Отвори сайта в Chrome', 'От менюто на това приложение, „Отваряне в браузър“', 'dots'], ['Натисни пак същата лента', 'Там се инсталира с едно натискане', 'down']],
 };
 const instHome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function instBar(){
@@ -12463,7 +12466,7 @@ function instSheet(kind){
   d.innerHTML = `<div class="igrab"></div><div class="ihead"><img src="/icons/icon-192.png" alt="" width="56" height="56"><div><h2 id="instT">Свали eRefBG</h2><p>Отваря се на цял екран като приложение. Без App Store.</p></div></div>
     <ol>${INST_STEPS[kind].map(([t, x, ic], i) => `<li><span class="ino" aria-hidden="true">${i + 1}</span><div class="itx"><b>${t}</b><span>${x}</span></div><span class="iic">${instIc(ic)}</span></li>`).join('')}</ol>
     <button class="iok" type="button" autofocus>Разбрах</button>`;
-  if (kind === 'android') d.querySelector('.ihead p').textContent = 'Отваря се на цял екран като приложение. Без Google Play.';
+  if (!kind.startsWith('ios')) d.querySelector('.ihead p').textContent = 'Отваря се на цял екран като приложение. Без Google Play.';
   d.onclick = e => { if (e.target === d || e.target.closest('.iok')) d.close(); };
   // the sheet follows the finger down by its handle, and closes past a third of the way
   const g = d.querySelector('.igrab'); let y0 = null;
