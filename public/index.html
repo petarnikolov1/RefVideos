@@ -1757,8 +1757,8 @@
   .gclose,.gback{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:rgb(6 34 20/.55)}
   .gclose svg,.gback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .gbody{position:relative;margin-top:auto;padding:0 20px;display:flex;flex-direction:column;gap:14px}
-  .ghead{--h:min(53px,13.59vw);margin:0;font:800 var(--h)/1 var(--f-body);letter-spacing:-.035em}
-  .gl{display:block;white-space:nowrap} .gl.lt{font-weight:400} .gl.sm{font-size:.83em;line-height:1.1}
+  .ghead{--h:min(46px,11.8vw);margin:0;font:800 var(--h)/1.02 var(--f-body);letter-spacing:-.035em}
+  .gl{display:block;white-space:nowrap} .gl.lt{font-weight:400}
   .gw{display:inline-block}
   .gtext{margin:6px 0 0;font-size:17px;line-height:1.4;color:#d5e0d8} .gtext b{font-weight:600;color:#fff}
   .gate .gbtn{width:100%;min-height:52px;padding:0 18px;border:0;border-radius:12px;background:#eef3ec;color:#0b2a1e;font:700 17px/1.2 var(--f-body)}
@@ -1779,10 +1779,10 @@
     .gvid::after{background:linear-gradient(180deg,rgb(10 31 23/.55),rgb(10 31 23/0) 22%),linear-gradient(90deg,rgb(10 31 23/.94),rgb(10 31 23/.78) 32%,rgb(10 31 23/.12) 68%,rgb(10 31 23/.12))}
     .gtop{padding:0 clamp(12px,3vw,40px) 0 clamp(20px,6vw,96px)}
     .gbody{width:min(100%,calc(460px + clamp(20px,6vw,96px)*2));padding:0 clamp(20px,6vw,96px) clamp(18px,7vh,72px)}
-    .ghead{--h:clamp(36px,min(6.2vw,11vh),92px)}
+    .ghead{--h:clamp(36px,min(5.2vw,10vh),74px)}
     .gate:not([data-step="start"]) .gbody{background:none} .gate:not([data-step="start"]) .gbody::before{content:none}
   }
-  @media (min-width:600px) and (max-aspect-ratio:1/1){ .gbody{padding-right:calc(100% - 540px)} .ghead{--h:76px} }
+  @media (min-width:600px) and (max-aspect-ratio:1/1){ .gbody{padding-right:calc(100% - 540px)} .ghead{--h:66px} }
   @media (prefers-reduced-motion:no-preference){
     .gw{animation:gword 13.43s cubic-bezier(.16,1,.3,1) calc(var(--i)*.45s) infinite backwards}
     @keyframes gword{0%{opacity:0;transform:translateY(18px)}5%,95%{opacity:1;transform:none}100%{opacity:0;transform:none}}
@@ -7236,8 +7236,8 @@ const GATE_FORMS = {
 };
 const GATE_WAYS = [['ebfu', 'Вход с ebfu.net'], ['login', 'Вход с имейл'], ['register', 'Регистрация']];
 const gatePass = (name, label, attrs) => `<div class="gpass"><label>${label}<input type="password" name="${name}" required ${attrs}></label><button type="button" data-gshow aria-pressed="false">Покажи</button></div>`;
-// the headline, a line each: its words and whether it is a light one or the smaller last one
-const GATE_HEAD = EN ? [['Every match'], ['starts'], ['before the', 'lt'], ['first whistle', 'sm']] : [['Всеки мач'], ['започва'], ['преди', 'lt'], ['първия сигнал', 'sm']];
+// the headline, a line each: its words and whether it is the light one
+const GATE_HEAD = EN ? [['Every match'], ['starts before', 'lt'], ['the first whistle']] : [['Всеки мач'], ['започва преди', 'lt'], ['първия сигнал']];
 function gateHead(){
   let n = 0;
   return `<h2 class="ghead" data-noi18n>${GATE_HEAD.map(([t, c]) => `<span class="gl ${c || ''}">${t.split(' ').map(w => `<span class="gw" style="--i:${n++}">${w}</span>`).join(' ')} </span>`).join('')}</h2>`;
