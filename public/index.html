@@ -8315,16 +8315,24 @@ const HIST_ROLE = { ref: 'Главен съдия', ar: 'Асистент съд
 const histRoleName = (k, raw) => HIST_ROLE[k] || String(raw || k.slice(2) || '—').replace(/(^|\s)\p{L}/gu, s => s.toUpperCase());
 const HIST_ROLE_ORDER = ['ref', 'ar', 'four', 'var', 'avar', 'obs'];
 // the level of a competition, without the sponsor's name: "Mr Bit Втора Лига" → "Втора лига", "Елитна юношеска група до 16 години" → "Юноши до 16"
+// One name for a competition through the years and its sponsors: efbet Лига = Първа лига = „А“ група (А ПФГ, ППФЛ); Mr Bit Лига,
+// SESAME Лига = Втора лига = „Б“ група (Б ПФГ, ВПФЛ); „В“ група (В АФГ), IMPERIABET, Елит = Трета лига. The women's, the youth and the district ones are their own.
 function histLevel(comp){
   const c = String(comp || ''), u = c.match(/до\s*(\d{2})\s*години|(\d{2})\s*години|U\s?(\d{2})/i), age = u && (u[1] || u[2] || u[3]);
   if (age) return (/девойки|момичета/i.test(c) ? 'Девойки до ' : 'Юноши до ') + age;
-  if (/купа на българия/i.test(c)) return 'Купа на България';
-  if (/суперкупа/i.test(c)) return 'Суперкупа';
-  if (/първа\s+(?:професионална\s+)?лига|efbet\s+лига|^efbet/i.test(c)) return 'Първа лига';
-  if (/втора\s+(?:професионална\s+)?лига/i.test(c)) return 'Втора лига';
-  if (/трета\s+(?:аматьорска\s+)?лига/i.test(c)) return 'Трета лига';
-  if (/областна|а\s+областна|ОФГ/i.test(c)) return 'Областна група';
-  if (/жени/i.test(c)) return 'Жени';
+  // (without quotes, dots and dashes, a Latin A or B alone read as the Cyrillic letter, a space at both ends: whole words)
+  const t = ' ' + c.toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim().replace(/(?<!\p{L})a(?!\p{L})/gu, 'а').replace(/(?<!\p{L})b(?!\p{L})/gu, 'в') + ' ';
+  if (/ жени /.test(t)) return 'Жени';
+  if (/ юнош| девойки | деца /.test(t)) return / девойки /.test(t) ? 'Девойки' : 'Юноши';
+  if (/ футзал | футсал /.test(t)) return 'Футзал';
+  if (/ суперкупа /.test(t)) return 'Суперкупа';
+  if (/ купа на българия /.test(t)) return 'Купа на България';
+  if (/ купа /.test(t)) return c.trim();
+  if (/ областн| офг | рфг | оафг /.test(t)) return 'Областна група';
+  const group = l => new RegExp(` ${l} (?:(?:професионална|аматьорска|национална|футболна|пфг|афг|фг|нфг|група|лига) )+`).test(t);
+  if (/ (?:efbet|ефбет) | ппфл | първа (?:професионална )?(?:футболна )?лига /.test(t) || group('а')) return 'Първа лига';
+  if (/ (?:mr|мистър|мр) ?(?:bit|бит) | (?:mrbit|sesame|сезам) | впфл | втора (?:професионална )?(?:футболна )?лига /.test(t) || group('б')) return 'Втора лига';
+  if (/ (?:imperia|империа|империя|elit|елит) ?(?:bet|бет)? | трета (?:аматьорска )?(?:футболна )?лига /.test(t) || group('в') || group('(?:югозападна|югоизточна|северозападна|североизточна) в')) return 'Трета лига';
   return c.replace(/\b[A-Za-z][\w.&'-]*\b\s*/g, '').trim() || c;
 }
 const HIST_LEVEL_ORDER = ['Първа лига', 'Купа на България', 'Суперкупа', 'Втора лига', 'Трета лига', 'Областна група', 'Жени'];
