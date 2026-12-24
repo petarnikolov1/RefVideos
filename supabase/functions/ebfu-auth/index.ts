@@ -5,7 +5,10 @@
 //                                                    created, ebfu: { session, name, width } }; the browser turns the
 //                                                    token into its session (auth.verifyOtp) and keeps the ebfu.net session.
 // POST { username, password, link: true }         → with the member's Authorization: connects this ebfu.net account to
-//   their account and, the first time, approves them. Answers { ok, linked, approved, other, ebfu }.
+//   their account and, the first time, approves them. Answers { ok, linked, approved, other, only, ebfu }. From then on
+//   they sign in only with ebfu.net (only: true): their address becomes the placeholder, so the e-mail and password no
+//   longer open the site; the session they have stays. The address they had is kept in ebfu_accounts.email_before.
+//   Not for an administrator (their address gets the site's notices, and is the way in when ebfu.net is down).
 //
 // ebfu.net is logged in to by the site's worker (/ebfu/login), the same way Profile has always connected it; this function
 // sends it a one-time ticket (ebfu_signin_nonces) instead of a member's login. The password goes to ebfu.net once and is
@@ -47,6 +50,19 @@ async function tokenFor(email: string) {
   return data.properties.hashed_token;
 }
 
+// a member with an e-mail login, connected with ebfu.net: signs in only with ebfu.net from now on
+async function ebfuOnly(user: { id: string; email?: string }, key: string) {
+  if (!user.email || /@ebfu\.invalid$/i.test(user.email)) return true;
+  const { data: prof } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  if (!prof || prof.role === 'admin') return false;
+  const { error: ke } = await db.from('ebfu_accounts').update({ email_before: user.email }).eq('ebfu_key', key);   // (first: never lose the address)
+  if (ke) throw new Error('address: ' + ke.message);
+  const { error } = await db.auth.admin.updateUserById(user.id, { email: placeholder(key), email_confirm: true });
+  if (error) throw new Error('address: ' + error.message);
+  await db.from('profiles').update({ email: placeholder(key) }).eq('id', user.id);
+  return true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return out({ ok: false, error: 'POST only' }, 405);
@@ -58,15 +74,33 @@ Deno.serve(async (req) => {
     if (!k || okKey !== true) return out({ ok: false, error: 'forbidden' }, 403);
     const email = placeholder(await sha256('selftest-' + crypto.randomUUID()));
     const steps: string[] = [];
-    let id = '';
+    let id = '', id2 = '';
     try {
       const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { display_name: 'selftest', via: 'ebfu' } });
       if (error) throw new Error('create: ' + error.message);
       id = data.user.id; steps.push('created ' + email);
       steps.push('token ' + ((await tokenFor(email)) ? 'made' : 'missing'));
+      // the same for a member who had an e-mail login: the address changes, the session and the member stay
+      const k2 = await sha256('selftest-' + crypto.randomUUID()), mail = `selftest-${k2.slice(0, 12)}@selftest.invalid`, pass = crypto.randomUUID();
+      const anon = () => createClient(SB_URL, Deno.env.get('SUPABASE_ANON_KEY') || SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: m, error: me } = await db.auth.admin.createUser({ email: mail, password: pass, email_confirm: true, user_metadata: { display_name: 'selftest' } });
+      if (me) throw new Error('create 2: ' + me.message);
+      id2 = m.user.id;
+      await db.from('profiles').update({ approved: true }).eq('id', id2);   // (so that no notice goes to the administrators)
+      await db.from('ebfu_accounts').insert({ ebfu_key: k2, user_id: id2, approved_by_ebfu: false });
+      const c = anon(), { data: s1, error: se } = await c.auth.signInWithPassword({ email: mail, password: pass });
+      if (se) throw new Error('sign in: ' + se.message);
+      steps.push('only ' + await ebfuOnly(m.user, k2));
+      const { data: kept } = await db.from('ebfu_accounts').select('email_before').eq('ebfu_key', k2).maybeSingle();
+      steps.push('address kept ' + (kept?.email_before === mail));
+      const { data: s2, error: re } = await c.auth.refreshSession({ refresh_token: s1.session!.refresh_token });
+      steps.push('session stays ' + (!re && s2.user?.id === id2 && s2.user?.email === placeholder(k2)));
+      steps.push('old login refused ' + !!(await anon().auth.signInWithPassword({ email: mail, password: pass })).error);
+      const { data: v, error: ve } = await anon().auth.verifyOtp({ type: 'magiclink', token_hash: await tokenFor(placeholder(k2)) });
+      steps.push('ebfu.net login opens the same member ' + (!ve && v.user?.id === id2));
       return out({ ok: true, steps });
     } catch (e) { return out({ ok: false, steps, error: String((e as Error).message ?? e) }); }
-    finally { if (id) await db.auth.admin.deleteUser(id); }
+    finally { for (const x of [id, id2]) if (x) await db.auth.admin.deleteUser(x); }
   }
 
   const username = String(body.username ?? '').trim(), password = String(body.password ?? '');
@@ -76,7 +110,7 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || '').split(',')[0].trim().slice(0, 64) || null;
 
   // connecting from a logged-in account: who
-  let caller: { id: string } | null = null;
+  let caller: { id: string; email?: string } | null = null;
   if (body.link) {
     const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
     const { data, error } = jwt ? await db.auth.getUser(jwt) : { data: null, error: true };
@@ -108,13 +142,13 @@ Deno.serve(async (req) => {
     if (caller) {
       // connecting: the first link approves a member not yet approved (an admin's later "Отнеми" stays: no second time)
       if (row && row.user_id !== caller.id) return out({ ok: true, other: true, linked: false, approved: false, ebfu });
-      if (row) { await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key); return out({ ok: true, linked: true, approved: false, ebfu }); }
+      if (row) { await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key); return out({ ok: true, linked: true, approved: false, only: await ebfuOnly(caller, key), ebfu }); }
       const { data: prof } = await db.from('profiles').select('approved,role').eq('id', caller.id).maybeSingle();
       const approve = !!prof && !prof.approved && prof.role !== 'admin';
       const { error: le } = await db.from('ebfu_accounts').insert({ ebfu_key: key, user_id: caller.id, approved_by_ebfu: approve });
       if (le) throw new Error('link: ' + le.message);
       if (approve) { const { error } = await db.from('profiles').update({ approved: true }).eq('id', caller.id); if (error) throw new Error('approve: ' + error.message); }
-      return out({ ok: true, linked: true, approved: approve, ebfu });
+      return out({ ok: true, linked: true, approved: approve, only: await ebfuOnly(caller, key), ebfu });
     }
 
     // signing in: the member this account belongs to, or a new one
@@ -123,6 +157,7 @@ Deno.serve(async (req) => {
       const { data, error } = await db.auth.admin.getUserById(row.user_id);
       if (error || !data?.user?.email) throw new Error('member: ' + (error?.message || 'no address'));
       email = data.user.email;
+      if (!/@ebfu\.invalid$/i.test(email) && await ebfuOnly(data.user, key)) email = placeholder(key);   // (connected before the e-mail login was closed for such members)
       await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key);
     } else {
       email = placeholder(key);
