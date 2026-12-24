@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=a0603fd1"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=a05efe3c"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1230,6 +1230,18 @@
   .st{display:flex;flex-direction:column;gap:12px;padding:14px 0 6px} .st>.muted{margin:0} .st-r{display:flex;flex-wrap:wrap;gap:6px} .st-r button{min-height:44px;padding:0 12px;border-radius:99px;font-size:15px;font-weight:600} .st-r [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .st-n{display:flex;align-items:center;gap:12px;min-height:52px} .st-n>b{font:700 56px/.9 var(--f-head);font-variant-numeric:tabular-nums} .st-n p{flex:1;margin:0;font-size:15px;line-height:1.35} .st-n p span+span::before{content:" · "} .st-n button{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;text-decoration:underline}
   .st-c{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(2px,1vw,6px)} .st-c button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:122px;padding:0;border:0;background:none} .st-c b{font:700 16px/1.1 var(--f-head)} .st-c span{width:100%;border-radius:5px 5px 0 0;background:var(--line)} .st-c .on span{background:var(--accent)} .st-c i{font:500 13px/1.2 var(--f-head);font-style:normal;white-space:nowrap}
+  .st-c.many{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px} .st-c.many button{flex:1 0 34px}
+  .st-add{display:grid;grid-template-columns:1fr 1fr;gap:8px} .st-add button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 8px;border-radius:12px;font-weight:600} .st-add .pfi{color:var(--accent)}
+  /* a match by hand, and the list from a file, before it is added */
+  .mf{display:grid;gap:14px;margin-top:14px} .mf label:not(.mf-c),.mf legend,.mf-r legend{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--text)} .mf fieldset,.mf-r{border:0;margin:0;padding:0;min-width:0} .mf legend{margin-bottom:5px;padding:0}
+  .mf input:not([type=radio]){width:100%;min-width:0;height:48px;padding:0 12px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:400 16px/1.2 var(--f-body);-webkit-appearance:none;appearance:none} .mf input[list]::-webkit-calendar-picker-indicator{display:none!important}
+  .mf-3{display:grid;grid-template-columns:3fr 2fr;gap:10px} .mf-s{display:flex;align-items:center;gap:10px} .mf .mf-s input{width:72px;text-align:center;font:700 24px/1 var(--f-head);-moz-appearance:textfield} .mf-s input::-webkit-inner-spin-button{display:none} .mf-s b{font:700 24px/1 var(--f-head)}
+  .mf-c input{position:absolute;opacity:0;width:1px;height:1px} .mf-c span{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;box-sizing:border-box;border:1px solid var(--line);border-radius:99px;font-size:15px;font-weight:600;cursor:pointer} .mf-c :checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} .mf-c :focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+  .mf details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)} .mf summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer} .mf summary::after{content:"＋";margin-left:auto;color:var(--accent)} .mf details[open] summary::after{content:"－"} .mf details label{margin-bottom:12px} .mf .msg{margin:0} .mf .pf-go{margin:0} .mf-del{color:var(--hot)!important}
+  #pfSheet .mf-e{margin:12px 0 4px;font-size:15px;line-height:1.45;color:var(--text)} .mf-r{margin:14px 0} .mf-r legend{padding:0;font-size:16px} #pfSheet .mf-r p{margin:0 0 8px} .mf-r .st-r button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .mf-l{list-style:none;margin:10px 0 0;padding:0} .mf-l li{border-bottom:1px solid var(--line)} .mf-l label{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;cursor:pointer} .mf-l input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--accent)} .mf-l b{display:block;font-weight:600;line-height:1.25} .mf-l small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--muted)} .mf-l small span+span::before{content:" · "} .mf-l .w{color:var(--hot)}
+  .mf-go{position:sticky;bottom:0;margin:0 -16px calc(-18px - env(safe-area-inset-bottom));padding:4px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .ms-c{margin:12px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px 0 0;border-top:1px solid var(--line)} .ms-c dt{font-size:13px;color:var(--muted)} .ms-c dd{margin:0;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
   .st-b button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:500;text-align:left} .st-b [aria-pressed=true]{background:var(--chip)} .st-b img,.st-b button>i,.st-b .hlg{flex:none;width:30px;height:30px;object-fit:contain} .st-b img[src^="/img"]{border-radius:6px;background:#fff}
   .st-b button>span:not(.hlg){flex:0 0 128px;line-height:1.15} .st-b em{flex:1;height:16px;border-radius:4px;background:var(--line);overflow:hidden} .st-b em i{display:block;height:100%;background:var(--accent)} .st-b b{min-width:32px;text-align:right;font:700 20px/1 var(--f-head)}
   .st .qbox input{width:100%;height:46px;padding:0 8px 0 38px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)}
@@ -2159,6 +2171,7 @@ const confirmT = m => window.confirm(I18N.tr(m)), alertT = m => window.alert(I18
 const SUPABASE_URL      = 'https://zinuspouctowujhocevy.supabase.co';          // RefVideos project
 const SUPABASE_ANON_KEY = 'sb_publishable_sElFdQnVmyqIZMRqBV5dAg_VrstG7T8';     // publishable key — meant to be public; data is protected by RLS
 const SUPABASE_JS       = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+const MATCHFILE_V       = '0f5fea80';   // public/matchfile.js's version (tools/stamp.py)
 const PROTOCOL_V        = '3c64fa5d';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
 const MAX_UPLOAD_MB     = 50;   // Supabase free plan upload limit; bigger recordings are compressed in the browser first
 const MEDIABUNNY        = 'https://cdn.jsdelivr.net/npm/mediabunny@1.61.6/dist/bundles/mediabunny.min.mjs';   // in-browser video compressor
@@ -3160,7 +3173,7 @@ async function handleSession(session){
   const uid = session && session.user ? session.user.id : null;
   if (uid && USER && USER.id === uid && PROFILE) { AUTH = 'ready'; return; }
   if (!USER || USER.id !== uid) Object.assign(HIST, { season: '', seasons: [], by: {}, busy: '', err: '', all: null, doc: null, main: null }), mineReset();   // my matches are read anew for each login
-  USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARED_OUT = null; HIST.scr = 'main'; HIST.sheet = ''; SHARE = null; REP = null;
+  USER = session ? session.user : null; PROFILE = null; SHARED_IN = null; SHARED_OUT = null; Object.assign(MY, { list: null, busy: false, err: '' }); HIST.scr = 'main'; HIST.sheet = ''; SHARE = null; REP = null;
   if (!USER) USERS = [];
   if (USER) {
     const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url,avatar_src').eq('id', USER.id).maybeSingle();
@@ -8317,7 +8330,13 @@ const HIST_ROLE_ORDER = ['ref', 'ar', 'four', 'var', 'avar', 'obs'];
 // the level of a competition, without the sponsor's name: "Mr Bit Втора Лига" → "Втора лига", "Елитна юношеска група до 16 години" → "Юноши до 16"
 // One name for a competition through the years and its sponsors: efbet Лига = Първа лига = „А“ група (А ПФГ, ППФЛ); Mr Bit Лига,
 // SESAME Лига = Втора лига = „Б“ група (Б ПФГ, ВПФЛ); „В“ група (В АФГ), IMPERIABET, Елит = Трета лига. The women's, the youth and the district ones are their own.
+const ABROAD = [[/младежка лига|youth league/i, 'Младежка лига на УЕФА'], [/шампионска лига|champions league|\bu?chl\b|\bucl\b/i, 'Шампионска лига'], [/лига европа|europa league|\buel\b/i, 'Лига Европа'], [/лига на конференциите|conference league|\buecl\b/i, 'Лига на конференциите'],
+  [/region.?s.? cup|купа на регионите/i, 'Купа на регионите'], [/under.?1\d|\bU ?1\d\b.*(friendly|euro|champ|qualif)|espoirs/i, 'Юношески национални отбори'],
+  [/world cup|\bfifa\b|\bwq\b|nations league|under.?2\d|euro(pean)? ?(qualif|20|24|champ)|национални отбори|световно|европейск|лига на нациите/i, 'Национални отбори'],
+  [/friendly|anniversary|aniversary|приятелск/i, 'Приятелски'], [/^international$|международ/i, 'Международни'],
+  [/saudi|uae|adib|greece|france|swiss|super ?league|чуждестранн/i, 'Чужди първенства']];
 function histLevel(comp){
+  const far = ABROAD.find(([re]) => re.test(comp || '')); if (far) return far[1];
   const c = String(comp || ''), u = c.match(/до\s*(\d{2})\s*години|(\d{2})\s*години|U\s?(\d{2})/i), age = u && (u[1] || u[2] || u[3]);
   if (age) return (/девойки|момичета/i.test(c) ? 'Девойки до ' : 'Юноши до ') + age;
   // (without quotes, dots and dashes, a Latin A or B alone read as the Cyrillic letter, a space at both ends: whole words)
@@ -8335,7 +8354,7 @@ function histLevel(comp){
   if (/ (?:imperia|империа|империя|elit|елит) ?(?:bet|бет)? | трета (?:аматьорска )?(?:футболна )?лига /.test(t) || group('в') || group('(?:югозападна|югоизточна|северозападна|североизточна) в')) return 'Трета лига';
   return c.replace(/\b[A-Za-z][\w.&'-]*\b\s*/g, '').trim() || c;
 }
-const HIST_LEVEL_ORDER = ['Първа лига', 'Купа на България', 'Суперкупа', 'Втора лига', 'Трета лига', 'Областна група', 'Жени'];
+const HIST_LEVEL_ORDER = ['Първа лига', 'Купа на България', 'Суперкупа', 'Шампионска лига', 'Лига Европа', 'Лига на конференциите', 'Национални отбори', 'Юношески национални отбори', 'Младежка лига на УЕФА', 'Купа на регионите', 'Чужди първенства', 'Приятелски', 'Международни', 'Втора лига', 'Трета лига', 'Областна група', 'Жени'];
 const histLevelRank = l => { const i = HIST_LEVEL_ORDER.indexOf(l); if (i >= 0) return i; const a = l.match(/до (\d+)/); return a ? 100 - +a[1] + (/Девойки/.test(l) ? 0.5 : 0) : 200; };
 function histKeep(season, j){
   HIST.by[season] = { matches: j.matches, at: Date.now() };
@@ -8398,7 +8417,8 @@ const HIST_KIND_NAME = { addr: 'Допълнителен доклад на гл�
 // ── Профил: three screens under a strip that says whose it is (chosen on the canvas, variant 4 „Линията на сезона“).
 // main: a line of days, the newest on top — the appointment on a pitch with the whole team, today („Отбележи заетост“),
 // the matches of this season; stats: every season, filtered by a tap; set: the settings and the member's own things.
-const histAt = ref => { const k = String(ref).lastIndexOf('~'); return k < 0 ? null : (histCached(ref.slice(0, k)) || [])[+ref.slice(k + 1)] || null; };
+const histAt = ref => { if (String(ref).startsWith('mine~')) return histAll().find(m => m.at === ref) || null; const k = String(ref).lastIndexOf('~'); return k < 0 ? null : (histCached(ref.slice(0, k)) || [])[+ref.slice(k + 1)] || null; };
+const histBoth = ref => histAll().find(m => m.at === ref) || {};   // (with what my own list adds to ebfu.net's match)
 const histRef = (s, i) => s + '~' + i;
 const HIST_MOS = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
 const HIST_MOL = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
@@ -8411,7 +8431,7 @@ const PF_SVG = {
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   cal: '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
   tel: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1.500 1.500 0 0 1-1.600 1.500A15.500 15.500 0 0 1 3.500 5.600 1.500 1.500 0 0 1 5 4z"/>',
-  mail: '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>', bar: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
+  mail: '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>', bar: '<path d="M5 20V11M12 20V5M19 20v-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/>',
 };
 const pfIc = (k, n = 20) => `<svg class="pfi" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true">${PF_SVG[k]}</svg>`;
 // a stop on the line: the date at the left, the dot, what is on that day
@@ -8431,11 +8451,192 @@ function histRowHtml(m, ref, years){
       ${bang ? `<button class="pt-mark" data-hvid="${ref}:0" data-hsolo="1" aria-label="Отбележете полувремената на записа">Отбележи</button>` : ''}
       <span class="pt-g" data-hopen="${ref}">${g.length ? `<b>${g[1]}</b><b>${g[2]}</b>` : `<b>${esc(m.score || '–')}</b>`}</span></div>`, '');
 }
+// ── my own matches: added by hand („Добави мач“) or from the member's own Excel list („Качи файл“; public/matchfile.js reads it),
+// for the years and the countries ebfu.net doesn't have. Kept in my_matches (only mine), counted and listed with ebfu.net's.
+const MY = { list: null, busy: false, err: '' };
+const MY_ROLES = ['Главен съдия', 'Асистент съдия', 'Четвърти съдия', 'ВАР', 'АВАР', 'Съдийски наблюдател', 'Делегат'];
+const MY_CREW = ['Главен съдия', 'Асистент', 'Асистент', 'Четвърти съдия', 'ВАР', 'АВАР', 'Съдийски наблюдател', 'Делегат'];
+const MY_COMPS = ['Първа лига', 'Купа на България', 'Втора лига', 'Трета лига', 'Областна група', 'Шампионска лига', 'Лига Европа', 'Лига на конференциите', 'Младежка лига на УЕФА', 'Национални отбори', 'Приятелски'];
+const mySeason = day => { if (!day) return ''; const [y, m] = day.split('-').map(Number); return m >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
+const myRow = r => ({ my: r.id, day: r.day ? r.day + (r.time ? 'T' + r.time : '') : '', home: r.home, away: r.away, score: r.score, comp: r.comp, venue: r.venue, role: r.role, crew: r.crew || [], season: mySeason(r.day), at: 'mine~' + r.id, videos: [], other: [] });
+async function myLoad(){
+  if (MY.list || MY.busy || MY.err || !SB || !approved()) return;
+  MY.busy = true; const uid = USER.id;
+  try {
+    const all = [];
+    for (;;) {
+      const { data, error } = await SB.from('my_matches').select('id,day,time,home,away,score,comp,venue,role,crew').order('id').range(all.length, all.length + 999);
+      if (error) throw error;
+      all.push(...data); if (data.length < 1000) break;
+    }
+    if (USER && USER.id === uid) MY.list = all.map(myRow);
+  } catch (e) { MY.err = 'Добавените от вас мачове не се заредиха.'; log('my matches: ' + (e.message || e)); }
+  MY.busy = false; histPaint();
+}
+// a club under one name through its years and spellings: „Локомотив 1926 (Пловдив)“, „"Локомотив" Пловдив“
+const TEAM_KEYS = new Map();
+function teamKey(n){
+  let k = TEAM_KEYS.get(n); if (k !== undefined) return k;
+  k = String(n || '').toLowerCase().replace(/(^|[\s(])в\.\s*търново/, '$1велико търново').replace(/[^\p{L}\d]+/gu, ' ').trim();
+  if (!/цска|cska/.test(k)) k = k.replace(/(^| )(18|19|20)\d\d(?= |$)/g, '').trim() || k;
+  TEAM_KEYS.set(n, k); return k;
+}
+// every match: ebfu.net's, and mine that ebfu.net doesn't have (the same day with the same result or a shared club; or the
+// same two clubs and result within a month, a date written wrong). A match both have is ebfu.net's, with the team from my list.
+let ALL_KEY = [], ALL = null;
+function histAll(){
+  const key = [MY.list, ...HIST.seasons.map(s => histCached(s))];
+  if (ALL && key.length === ALL_KEY.length && key.every((x, i) => x === ALL_KEY[i])) return ALL;
+  ALL_KEY = key;
+  const eb = HIST.seasons.flatMap(s => (histCached(s) || []).map((m, i) => ({ ...m, season: s, at: histRef(s, i) }))), byDay = new Map(), names = new Map(), logos = new Map(), pair = new Map(), mine = [];
+  const two = m => teamKey(m.home) + '|' + teamKey(m.away), push = (map, k, m) => { if (map.has(k)) map.get(k).push(m); else map.set(k, [m]); };
+  eb.forEach(m => { push(byDay, String(m.day).slice(0, 10), m); push(pair, two(m), m);
+    [[m.home, m.hlogo], [m.away, m.alogo]].forEach(([n, l]) => { const k = teamKey(n); if (!names.has(k) || m.day > names.get(k).d) names.set(k, { n, d: m.day }); if (l) logos.set(k, l); }); });
+  const used = new Set();
+  (MY.list || []).forEach(m => {
+    const day = m.day.slice(0, 10), h = teamKey(m.home), a = teamKey(m.away), first = k => k.split(' ')[0];
+    const same = day && ((byDay.get(day) || []).find(x => !used.has(x) && (x.score && x.score === m.score || first(teamKey(x.home)) === first(h) || first(teamKey(x.away)) === first(a)))
+      || (pair.get(h + '|' + a) || []).find(x => !used.has(x) && x.score && x.score === m.score && Math.abs(new Date(x.day.slice(0, 10)) - new Date(day)) < 32 * 864e5));
+    if (same) { used.add(same); if (!(same.crew || []).length) same.crew = m.crew; same.mineToo = m.my; return; }
+    const nh = names.get(h), na = names.get(a);
+    mine.push({ ...m, home: nh ? nh.n : m.home, away: na ? na.n : m.away, hlogo: logos.get(h) || '', alogo: logos.get(a) || '' });
+  });
+  return ALL = eb.concat(mine);
+}
+const myOf = id => (MY.list || []).find(m => String(m.my) === String(id));
+const pfLast = s => String(s.day || '').slice(0, 10);
+// ── the form of one match (new, or one of mine), in the sheet
+const MF = { file: '', list: [], role: '', chosen: '', only: '', lim: 30, busy: false, err: '', done: null, name: '' };
+function myFormHtml(){
+  const id = HIST.sheet.slice(5), m = id === 'new' ? null : myOf(id); if (id !== 'new' && !m) return '';
+  const [sh, sa] = String(m && m.score || '').split('-'), role = m ? m.role : (MY.list && MY.list.length ? MY.list[MY.list.length - 1].role : '') || 'Главен съдия', roles = MY_ROLES.includes(role) ? MY_ROLES : [role].concat(MY_ROLES);
+  const crew = (m && m.crew || []).slice(), who = MY_CREW.map(r => { const i = crew.findIndex(c => c.r === r); return { r, n: i >= 0 ? crew.splice(i, 1)[0].n : '' }; }).concat(crew);
+  const teams = [...new Map(histAll().flatMap(x => [x.home, x.away]).map(n => [teamKey(n), n])).values()].sort((a, b) => a.localeCompare(b, 'bg'));
+  const comps = [...new Set(MY_COMPS.concat(histAll().filter(x => x.my).map(x => x.comp)))].filter(Boolean);
+  return `<div class="cal-h"><div><h2 id="shH">${m ? 'Поправи мача' : 'Добави мач'}</h2></div><button data-hsheetx data-k="done" aria-label="Затвори">✕</button></div>
+    <form class="mf" id="myForm" data-id="${id}" autocomplete="off">
+      <label>Домакин<input type="text" name="home" required maxlength="120" list="mfTeams" value="${esc(m ? m.home : '')}"></label>
+      <label>Гост<input type="text" name="away" required maxlength="120" list="mfTeams" value="${esc(m ? m.away : '')}"></label>
+      <div class="mf-3"><label>Дата<input type="date" name="day" ${m && !m.day ? '' : 'required'} min="1960-01-01" max="${dayKey(new Date(Date.now() + 366 * 864e5))}" value="${m ? pfLast(m) : ''}"></label>
+        <label>Час<input type="time" name="time" value="${m ? esc(m.day.slice(11, 16)) : ''}"></label></div>
+      <fieldset><legend>Резултат</legend><div class="mf-s"><input type="number" name="sh" inputmode="numeric" min="0" max="99" aria-label="Голове на домакина" value="${esc(sh || '')}"><b>:</b><input type="number" name="sa" inputmode="numeric" min="0" max="99" aria-label="Голове на госта" value="${esc(sa || '')}"></div></fieldset>
+      <label>Първенство<input type="text" name="comp" required maxlength="160" list="mfComps" value="${esc(m ? m.comp : '')}"></label>
+      <fieldset><legend>Вашата роля</legend><div class="st-r">${roles.map(r => `<label class="mf-c"><input type="radio" name="role" value="${esc(r)}" ${r === role ? 'checked' : ''}><span>${esc(histRoleName(histRole(r), r))}</span></label>`).join('')}</div></fieldset>
+      <label>Стадион<input type="text" name="venue" maxlength="160" value="${esc(m ? m.venue : '')}"></label>
+      <details ${who.some(w => w.n) ? 'open' : ''}><summary>Съдийски екип</summary>${who.map(w => `<label>${esc(w.r)}<input type="text" name="crew" data-r="${esc(w.r)}" maxlength="80" value="${esc(w.n)}"></label>`).join('')}</details>
+      <datalist id="mfTeams">${teams.map(t => `<option value="${esc(t)}">`).join('')}</datalist><datalist id="mfComps">${comps.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <div class="msg err" role="alert" hidden></div>
+      <button class="pf-go" type="submit">${m ? 'Запази' : 'Добави'}</button>${m ? '<button class="pf-go soft mf-del" type="button" data-hdel>Изтрий мача</button>' : ''}
+    </form>`;
+}
+async function mySave(form){
+  const f = new FormData(form), g = k => String(f.get(k) || '').trim(), id = form.dataset.id, msg = form.querySelector('.msg'), btn = form.querySelector('[type=submit]');
+  const say = t => { msg.textContent = I18N.tr(t); msg.hidden = !t; if (t) msg.scrollIntoView({ block: 'nearest' }); };
+  if ((g('sh') === '') !== (g('sa') === '')) return say('Напишете головете и на двата отбора или оставете и двете полета празни.');
+  const row = { home: g('home'), away: g('away'), day: g('day') || null, time: g('day') ? g('time').slice(0, 5) : '', score: g('sh') === '' ? '' : `${+g('sh')}-${+g('sa')}`, comp: g('comp'), venue: g('venue'), role: g('role'),
+    crew: [...form.querySelectorAll('[name=crew]')].filter(x => x.value.trim()).map(x => ({ r: x.dataset.r, n: x.value.trim() })) };
+  if (teamKey(row.home) === teamKey(row.away)) return say('Домакинът и гостът са един и същ отбор.');
+  const twin = (MY.list || []).find(m => String(m.my) !== id && row.day && pfLast(m) === row.day && teamKey(m.home) === teamKey(row.home) && teamKey(m.away) === teamKey(row.away));
+  if (twin) return say('Този мач вече е добавен.');
+  btn.disabled = true; say('');
+  const cols = 'id,day,time,home,away,score,comp,venue,role,crew';
+  const { data, error } = await (id === 'new' ? SB.from('my_matches').insert(row).select(cols) : SB.from('my_matches').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id).select(cols));
+  btn.disabled = false;
+  if (error || !data || !data.length) { log('my match: ' + (error && error.message)); return say('Мачът не се запази. Опитайте пак.'); }
+  const now = myRow(data[0]); MY.list = (MY.list || []).filter(m => String(m.my) !== id).concat(now);
+  sheetShut(); histPaint(); toast(id === 'new' ? 'Мачът е добавен.' : 'Мачът е поправен.');
+}
+async function myDelete(b, id){
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = I18N.tr('Натиснете пак, за да го изтриете'); return; }
+  b.disabled = true;
+  const { error } = await SB.from('my_matches').delete().eq('id', id);
+  if (error) { b.disabled = false; return toast('Мачът не се изтри. Опитайте пак.'); }
+  MY.list = MY.list.filter(m => String(m.my) !== String(id)); sheetShut(); histPaint(); toast('Мачът е изтрит.');
+}
+function sheetShut(){ HIST.sheet = ''; sheetPaint(); }
+// ── a file: read in a worker, shown before anything is added
+function myFile(file){
+  if (!file) return;
+  Object.assign(MF, { list: [], err: '', done: null, only: '', lim: 30, name: file.name, busy: 'read' });
+  HIST.sheet = 'file'; sheetPaint();
+  const fail = t => { MF.busy = false; MF.err = t; if (HIST.sheet === 'file') sheetPaint(); };
+  if (file.size > 12 * 1024 * 1024) return fail('Файлът е твърде голям (до 12 MB).');
+  if (!/\.(xlsx?|xlsm|csv)$/i.test(file.name)) return fail('Изберете файл от Excel (.xls или .xlsx) или .csv.');
+  (async () => {
+    const src = '/matchfile.js?v=' + MATCHFILE_V;
+    if (!window.MatchFile) await loadScript(src);
+    const buf = await file.arrayBuffer(), w = new Worker(src);
+    const r = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), 40e3); w.onmessage = e => { clearTimeout(t); ok(e.data); }; w.onerror = e => { clearTimeout(t); no(new Error(e.message || 'worker')); }; w.postMessage({ buf }, [buf]); }).finally(() => w.terminate());
+    if (r.error) throw new Error(r.error);
+    const name = (PROFILE && PROFILE.display_name) || '', list = MatchFile.read(r.sheets, { name });
+    if (!list.length) return fail('Не намерих мачове в този файл. Трябва му ред със заглавия, например „Дата“, „Мач“ и „Резултат“.');
+    const has = new Set((MY.list || []).map(m => pfLast(m) + '|' + teamKey(m.home) + '|' + teamKey(m.away)));
+    list.forEach(m => {
+      if (!m.comp) { const l = histLevel(m.sheet); m.comp = HIST_LEVEL_ORDER.includes(l) ? l : m.sheet.slice(0, 160); }
+      const k = m.day + '|' + teamKey(m.home) + '|' + teamKey(m.away); if (has.has(k)) m.dup = true; has.add(k);
+      if (m.home.length < 2 || m.away.length < 2) m.warn = 'name';
+      m.on = !m.dup && m.warn !== 'off';
+    });
+    MF.list = list; MF.role = list.every(m => m.role) ? '' : 'Асистент съдия'; MF.busy = false;
+    if (HIST.sheet === 'file') sheetPaint();
+  })().catch(e => { log('match file: ' + (e.message || e)); fail('Файлът не се прочете. Отворете го в Excel, запазете го като .xlsx и опитайте пак.'); });
+}
+const MF_WARN = { nodate: 'Няма дата. Брои се само във „Всичко“.', weekday: 'Денят от седмицата не отговаря на датата. Проверете я.', off: 'Няма резултат, а бележка. Може да не е игран.', name: 'Името на отбор е непълно.' };
+function mfHtml(){
+  const head = (t, sub) => `<div class="cal-h"><div><h2 id="shH">${t}</h2>${sub ? `<p data-noi18n>${esc(sub)}</p>` : ''}</div><button data-hsheetx data-k="done" aria-label="Затвори">✕</button></div>`;
+  if (MF.busy === 'read') return head('Чета файла…', MF.name) + LOADING('Чета файла…');
+  if (MF.err) return head('Файлът не става', MF.name) + `<p class="mf-e" role="alert">${esc(MF.err)}</p><button class="pf-go" data-hfile>Избери друг файл</button>`;
+  if (MF.done) return head(MF.done.n === 1 ? 'Добавен е 1 мач' : `Добавени са ${MF.done.n} мача`, MF.name) + `<p class="mf-e">Вече са в статистиката ви. Всеки може да се поправи: докоснете го в списъка и изберете „Поправи“.</p><button class="pf-go" data-hsheetx>Готово</button><button class="pf-go soft" data-hundo>${MF.busy ? 'Махам ги…' : 'Махни ги отново'}</button>`;
+  const L = MF.list, on = L.filter(m => m.on).length, dup = L.filter(m => m.dup).length, chk = L.filter(m => m.warn && !m.dup), shown = MF.only ? chk : L;
+  const day = m => m.day ? m.day.split('-').reverse().join('.') : 'без дата';
+  return head(`${L.length} ${L.length === 1 ? 'мач' : 'мача'} във файла`, MF.name) + `
+    ${L.some(m => !m.role) ? `<fieldset class="mf-r"><legend>Каква беше ролята ви?</legend><p>${L.some(m => m.role) ? 'Файлът не я казва за част от мачовете.' : 'Файлът не я казва.'}</p><div class="st-r">${MY_ROLES.slice(0, 6).map(r => `<button type="button" data-hfrole="${r}" data-k="r${r}" aria-pressed="${MF.role === r}">${histRoleName(histRole(r), r)}</button>`).join('')}</div></fieldset>` : ''}
+    ${dup ? `<p class="mf-e">${dup === 1 ? '1 мач вече е добавен и няма да се повтори.' : `${dup} мача вече са добавени и няма да се повторят.`}</p>` : ''}
+    ${chk.length ? `<div class="pf-seg" role="group"><button data-hfonly="" data-k="oa" aria-pressed="${!MF.only}">Всички</button><button data-hfonly="1" data-k="oc" aria-pressed="${!!MF.only}">За проверка: ${chk.length}</button></div>` : ''}
+    <ul class="mf-l">${shown.slice(0, MF.lim).map(m => { const i = L.indexOf(m); return `<li><label><input type="checkbox" data-hfon="${i}" data-k="c${i}" ${m.on ? 'checked' : ''} ${m.dup ? 'disabled' : ''}><span><b data-noi18n>${esc(m.home)} – ${esc(m.away)}</b><small><span>${day(m)}</span>${m.score ? `<span>${m.score.replace('-', ':')}</span>` : ''}<span>${esc(m.comp)}</span></small>${m.dup ? '<small>Вече е добавен.</small>' : m.warn === 'date' ? `<small class="w">Във файла е ${m.was.split('-').reverse().join('.')}. Поправих датата по деня от седмицата.</small>` : m.warn ? `<small class="w">${MF_WARN[m.warn]}</small>` : ''}</span></label></li>`; }).join('')}</ul>
+    ${shown.length > MF.lim ? '<button class="pf-go soft" data-hfmore data-k="more">Покажи още</button>' : ''}
+    <div class="mf-go"><button class="pf-go" data-hfadd data-k="add" ${on && !MF.busy ? '' : 'disabled'}>${MF.busy ? 'Добавям…' : on === 1 ? 'Добави 1 мач' : `Добави ${on} мача`}</button></div>`;
+}
+async function mfAdd(){
+  const batch = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  const rows = MF.list.filter(m => m.on).map(m => ({ day: m.day || null, time: m.time, home: m.home.slice(0, 120), away: m.away.slice(0, 120), score: m.score, comp: m.comp.slice(0, 160), venue: m.venue.slice(0, 160), role: (m.role || MF.role).slice(0, 60), crew: m.crew, batch }));
+  if (!rows.length || MF.busy) return;
+  MF.busy = 'add'; sheetPaint();
+  const { error } = await SB.from('my_matches').insert(rows);   // (one request: all of them or none)
+  MF.busy = false;
+  if (error) { log('match file: ' + error.message); sheetPaint(); return toast('Мачовете не се добавиха. Опитайте пак.'); }
+  MF.done = { n: rows.length, batch }; if (HIST.sheet === 'file') sheetPaint();
+  myAgain();
+}
+async function mfUndo(){
+  if (MF.busy) return; MF.busy = 'undo'; sheetPaint();
+  const { error } = await SB.from('my_matches').delete().eq('batch', MF.done.batch);
+  MF.busy = false; if (error) { sheetPaint(); return toast('Мачовете не се махнаха. Опитайте пак.'); }
+  sheetShut(); myAgain(); toast('Мачовете са махнати.');
+}
+async function myAgain(){ const was = MY.list; MY.list = null; MY.err = ''; await myLoad(); if (!MY.list) MY.list = was; }
+function mfPick(){ const i = Object.assign(document.createElement('input'), { type: 'file', accept: '.xls,.xlsx,.xlsm,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv' }); i.onchange = () => myFile(i.files[0]); i.click(); }
+const myDirty = w => /^edit:/.test(HIST.sheet) ? [...w.querySelectorAll('input')].some(i => i.type === 'radio' ? i.checked !== i.defaultChecked : i.value !== i.defaultValue) : HIST.sheet === 'file' && !!MF.list.length && !MF.done;
+// the sheet's clicks for both
+function mySheetClick(e, w){
+  const b = s => e.target.closest(s); let x;
+  if (b('[data-hfile]')) mfPick();
+  else if ((x = b('[data-hedit]'))) { HIST.sheet = 'edit:' + x.dataset.hedit; w.scrollTop = 0; sheetPaint(); }
+  else if ((x = b('[data-hdel]'))) myDelete(x, x.closest('form').dataset.id);
+  else if ((x = b('[data-hfrole]'))) { MF.role = x.dataset.hfrole; sheetPaint(); }
+  else if ((x = b('[data-hfonly]'))) { MF.only = x.dataset.hfonly; MF.lim = 30; sheetPaint(); }
+  else if (b('[data-hfmore]')) { MF.lim += 60; sheetPaint(); }
+  else if (b('[data-hfadd]')) mfAdd();
+  else if (b('[data-hundo]')) mfUndo();
+  else if ((x = e.target).matches('[data-hfon]')) { MF.list[+x.dataset.hfon].on = x.checked; sheetPaint(); }
+  else return false;
+  return true;
+}
 // a tap on a match: the sheet with its result and everything there is for it (proposal 11 on the canvas). Always in this order:
 // the recording, the referee's report, his additional one, the fourth official's, the observer's, his additional one, the match's page
 function matchHtml(){
   const ref = HIST.sheet.slice(6), m = histAt(ref); if (!m) return '';
-  const { mo, bang } = histMine(m, ref), d = histDate(m), vids = m.videos || [];
+  const { mo, bang } = histMine(m, ref), d = histDate(m), vids = m.videos || [], both = histBoth(ref), crew = both.crew || [], mine = m.my || both.mineToo;
   const row = (svg, label, sub, attrs, tag = 'button') => `<li><${tag} ${attrs}>${svg}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>${pfIc('next')}</${tag}></li>`;
   const ext = k => row(histSvg(k, 28), HIST_KIND_NAME[k], 'Отваря се в ebfu.net', `href="${HIST_EBFU}" target="_blank" rel="noopener noreferrer"`, 'a');
   const other = k => (k === 'addr' && m.add === 'done' ? ext(k) : '') + (m.other || []).filter(o => histOtherKind(o.fn) === k).map(() => ext(k)).join('');
@@ -8445,8 +8646,9 @@ function matchHtml(){
     <div class="ms-t">${team(m.home, m.hlogo)}<strong>${esc(String(m.score || '–').replace('-', ':'))}</strong>${team(m.away, m.alogo)}</div>
     <p class="ms-i">${d ? `<span>${d.getDate()} ${HIST_MOL[d.getMonth()]}</span><span>${d.getFullYear()}${m.day.length > 10 ? ', ' + esc(m.day.slice(11, 16)) : ''}</span>` : ''}<span>${esc(m.comp)}</span>${m.round ? `<span>${m.round} кръг</span>` : ''}</p>
     ${m.venue ? `<p class="ms-i" data-noi18n>${esc(m.venue)}</p>` : ''}<p class="ms-r">${esc(histRoleName(histRole(m.role), m.role))}</p>
+    ${crew.length ? `<dl class="ms-c">${crew.map(c => `<div><dt>${esc(c.r)}</dt><dd data-noi18n>${esc(c.n)}</dd></div>`).join('')}</dl>` : ''}
     ${bang ? `<button class="ms-b" data-hvid="${ref}:0" data-hsolo="1">Отбележи полувремената</button>` : ''}
-    <ul class="ms-l">${vids.map((v, j) => row(histSvg('video', 28), 'Гледай записа', v.by === 'away' ? 'От камерата на госта' : v.by === 'home' ? 'От камерата на домакина' : vids.length > 1 ? 'Запис ' + (j + 1) : '', `data-hvid="${ref}:${j}"`)).join('')}
+    <ul class="ms-l">${mine ? row(pfIc('pen', 28), 'Поправи', m.my ? 'Добавен от вас' : 'Екипът е от вашия списък', `data-hedit="${mine}"`) : ''}${vids.map((v, j) => row(histSvg('video', 28), 'Гледай записа', v.by === 'away' ? 'От камерата на госта' : v.by === 'home' ? 'От камерата на домакина' : vids.length > 1 ? 'Запис ' + (j + 1) : '', `data-hvid="${ref}:${j}"`)).join('')}
       ${m.ref ? row(histSvg('ref', 28), 'Рапорт на съдията', '', `data-hdoc="ref:${esc(m.ref)}:${ref}"`) : ''}${other('addr')}${other('add4')}
       ${m.ro ? row(histSvg('ro', 28), 'Доклад на съдийския наблюдател', '', `data-hdoc="ro:${esc(m.ro)}:${ref}"`) : ''}${other('addro')}
       ${mo ? row(`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_IC.results}</svg>`, 'Страница на мача', 'Състави, събития, статии', `href="${matchHref(mo.m)}" data-hgo`, 'a') : ''}</ul>`;
@@ -8560,31 +8762,35 @@ function whoHtml(){
 // the sheet from the bottom of the screen: the calendar, a match, or one official's contacts
 function sheetPaint(){
   let w = $('#pfSheet');
-  const html = HIST.sheet === 'cal' ? calHtml() : HIST.sheet.startsWith('match:') ? matchHtml() : HIST.sheet ? whoHtml() : '';
+  const html = HIST.sheet === 'cal' ? calHtml() : HIST.sheet.startsWith('match:') ? matchHtml() : HIST.sheet.startsWith('edit:') ? myFormHtml() : HIST.sheet === 'file' ? mfHtml() : HIST.sheet ? whoHtml() : '';
   if (!html) { HIST.sheet = ''; if (w) w.remove(); document.body.classList.remove('hdoc-open'); return; }
   const fresh = !w, k = !fresh && document.activeElement && w.contains(document.activeElement) ? document.activeElement.dataset.k : '';
   if (fresh) {
     w = document.createElement('dialog'); w.id = 'pfSheet'; w.setAttribute('aria-labelledby', 'shH'); document.body.appendChild(w);
     w.addEventListener('close', () => { HIST.sheet = ''; sheetPaint(); });
+    w.addEventListener('submit', e => { if (e.target.id === 'myForm') { e.preventDefault(); mySave(e.target); } });
     w.addEventListener('click', e => {
+      if (e.target === w && myDirty(w)) return;   // (a tap beside a form being filled in doesn't lose it)
       if (e.target === w || e.target.closest('[data-hsheetx]')) return w.close();
+      if (mySheetClick(e, w)) return;
       if (e.target.closest('[data-hvid],[data-hdoc],[data-hgo]')) { HIST.sheet = ''; sheetPaint(); histClick(e); return; }   // (first closed: the player and the report open over the page)
       const m = e.target.closest('[data-hmon]'); if (m) { BUSY.k = Math.max(0, Math.min(11, BUSY.k + +m.dataset.hmon)); return sheetPaint(); }
       const d = e.target.closest('[data-hbusy]'); if (d) busyToggle(d.dataset.hbusy);
     });
   }
-  w.innerHTML = `<div>${html}</div>`;
+  if (!fresh && w._at === HIST.sheet && HIST.sheet.startsWith('edit:')) return;   // (what is being written stays)
+  w._at = HIST.sheet; w.innerHTML = `<div>${html}</div>`;
   if (fresh) {
     // pulled down by the finger, it closes
     let y0 = null, dy = 0; const box = w;
-    w.addEventListener('touchstart', e => { y0 = box.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    w.addEventListener('touchstart', e => { y0 = box.scrollTop <= 0 && e.touches.length === 1 && !/^(edit:|file)/.test(HIST.sheet) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
     w.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); box.style.transform = dy > 8 ? `translateY(${dy}px)` : ''; }, { passive: true });
     w.addEventListener('touchend', () => { if (y0 !== null && dy > 90) box.close(); else box.style.transform = ''; y0 = null; }); w.showModal(); document.body.classList.add('hdoc-open'); const b = w.querySelector('[data-k="done"]'); if (b) b.focus({ preventScroll: true }); }
   else if (k) { const b = w.querySelector(`[data-k="${k}"]`); if (b) (b.disabled ? w.querySelector('[data-k="done"]') : b).focus({ preventScroll: true }); }
 }
 // ── the screens
 function pfTop(){
-  const rows = histCached(histSeasonNow()), set = HIST.scr === 'set', n = rows ? rows.length : 0;
+  const now = histSeasonNow(), rows = histCached(now) || (!EBFU && MY.list && MY.list.length), set = HIST.scr === 'set', n = rows ? histAll().filter(m => m.season === now).length : 0;
   const name = (PROFILE && PROFILE.display_name) || (EBFU && EBFU.name) || (viaEbfuAddr(USER.email) ? 'Член' : USER.email);
   const sub = set ? 'Настройки и мои неща' : HIST.scr === 'stats' ? 'Статистика' : rows ? `${n} ${n === 1 ? 'мач' : 'мача'} този сезон` : '';
   return `<section class="pf-top"><span class="avbig">${avImg() || `<span>${histInit(name)}</span>`}</span><div class="pf-n"><h1 data-noi18n>${esc(name)}</h1>${sub && HIST.scr === 'main' ? `<button class="pf-s" data-hscr="stats" title="Статистика"><span>${sub}</span>${pfIc('next', 15)}</button>` : `<span>${sub}</span>`}</div>
@@ -8592,13 +8798,15 @@ function pfTop(){
 }
 function histHtml(){
   if (HIST.scr === 'set') return pfTop() + setHtml();
-  if (!EBFU) return `${pfTop()}<p class="pf-p">Свържете профила си в ebfu.net и тук ще видите наряда си и всички мачове, в които сте участвали: записа, рапорта и доклада на наблюдателя.</p>${ebfuCard()}`;
+  myLoad();
+  if (!EBFU && HIST.scr === 'stats') return pfTop() + statHtml();
+  if (!EBFU) return `${pfTop()}<p class="pf-p">Свържете профила си в ebfu.net и тук ще видите наряда си и всички мачове, в които сте участвали: записа, рапорта и доклада на наблюдателя.</p>${ebfuCard()}<div class="pf-end"><button class="pf-go soft" data-hscr="stats">${pfIc('bar')}Статистика и мачове на ръка</button></div>`;
   if (!HIST.season && !HIST.busy && !HIST.err) setTimeout(() => histLoad(), 0);
   else if (HIST.season && !HIST.all && !HIST.busy && !HIST.err) setTimeout(histLoadAll, 300);   // (the current season read already, for the number by the name)
   const err = HIST.err ? `<div class="msg err">${esc(HIST.err)} <button class="small" data-hagain>Опитай пак</button></div>` : '';
   if (HIST.scr === 'stats') return pfTop() + err + statHtml();
   busyLoad();
-  const s = histSeasonNow(), rows = (histCached(s) || []).map((m, i) => ({ m, ref: histRef(s, i) })).sort((a, b) => String(b.m.day).localeCompare(String(a.m.day)));
+  const s = histSeasonNow(), rows = histAll().filter(m => m.season === s).map(m => ({ m, ref: m.at })).sort((a, b) => String(b.m.day).localeCompare(String(a.m.day)));
   const free = BUSY.days ? BUSY.days.size : 0;
   return `${pfTop()}<ol class="pline">${comingStops()}
     ${pfStop(new Date().getDate(), 'днес', `<button class="pt-busy" data-hcal aria-haspopup="dialog">${pfIc('cal', 22)}<b>Отбележи заетост</b>${free ? `<span>${daysN(free)}</span>` : ''}${pfIc('next')}</button>`, 'today')}
@@ -8610,27 +8818,29 @@ function histHtml(){
 const ST_LOGO = [[/^Първа/, 'efbet'], [/^Купа/, 'cup'], [/^Втора/, 'mrbit'], [/^Трета/, 'third'], [/^Юноши/, 'youth']];
 const stTeam = n => String(n || '').replace(/\s*\(([^()]+)\)$/, ' $1');
 function statHtml(){
-  const S = HIST.st, all = HIST.seasons.flatMap(s => (histCached(s) || []).map((m, i) => ({ ...m, season: s, at: histRef(s, i) })));
+  const S = HIST.st, all = histAll();
+  const add = `<div class="st-add"><button data-hadd>${pfIc('plus')}Добави мач</button><button data-hfile>${pfIc('up')}Качи файл</button></div>${MY.err ? `<div class="msg err">${MY.err} <button class="small" data-hmyagain>Опитай пак</button></div>` : ''}`;
   const load = HIST.busy === 'all' && HIST.all && !HIST.all.ready ? `<p class="muted" role="status">Чета сезоните от ebfu.net (${HIST.all.done} от ${HIST.all.of})…</p>` : '';
-  if (!all.length) return HIST.busy ? LOADING('Чета мачовете ви от ebfu.net…') : HIST.err ? '' : '<p class="pf-p">Още няма мачове.</p>';
-  const ss = HIST.seasons.slice().sort().filter(s => all.some(m => m.season === s)), last = ss.slice(S.per === 0 ? -1 : S.per === 1 ? -3 : 0);
-  const inP = s => S.sea ? s === S.sea : last.includes(s), q = S.q.trim().toLowerCase();
+  if (!all.length) return `<div class="st">${add}</div>` + (HIST.busy ? LOADING('Чета мачовете ви от ebfu.net…') : HIST.err ? '' : '<p class="pf-p">Още няма мачове. Добавете ги един по един или качете файла от Excel, в който ги водите.</p>');
+  const ss = [...new Set(all.map(m => m.season))].filter(Boolean).sort(), last = ss.slice(S.per === 0 ? -1 : S.per === 1 ? -3 : 0);
+  const inP = s => S.sea ? s === S.sea : S.per === 2 || last.includes(s),   // (a match without a date: only in all of them)
+     q = S.q.trim().toLowerCase();
   const ok = (m, no) => (no === 'sea' || inP(m.season)) && (no === 'role' || !S.role || histRole(m.role) === S.role) && (no === 'lvl' || !S.lvl || histLevel(m.comp) === S.lvl)
-    && (no === 'team' || !S.team || m.home === S.team || m.away === S.team) && (!q || [m.home, m.away, m.comp, m.venue].join(' ').toLowerCase().includes(q));
+    && (no === 'team' || !S.team || teamKey(m.home) === S.team || teamKey(m.away) === S.team) && (!q || [m.home, m.away, m.comp, m.venue].join(' ').toLowerCase().includes(q));
   const cur = all.filter(m => ok(m)).sort((a, b) => String(b.day).localeCompare(String(a.day)));
-  const count = (no, keys) => { const c = new Map(); all.filter(m => ok(m, no)).forEach(m => keys(m).forEach(([k, x]) => { const g = c.get(k) || { k, n: 0, x }; g.n++; c.set(k, g); })); return [...c.values()]; };
+  const count = (no, keys) => { const c = new Map(); all.filter(m => ok(m, no)).forEach(m => keys(m).forEach(([k, x, t]) => { const g = c.get(k) || { k, n: 0, x, t }; g.n++; if (!g.x) g.x = x; c.set(k, g); })); return [...c.values()]; };
   const roles = count('role', m => [[histRole(m.role), m.role]]).sort((a, b) => (HIST_ROLE_ORDER.indexOf(a.k) + 1 || 99) - (HIST_ROLE_ORDER.indexOf(b.k) + 1 || 99));
   const lv = l => { const f = ST_LOGO.find(([re]) => re.test(l)); return f ? `<img src="/img/comp/${f[1]}.webp" alt="">` : '<i></i>'; };
   let bars = S.grp === 0 ? count('lvl', m => [[histLevel(m.comp)]]).sort((a, b) => histLevelRank(a.k) - histLevelRank(b.k)).map(b => ({ ...b, t: b.k, f: 'lvl', ic: lv(b.k) }))
-    : S.grp === 1 ? count('team', m => [[m.home, m.hlogo], [m.away, m.alogo]]).sort((a, b) => (b.k === S.team) - (a.k === S.team) || b.n - a.n).slice(0, 10).map(b => ({ ...b, t: stTeam(b.k), f: 'team', ic: histLogo(b.x) }))
+    : S.grp === 1 ? count('team', m => [[teamKey(m.home), m.hlogo, m.home], [teamKey(m.away), m.alogo, m.away]]).sort((a, b) => (b.k === S.team) - (a.k === S.team) || b.n - a.n).slice(0, 10).map(b => ({ ...b, t: stTeam(b.t), f: 'team', ic: histLogo(b.x) }))
     : roles.map(b => ({ ...b, t: histRoleName(b.k, b.x), f: 'role', ic: '' }));
   const max = Math.max(1, ...bars.map(b => b.n)), by = new Map(count('sea', m => [[m.season]]).map(x => [x.k, x.n])), sm = Math.max(1, ...by.values());
   const seg = (f, list) => `<div class="pf-seg" role="group">${list.map((t, i) => `<button data-hst="${f}:${i}" aria-pressed="${f === 'per' ? !S.sea && S.per === i : S[f] === i}">${t}</button>`).join('')}</div>`;
-  const what = [S.role && histRoleName(S.role, (all.find(m => histRole(m.role) === S.role) || {}).role), S.lvl, S.team && stTeam(S.team), S.sea ? 'Сезон ' + S.sea : ['Този сезон', 'Последните 3 сезона', 'За цялото време'][S.per]].filter(Boolean);
-  return `<div class="st">${load}${seg('per', ['Сезонът', '3 сезона', 'Всичко'])}
+  const what = [S.role && histRoleName(S.role, (all.find(m => histRole(m.role) === S.role) || {}).role), S.lvl, S.team && stTeam((all.flatMap(m => [m.home, m.away]).find(n => teamKey(n) === S.team)) || S.team), S.sea ? 'Сезон ' + S.sea : ['Този сезон', 'Последните 3 сезона', 'За цялото време'][S.per]].filter(Boolean);
+  return `<div class="st">${add}${load}${seg('per', ['Сезонът', '3 сезона', 'Всичко'])}
     <div class="st-r">${roles.map(r => `<button data-hst="role:${esc(r.k)}" aria-pressed="${S.role === r.k}"><span>${esc(histRoleName(r.k, r.x))}</span> <b>${r.n}</b></button>`).join('')}</div>
     <div class="st-n"><b>${cur.length}</b><p><span>${cur.length === 1 ? 'мач' : 'мача'}</span>${what.map(x => `<span>${esc(x)}</span>`).join('')}</p>${S.role || S.lvl || S.team || S.sea || q ? '<button data-hstx>Изчисти</button>' : ''}</div>
-    ${ss.length > 1 ? `<div class="st-c" style="--n:${ss.length}">${ss.map(s => { const n = by.get(s) || 0; return `<button data-hst="sea:${s}" aria-pressed="${S.sea === s}" class="${inP(s) ? 'on' : ''}" aria-label="Сезон ${s}: ${n}"><b>${n}</b><span style="height:${Math.round(n / sm * 76) + 2}px"></span><i>${ss.length > 8 ? s.slice(7) : s.slice(2, 4) + '-' + s.slice(7)}</i></button>`; }).join('')}</div>` : ''}
+    ${ss.length > 1 ? `<div class="st-c${ss.length > 10 ? ' many' : ''}" style="--n:${ss.length}">${ss.map(s => { const n = by.get(s) || 0; return `<button data-hst="sea:${s}" aria-pressed="${S.sea === s}" class="${inP(s) ? 'on' : ''}" aria-label="Сезон ${s}: ${n}"><b>${n}</b><span style="height:${Math.round(n / sm * 76) + 2}px"></span><i>${ss.length > 8 && ss.length < 11 ? s.slice(7) : s.slice(2, 4) + '-' + s.slice(7)}</i></button>`; }).join('')}</div>` : ''}
     ${seg('grp', ['Първенства', 'Отбори', 'Роли'])}
     <div class="st-b">${bars.map(b => `<button data-hst="${b.f}:${esc(b.k)}" aria-pressed="${S[b.f] === b.k}">${b.ic}<span${b.f === 'team' ? ' data-noi18n' : ''}>${esc(b.t)}</span><em><i style="width:${b.n / max * 100}%"></i></em><b>${b.n}</b></button>`).join('')}</div>
     <label class="qbox"><svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="stQ" type="search" enterkeyhint="search" data-hq value="${esc(S.q)}" placeholder="Отбор, стадион…" aria-label="Търсене в мачовете"></label></div>
@@ -8680,11 +8890,12 @@ function pfDraw(box){
   const html = histHtml();
   if (box._html === html) return;
   box._html = html;
-  const had = new Map();
+  const had = new Map(), bars = box.querySelector('.st-c.many'), barsAt = bars ? bars.scrollLeft : 1e6;   // (many seasons: the newest in view)
   box.querySelectorAll('img').forEach(x => { const k = x.getAttribute('src'); if (had.has(k)) had.get(k).push(x); else had.set(k, [x]); });
   preserveForm(box, () => {
     box.innerHTML = html;
     box.querySelectorAll('img').forEach(x => { const o = (had.get(x.getAttribute('src')) || []).shift(); if (o) { o.className = x.className; x.replaceWith(o); } });
+    const c = box.querySelector('.st-c.many'); if (c) c.scrollLeft = barsAt;
   });
 }
 function histPaint(){
@@ -8784,6 +8995,9 @@ async function histFull(hm, j, now){   // (now: a match of this season)
 function histClick(e){
   const b = sel => e.target.closest(sel);
   const sc = b('[data-hscr]'); if (sc) { histScreen(sc.dataset.hscr); return true; }
+  if (b('[data-hadd]')) { HIST.sheet = 'edit:new'; sheetPaint(); return true; }
+  if (b('[data-hfile]')) { mfPick(); return true; }
+  if (b('[data-hmyagain]')) { MY.err = ''; myLoad(); histPaint(); return true; }
   if (b('[data-hcal]')) { HIST.sheet = 'cal'; BUSY.k = 0; busyLoad(); sheetPaint(); return true; }
   const wh = b('[data-hwho]'); if (wh) { HIST.sheet = 'who:' + wh.dataset.hwho; sheetPaint(); return true; }
   const up = b('[data-hup]'); if (up) { HIST.up = +up.dataset.hup; histPaint(); return true; }
