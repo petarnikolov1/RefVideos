@@ -471,7 +471,7 @@ window.BGRW_EN = {
     'Кадрите са за одобрените членове.': 'Shorts are for approved members.', 'Полувремената се отбелязват от одобрени членове.': 'Approved members mark the halves.',
     'Преди мача': 'Before the match', 'След мача': 'After the match', 'Почивка': 'Half-time',
     // the sign-in screen
-    'Име и фамилия': 'First and last name', 'Забравена парола? Сменете я в ebfu.net': 'Forgot password? Change it on ebfu.net',
+    'Име и фамилия': 'First and last name',
     'Създаване…': 'Creating…', 'Запазване…': 'Saving…',
     'Проверете': 'Check', 'имейла си': 'your email', 'Изпратихме линк за потвърждение на': 'We sent a confirmation link to',
     'Отворете линка в писмото.': 'Open the link in the email.', 'Администраторът одобрява профила ви.': 'The admin approves your account.', 'Влезте с имейла и паролата си.': 'Log in with your email and password.',
