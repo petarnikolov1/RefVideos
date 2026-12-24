@@ -7882,8 +7882,13 @@ async function histDoc(kind, id, i){
 const HIST_DOC_SHEET = 'https://ebfu.net/style.css';
 const histDocFonts = () => [['cyrillic', 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'], ['latin', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122']]
   .flatMap(([k, r]) => [300, 400, 700].map(w => `@font-face{font-family:'Roboto Condensed';font-weight:${w};font-display:swap;src:url(${location.origin}/fonts/roboto-condensed-${k}-wght-normal.woff2) format('woff2');unicode-range:${r}}`)).join('');
+// the ticks drawn as Font Awesome's icons: the sheet with their codes is ebfu.net's, the font files are the free ones from this
+// site (an outlined icon that the free set has only filled is shown filled)
+const HIST_DOC_ICONS = 'https://ebfu.net/lib/fontawesome-5.7.2/css/all.css';
+const histDocIcons = () => [['solid', 900], ['regular', 400]].map(([k, w]) => `@font-face{font-family:'eRef Icons ${k}';font-weight:${w};src:url(${location.origin}/fonts/fa-${k}-${w}.woff2) format('woff2')}`).join('')
+  + `.fa,.fas{font-family:'eRef Icons solid'!important;font-weight:900}.far,.fal{font-family:'eRef Icons regular','eRef Icons solid'!important;font-weight:400}`;
 // (a phone's browser must not enlarge the letters by itself: they would no longer fit their boxes)
-const HIST_DOC_OWN = `html{background:#eef1ee!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}`;
+const HIST_DOC_OWN = `html{background:#eef1ee!important;-webkit-text-size-adjust:100%;text-size-adjust:100%} input{pointer-events:none}`;   // (the boxes are to be read, not marked)
 const HIST_DOC_CSS = `.flex,.flex-row,.flex-col{display:flex}.flex-row{flex-direction:row}.flex-col{flex-direction:column}
   .ai-c,.flex-v-center{align-items:center}.ai-fs{align-items:flex-start}.ai-fe{align-items:flex-end}
   .jc-c{justify-content:center}.jc-sb{justify-content:space-between}.jc-fs{justify-content:flex-start}.jc-fe{justify-content:flex-end}
@@ -7903,8 +7908,9 @@ function histDocPaint(){
     <div class="hdoc-b">${d.err ? `<div class="msg err">${esc(d.err)}</div>` : d.html ? '<iframe title="Доклад от ebfu.net" sandbox="allow-same-origin allow-popups" referrerpolicy="no-referrer"></iframe>' : LOADING('Отварям доклада от ebfu.net…')}</div>`;
   const f = w.querySelector('iframe');
   if (f) {
-    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><base href="https://ebfu.net/" target="_blank"><style>${HIST_DOC_CSS}</style><link rel="stylesheet" href="${HIST_DOC_SHEET}"><style>${histDocFonts()}${HIST_DOC_OWN}</style></head><body>${d.html}</body></html>`;
+    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="format-detection" content="telephone=no"><base href="https://ebfu.net/" target="_blank"><style>${HIST_DOC_CSS}</style><link rel="stylesheet" href="${HIST_DOC_SHEET}"><link rel="stylesheet" href="${HIST_DOC_ICONS}"><style>${histDocFonts()}${histDocIcons()}${HIST_DOC_OWN}</style></head><body>${d.html}</body></html>`;
     // ebfu.net draws its reports 1000 pixels wide: a narrower window sees them smaller, whole
+    f.addEventListener('load', () => { try { f.contentDocument.querySelectorAll('input').forEach(x => { x.tabIndex = -1; }); } catch (e) { /* not ours */ } });
     const fit = () => { try { const b = f.contentDocument && f.contentDocument.body; if (!b) return; const s = Math.min(1, f.clientWidth / 1010); b.style.zoom = s < 1 ? String(s) : ''; b.querySelectorAll('[style*="100vh"]').forEach(x => { x.style.height = 'auto'; x.style.overflow = 'visible'; }); } catch (e) { /* not ours */ } };
     f.addEventListener('load', fit); window.addEventListener('resize', fit);
   }

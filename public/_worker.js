@@ -1228,10 +1228,20 @@ async function ebfuHistoryRead(session, body, diag) {
 }
 // a report, as ebfu.net draws it in its window: its HTML without scripts, event handlers or ebfu.net's close button
 // (a <style> of its own stays: it is part of how the report is laid out)
+// (the ticks stay: a tick box or a radio button is kept as it was marked, and a button drawn as a box — chBox1,
+// checkedBoxBtn, checkButtonGreen — becomes a plain element with the same look)
+const EBFU_BOX_CLASS = /\bclass\s*=\s*("[^"]*(?:check|chbox)[^"]*"|'[^']*(?:check|chbox)[^']*')/i;
 export function ebfuDocClean(html) {
+  const box = attrs => { const c = attrs.match(EBFU_BOX_CLASS), st = attrs.match(/\bstyle\s*=\s*("[^"]*"|'[^']*')/i); return c && `<span class=${c[1]}${st ? ` style=${st[1]}` : ''}>`; };
   return String(html)
     .replace(/<(script|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
-    .replace(/<\/?(script|iframe|object|embed|link|meta|base|input|button|form|textarea|select)\b[^>]*>/gi, '')
+    .replace(/<button\b((?:"[^"]*"|'[^']*'|[^>"'])*)>([\s\S]*?)<\/button>/gi, (m, attrs, inner) => { const b = box(attrs); return b ? `${b}${inner}</span>` : m; })
+    .replace(/<input\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi, (m, attrs) => {
+      if (/\btype\s*=\s*["']?(?:checkbox|radio)\b/i.test(attrs)) return m;
+      const b = box(attrs);
+      return b ? `${b}</span>` : '';
+    })
+    .replace(/<\/?(script|iframe|object|embed|link|meta|base|button|form|textarea|select)\b[^>]*>/gi, '')
     .replace(/\s+on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/\s(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '')
     .replace(/<a\b[^>]*printRefereeDoclad[^>]*>[\s\S]*?<\/a>/gi, '');

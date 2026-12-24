@@ -140,6 +140,8 @@ const wide = `<html><body><div class="header">Иван Иванов <img src="..
   const { ebfuDocClean } = await import('../public/_worker.js');
   const c = ebfuDocClean('<style>.cell{width:100px}</style><script>x()</script><div class="flex-row ai-c" style="width: 960px;" onclick="x()">Съдия</div><button>Затвори</button>');
   ok(c.includes('<style>.cell{width:100px}</style>') && c.includes('<div class="flex-row ai-c" style="width: 960px;">Съдия</div>') && !/script|onclick|button/.test(c), 'a report keeps its layout and loses its scripts: ' + c);
+  const t = ebfuDocClean('<label class="container"><input type="checkbox" checked onclick="if (a > 1) x()"><span class="checkmarkG"></span></label><input type="radio" name="q1" value="2" checked="checked"><input type="button" class="chBox1" style="margin: 2px;" onclick="x()"><button class="checkedBoxBtn" onclick="x()">1</button><input type="hidden" name="k" value="s"><button class="close">x</button>');
+  ok(t === '<label class="container"><input type="checkbox" checked><span class="checkmarkG"></span></label><input type="radio" name="q1" value="2" checked="checked"><span class="chBox1" style="margin: 2px;"></span><span class="checkedBoxBtn">1</span>x', 'the ticks in the boxes stay: ' + t);
 }
 // /ebfu/file: a recording relayed a piece at a time, each piece tried again when ebfu.net fails; only ebfu.net's video
 // links, only from this site
