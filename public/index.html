@@ -8815,7 +8815,8 @@ function histHtml(){
     <div class="pf-end"><button class="pf-go soft" data-hscr="stats">${pfIc('bar')}Статистика и минали сезони</button><p class="muted">Мачовете се четат от ebfu.net с вашия профил и ги виждате само вие.</p></div>`;
 }
 // ── the statistics: every season; a tap on a season, a role, a level or a team narrows everything else, the matches under it too
-const ST_LOGO = [[/^Първа/, 'efbet'], [/^Купа/, 'cup'], [/^Втора/, 'mrbit'], [/^Трета/, 'third'], [/^Юноши/, 'youth']];
+const ST_LOGO = [[/^Първа/, 'efbet'], [/^Купа на България/, 'cup'], [/^Втора/, 'mrbit'], [/^Трета/, 'third'], [/^(Юноши|Девойки)( |$)/, 'youth'],
+  [/^Шампионска лига$/, 'uefa.champions'], [/^Лига Европа$/, 'uefa.europa'], [/^Лига на конференциите$/, 'uefa.europa.conf']];
 const stTeam = n => String(n || '').replace(/\s*\(([^()]+)\)$/, ' $1');
 function statHtml(){
   const S = HIST.st, all = histAll();
