@@ -1242,7 +1242,7 @@
   .mf-l{list-style:none;margin:10px 0 0;padding:0} .mf-l li{border-bottom:1px solid var(--line)} .mf-l label{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;cursor:pointer} .mf-l input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--accent)} .mf-l b{display:block;font-weight:600;line-height:1.25} .mf-l small{display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--muted)} .mf-l small span+span::before{content:" · "} .mf-l .w{color:var(--hot)}
   .mf-go{position:sticky;bottom:0;margin:0 -16px calc(-18px - env(safe-area-inset-bottom));padding:4px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
   .ms-c{margin:12px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px 0 0;border-top:1px solid var(--line)} .ms-c dt{font-size:13px;color:var(--muted)} .ms-c dd{margin:0;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-  .st-b button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:500;text-align:left} .st-b [aria-pressed=true]{background:var(--chip)} .st-b img,.st-b button>i,.st-b .hlg{flex:none;width:30px;height:30px;object-fit:contain} .st-b img[src^="/img"]{border-radius:6px;background:#fff}
+  .st-b button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:500;text-align:left} .st-b [aria-pressed=true]{background:var(--chip)} .st-b img,.st-b button>i,.st-b .hlg{flex:none;width:30px;height:30px;object-fit:contain} .st-b .pfi{flex:none} .st-b img[src^="/img"]{border-radius:6px;background:#fff}
   .st-b button>span:not(.hlg){flex:0 0 128px;line-height:1.15} .st-b em{flex:1;height:16px;border-radius:4px;background:var(--line);overflow:hidden} .st-b em i{display:block;height:100%;background:var(--accent)} .st-b b{min-width:32px;text-align:right;font:700 20px/1 var(--f-head)}
   .st .qbox input{width:100%;height:46px;padding:0 8px 0 38px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)}
   .pf-sw{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;text-align:left;white-space:normal} .pf-sw>span{flex:1;min-width:0} .pf-sw b{display:block;font:700 19px/1.25 var(--f-head)} .pf-sw .muted{display:block;margin-top:2px;font-size:14px;font-weight:400;line-height:1.35}
@@ -8431,7 +8431,7 @@ const PF_SVG = {
   back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   cal: '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
   tel: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1.500 1.500 0 0 1-1.600 1.500A15.500 15.500 0 0 1 3.500 5.600 1.500 1.500 0 0 1 5 4z"/>',
-  mail: '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>', bar: '<path d="M5 20V11M12 20V5M19 20v-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/>',
+  mail: '<rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>', bar: '<path d="M5 20V11M12 20V5M19 20v-6"/>', globe: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.500 2.400 3.700 5.200 3.700 8.500s-1.200 6.100-3.700 8.500c-2.500-2.400-3.700-5.200-3.700-8.500S9.500 5.900 12 3.500z"/>', plus: '<path d="M12 5v14M5 12h14"/>', up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM13.500 7.500l3 3"/>',
 };
 const pfIc = (k, n = 20) => `<svg class="pfi" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true">${PF_SVG[k]}</svg>`;
 // a stop on the line: the date at the left, the dot, what is on that day
@@ -8816,7 +8816,8 @@ function histHtml(){
 }
 // ── the statistics: every season; a tap on a season, a role, a level or a team narrows everything else, the matches under it too
 const ST_LOGO = [[/^Първа/, 'efbet'], [/^Купа на България/, 'cup'], [/^Втора/, 'mrbit'], [/^Трета/, 'third'], [/^(Юноши|Девойки)( |$)/, 'youth'],
-  [/^Шампионска лига$/, 'uefa.champions'], [/^Лига Европа$/, 'uefa.europa'], [/^Лига на конференциите$/, 'uefa.europa.conf']];
+  [/^Шампионска лига$/, 'uefa.champions'], [/^Лига Европа$/, 'uefa.europa'], [/^Лига на конференциите$/, 'uefa.europa.conf'], [/^Младежка лига на УЕФА$/, 'uefa.youth'], [/^Купа на регионите$/, 'uefa.regions'],
+  [/национални отбори$/i, 'uefa'], [/^(Суперкупа|Купа на АФЛ|Областна група|Жени|Футзал|Контролн)/, 'bfu'], [/^(Чужди първенства|Приятелски|Международни)$/, '']];   // (several competitions in one: the organiser's logo, or a globe)
 const stTeam = n => String(n || '').replace(/\s*\(([^()]+)\)$/, ' $1');
 function statHtml(){
   const S = HIST.st, all = histAll();
@@ -8831,7 +8832,7 @@ function statHtml(){
   const cur = all.filter(m => ok(m)).sort((a, b) => String(b.day).localeCompare(String(a.day)));
   const count = (no, keys) => { const c = new Map(); all.filter(m => ok(m, no)).forEach(m => keys(m).forEach(([k, x, t]) => { const g = c.get(k) || { k, n: 0, x, t }; g.n++; if (!g.x) g.x = x; c.set(k, g); })); return [...c.values()]; };
   const roles = count('role', m => [[histRole(m.role), m.role]]).sort((a, b) => (HIST_ROLE_ORDER.indexOf(a.k) + 1 || 99) - (HIST_ROLE_ORDER.indexOf(b.k) + 1 || 99));
-  const lv = l => { const f = ST_LOGO.find(([re]) => re.test(l)); return f ? `<img src="/img/comp/${f[1]}.webp" alt="">` : '<i></i>'; };
+  const lv = l => { const f = ST_LOGO.find(([re]) => re.test(l)); return !f ? '<i></i>' : f[1] ? `<img src="/img/comp/${f[1]}.webp" alt="">` : pfIc('globe', 30); };
   let bars = S.grp === 0 ? count('lvl', m => [[histLevel(m.comp)]]).sort((a, b) => histLevelRank(a.k) - histLevelRank(b.k)).map(b => ({ ...b, t: b.k, f: 'lvl', ic: lv(b.k) }))
     : S.grp === 1 ? count('team', m => [[teamKey(m.home), m.hlogo, m.home], [teamKey(m.away), m.alogo, m.away]]).sort((a, b) => (b.k === S.team) - (a.k === S.team) || b.n - a.n).slice(0, 10).map(b => ({ ...b, t: stTeam(b.t), f: 'team', ic: histLogo(b.x) }))
     : roles.map(b => ({ ...b, t: histRoleName(b.k, b.x), f: 'role', ic: '' }));
