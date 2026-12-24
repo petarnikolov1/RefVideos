@@ -13820,8 +13820,8 @@ const PRIV = EN ? {
   parts: [['Signing in with ebfu.net', ['Your ebfu.net password goes to ebfu.net once and is not kept. The connection with ebfu.net stays only on your device. The site keeps an encrypted fingerprint of your username, to recognise you next time. If you signed in with an email before, that is kept too.']],
     ['Where the data is', ['The database is with Supabase, on servers in Frankfurt, Germany. The site is served through Cloudflare. When someone registers, the administrators get an email through Resend. YouTube videos load from YouTube, which has its own rules.', 'We use no advertising cookies. Your browser keeps your sign-in, your settings and your matches from ebfu.net.']],
     ['How long it is kept', ['For as long as you have a profile. When it is deleted, your email, photo, matches, busy days, notes on videos, quizzes, comments and uploaded videos are deleted too. Your posts stay with your name, and what you added to matches stays without a name. Ask, and we remove those as well.']]],
-  rights: 'Your rights', ask: 'The administrator of eRefBG answers for the data. Ask them to:',
-  can: ['send you a copy of your data', 'correct a mistake in it', 'delete your profile', 'stop a use you object to'],
+  rights: 'Your rights', who: 'Who answers for the data', name: 'Petar Nikolov', ask: 'Write to that address to:',
+  can: ['get a copy of your data', 'correct a mistake in it', 'have your profile deleted', 'object to how it is used'],
   end: ['We answer within a month. If you think your data is used wrongly, you can complain to the ', 'Commission for Personal Data Protection'],
 } : {
   title: 'Лични данни', close: 'Затвори',
@@ -13837,10 +13837,11 @@ const PRIV = EN ? {
   parts: [['Вход с ebfu.net', ['Паролата ви за ebfu.net отива веднъж до ebfu.net и не се пази. Връзката с ebfu.net остава само на вашето устройство. В сайта се пази шифрован отпечатък на потребителското ви име, за да ви познаем при следващия вход. Ако преди това сте влизали с имейл, пази се и той.']],
     ['Къде са данните', ['Базата данни е при Supabase, на сървъри във Франкфурт, Германия. Сайтът се зарежда през Cloudflare. Когато някой се регистрира, администраторите получават имейл през Resend. Видеата от YouTube се зареждат от YouTube, който има свои правила.', 'Не използваме рекламни бисквитки. Браузърът ви пази входа, настройките и мачовете ви от ebfu.net.']],
     ['Колко време се пазят', ['Докато имате профил. Когато той бъде изтрит, изтриват се и имейлът, снимката, вашите мачове, заетите дни, бележките към видеа, тестовете, коментарите и качените видеа. Публикациите ви остават с името ви, а добавеното към мачове остава без име. Ако поискате, махаме и тях.']]],
-  rights: 'Вашите права', ask: 'За данните отговаря администраторът на eRefBG. Обърнете се към него, за да:',
+  rights: 'Вашите права', who: 'Кой отговаря за данните', name: 'Петър Николов', ask: 'Пишете на този имейл, за да:',
   can: ['получите копие от данните си', 'поправите грешка в тях', 'изтриете профила си', 'възразите срещу използването им'],
   end: ['Отговаряме до един месец. Ако смятате, че данните ви се използват неправилно, можете да подадете жалба в ', 'Комисията за защита на личните данни'],
 };
+const PRIV_MAIL = 'pepinikolov2010@abv.bg';
 function privOpen(){
   let d = $('#privDlg');
   if (!d) {
@@ -13849,6 +13850,7 @@ function privOpen(){
     d.innerHTML = `<header><h2 id="privT">${P.title}</h2><button type="button" class="pvx" aria-label="${P.close}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
       <p>${P.lead}</p><dl>${P.kept.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}</dd><dd>${c}</dd></div>`).join('')}</dl><p>${P.pw}</p>
       ${P.parts.map(([h, ps]) => `<h3>${h}</h3>${ps.map(x => `<p>${x}</p>`).join('')}`).join('')}
+      <h3>${P.who}</h3><p>${P.name}<br><a href="mailto:${PRIV_MAIL}">${PRIV_MAIL}</a></p>
       <h3>${P.rights}</h3><p>${P.ask}</p><ul>${P.can.map(x => `<li>${x}</li>`).join('')}</ul>
       <p>${P.end[0]}<a href="https://cpdp.bg" target="_blank" rel="noopener">${P.end[1]}</a>.</p>`;
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('.pvx')) d.close(); });
