@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=72090701"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=2a968765"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -609,6 +609,40 @@
   .fpost .actions .n{opacity:.7;margin-left:2px;font-variant-numeric:tabular-nums}
   select.small{font:inherit;font-size:13px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);max-width:100%}
   .fcomments{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+  /* the videos: a grid; on a phone the picture is on the left */
+  .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0}
+  .fgrid>.fv{margin:0;padding:10px;display:flex;flex-direction:column}
+  .fv .fvt{flex:1;min-width:0;padding:10px 4px 0}
+  .fv h2{font-size:15.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .fv .fbody{font-size:13.5px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fv.wide{grid-column:1/-1}
+  .fv.wide .vthumb{max-width:420px}
+  .fv.wide h2,.fv.wide .fbody{display:block}
+  .fpost .actions{align-items:center}
+  .fmore{position:relative;margin-left:auto}
+  .fmore>summary{list-style:none;cursor:pointer;min-width:40px;height:32px;display:grid;place-items:center;border-radius:8px;font-size:19px;line-height:1;color:var(--muted)}
+  .fmore>summary::-webkit-details-marker{display:none}
+  .fmore>summary:hover,.fmore[open]>summary{background:var(--chip);color:var(--text)}
+  .fmore>div{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:grid;gap:6px;min-width:190px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px rgba(8,32,20,.18)}
+  .fmore>div>*{width:100%;min-height:40px;text-align:left}
+  .fmore .fdel{color:var(--err)}
+  .fpost .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .feps{list-style:none;margin:12px 0 0;padding:0}
+  .feps>li{border-top:1px solid var(--line);padding:4px 0}
+  .fep{display:flex;align-items:center;gap:8px}
+  .fep .actions{margin:0;flex-wrap:nowrap}
+  .fepo{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:var(--text);font-size:14.5px;text-align:left;text-decoration:none}
+  .fepo svg{width:20px;height:20px;flex:none;fill:var(--accent)}
+  .fepo:hover b{text-decoration:underline}
+  .fepo .muted{font-size:13px}
+  .empty>button{margin-top:12px}
+  @media (max-width:900px){ .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:560px){
+    .fgrid{grid-template-columns:minmax(0,1fr);gap:8px}
+    .fgrid>.fv{display:grid;grid-template-columns:128px minmax(0,1fr);gap:0 12px;align-items:start}
+    .fv .fvt{padding:0}
+    .fv .actions,.fv .fcomments{grid-column:1/-1}
+  }
   .fkeep{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0}
   .fkeep legend{font-size:13px;color:var(--muted);padding:0 4px}
   .finfo-t{font-size:15px;margin:8px 0 0}
@@ -796,6 +830,7 @@
       padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);border-top:1.5px solid var(--line);transition:transform .2s ease}
     #nav button{flex-direction:column;justify-content:center;gap:4px;height:60px;padding:0 2px;font-size:12px;font-weight:650}
     #nav button svg{display:block}
+    @media (max-width:374px){ #nav button{font-size:11px} }
     #nav button.on::after{top:-1.5px;bottom:auto;left:calc(50% - 18px);right:auto;width:36px;height:3px;border-radius:0 0 3px 3px}
     body.typing #nav{transform:translateY(110%)}
     main.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -3715,11 +3750,11 @@ const NAV_IC = {
   world: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5c-2.5-2.4-3.7-5.2-3.7-8.5S9.5 5.9 12 3.5z"/>',
   results: '<rect x="2.5" y="5.5" width="19" height="13" rx="1.5"/><path d="M12 5.5v13"/><circle cx="12" cy="12" r="2.7"/><path d="M2.5 9.5H5v5H2.5M21.5 9.5H19v5h2.5"/>',
   videos: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.2 9.3v5.4l4.6-2.7z"/>',
-  forum: '<path d="M4 5.5h10.5A1.5 1.5 0 0 1 16 7v6a1.5 1.5 0 0 1-1.5 1.5H9L5.5 17.5v-3H4A1.5 1.5 0 0 1 2.5 13V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M16 9h3.5A1.5 1.5 0 0 1 21 10.5v5.5a1.5 1.5 0 0 1-1.5 1.5h-1V20l-3-2.5H11"/>',
+  forum: '<path d="M12 6.8C10.3 5.4 7.8 4.8 4 4.8a1 1 0 0 0-1 1v11.4a1 1 0 0 0 1 1c3.8 0 6.3.6 8 2 1.7-1.4 4.2-2 8-2a1 1 0 0 0 1-1V5.8a1 1 0 0 0-1-1c-3.8 0-6.3.6-8 2z"/><path d="M12 6.8v13.4"/>',
   person: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.9-3.6 3.6-5.6 7-5.6s6.1 2 7 5.6"/>',
   shield: '<path d="M12 3.2l7 2.9v5.5c0 4.2-2.9 7.7-7 9-4.1-1.3-7-4.8-7-9V6.1z"/><path d="M9 12l2.2 2.2L15.2 10"/>',
 };
-const SECTIONS = [['bg', 'Новини'], ['world', 'Свят'], ['results', 'Мачове'], ['videos', 'Видео'], ['forum', 'Форум']];
+const SECTIONS = [['bg', 'Новини'], ['world', 'Свят'], ['results', 'Мачове'], ['videos', 'Видео'], ['forum', 'Подготовка']];
 function renderNav(){
   const nav = $('#nav'), html = SECTIONS.map(([k, l]) => `<button data-view="${k}"${VIEW === k ? ' class="on" aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_IC[k]}</svg><span>${l}</span></button>`).join('');
   if (nav._html !== html) nav.innerHTML = nav._html = html;
@@ -6997,12 +7032,12 @@ function initVideosUI(){
 const Forum = (() => {
   const CATS = [
     { k: 'docs', label: 'Документи', icon: '📄', hint: 'Правилата на играта, наредби, указания, презентации — PDF, Word, PowerPoint.' },
-    { k: 'films', label: 'Документални и филми', icon: '🎬', hint: 'Документални, игрални и кратки филми и видеа за подготовка.' },
+    { k: 'films', label: 'Документални и филми', short: 'Филми', icon: '🎬', hint: 'Документални, игрални и кратки филми и видеа за подготовка.' },
     { k: 'training', label: 'Тренировки', icon: '🏃', hint: 'Тренировъчни програми, упражнения, физическа подготовка.' },
   ];
   const CAT = Object.fromEntries(CATS.map(c => [c.k, c]));
   // the tabs: the three sections of posts, and the tests (Quiz, below)
-  const TABS = [...CATS, { k: 'tests', label: 'Тестове', icon: '📝', hint: 'Тестове за подготовка: 20 случайни въпроса за 15 минути. Резултатите си виждате само вие; с ⚑ под всеки въпрос сигнализирате грешка.' }];
+  const TABS = [{ k: 'all', label: 'Всички', icon: '🗂️', hint: 'Най-новото от всички раздели.' }, ...CATS, { k: 'tests', label: 'Тестове', icon: '📝', hint: 'Тестове за подготовка: 20 случайни въпроса за 15 минути. Резултатите си виждате само вие; с ⚑ под всеки въпрос сигнализирате грешка.' }];
   const TAB = Object.fromEntries(TABS.map(c => [c.k, c]));
   const BUCKET = 'forum', MAX_MB = 50, MAX_FILES = 30;
   // what can be uploaded, by the file's extension (a browser often gives no type for .docx or .pptx)
@@ -7026,9 +7061,15 @@ const Forum = (() => {
   const S = { posts: [], comments: {}, ver: 0, loaded: false, err: '', signed: {} };
   const load_ = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const save_ = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  let cat = TAB[load_('bgRefWatch.fcat')] ? load_('bgRefWatch.fcat') : 'docs';
+  let cat = TAB[load_('bgRefWatch.fcat')] ? load_('bgRefWatch.fcat') : 'all';
+  let back = '', picked = false;     // the section a search was started from (a search looks in all of them); a section chosen by hand
   let editing = 0, formOpen = false, pending = 0, pushed = false, isPlaying = false, KEY = '', query = '';
   const open = new Set();     // posts whose comments are shown
+  // what is typed but not posted (a new post, an edit, a comment) stays in this browser until it is posted or thrown away:
+  // { new: { title, body, links, category }, e12: {…}, c12: { body } }; the chosen files can't be kept
+  const DKEY = () => 'bgRefWatch.fdraft.' + (USER ? USER.id : '');
+  const drafts = () => { try { return JSON.parse(load_(DKEY())) || {}; } catch (e) { return {}; } };
+  const setDraft = (k, v) => { const d = drafts(); if (v) d[k] = v; else delete d[k]; save_(DKEY(), JSON.stringify(d)); };
   const THUMBS = {};          // video id -> a picture made from the file (VPlayer keeps them in this browser too)
 
   const extOf = n => ((String(n || '').match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '').toLowerCase();
@@ -7105,11 +7146,14 @@ const Forum = (() => {
   }
   function tile(p, x, i){
     return `<article class="vtile" data-key="ft ${esc(x.id)}">
-      <button class="vthumb" data-fplay="${esc(p.id)}" data-fi="${i}" aria-label="${esc(x.title)}">
+      ${thumb(p, x, i)}
+      <h3 class="vtitle" title="${esc(x.title)}">${esc(x.title)}</h3></article>`;
+  }
+  function thumb(p, x, i){
+    return `<button class="vthumb" data-fplay="${esc(p.id)}" data-fi="${i}" aria-label="${esc(x.title)}">
         ${x.poster || THUMBS[x.id] ? `<img src="${esc(x.poster || THUMBS[x.id])}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
           : `<span class="vph" data-fthumb="${esc(p.id)}:${i}">${x.kind === 'link' ? '↗' : ''}</span>`}
-        <span class="vplay">${PLAY_ICON}</span>${x.host ? `<span class="vext">${esc(x.host)}</span>` : ''}</button>
-      <h3 class="vtitle" title="${esc(x.title)}">${esc(x.title)}</h3></article>`;
+        <span class="vplay">${PLAY_ICON}</span>${x.host ? `<span class="vext">${esc(x.host)}</span>` : ''}</button>`;
   }
   function commentsHtml(p){
     const cs = S.comments[p.id] || [];
@@ -7117,19 +7161,87 @@ const Forum = (() => {
       <p class="vhint">Виждат ги всички одобрени членове. Коментарът не се редактира — авторът или администратор може да го изтрие.</p>
       ${cs.map(c => `<div class="cm"><div class="m"><b>${esc(c.author_name || 'член')}</b> · ${esc(when(c.created_at))}
         ${USER && (c.user_id === USER.id || isAdmin()) ? `<button class="small link" data-fcdel="${esc(c.id)}">изтрий</button>` : ''}</div><div>${linkify(c.body)}</div></div>`).join('')}
-      <form class="cform fcform" id="fc-${esc(p.id)}" data-post="${esc(p.id)}"><textarea name="body" maxlength="4000" required placeholder="Напишете коментар…"></textarea>
+      <form class="cform fcform" id="fc-${esc(p.id)}" data-post="${esc(p.id)}"><textarea name="body" maxlength="4000" required placeholder="Напишете коментар…">${esc((drafts()['c' + p.id] || {}).body || '')}</textarea>
         <div class="bar"><button class="small primary" type="submit">Публикувай</button></div><div class="msg" role="status"></div></form>
     </div>`;
   }
+  // the buttons under a post: the comments and the link; the author's and the admin's are in the ⋯ menu
+  function actions(p, inRow){
+    const mine = !!(USER && p.user_id === USER.id), admin = isAdmin(), n = (S.comments[p.id] || []).length, shown = open.has(p.id);
+    const link = `<button class="small" data-fcopy="${esc(p.id)}">🔗 Линк</button>`;
+    const more = `${inRow ? link : ''}
+        ${mine ? `<button class="small" data-fedit="${esc(p.id)}">Редактирай</button>` : ''}
+        ${admin ? `<button class="small" data-fpin="${esc(p.id)}">${p.pinned ? 'Откачи' : '📌 Закачи'}</button>
+          <select class="small fmove" data-fmove="${esc(p.id)}" aria-label="Премести в раздел">${CATS.map(c => `<option value="${c.k}"${c.k === p.category ? ' selected' : ''}>${c.k === p.category ? 'Раздел: ' : 'Премести в '}${esc(c.label)}</option>`).join('')}</select>` : ''}
+        ${mine || admin ? `<button class="small fdel" data-fdel="${esc(p.id)}">Изтрий</button>` : ''}`;
+    return `<div class="actions">
+        <button class="small${shown ? ' on' : ''}" data-fcm="${esc(p.id)}" aria-expanded="${shown}">💬 ${inRow ? '' : 'Коментари '}<span class="n">${n}</span>${inRow ? '<span class="sr">Коментари</span>' : ''}</button>
+        ${inRow ? '' : link}
+        ${more.trim() ? `<details class="fmore"><summary aria-label="Още действия">⋯</summary><div>${more}</div></details>` : ''}
+      </div>`;
+  }
+  const meta = p => `${cat === 'all' ? esc(CAT[p.category].short || CAT[p.category].label) + ' · ' : ''}${esc(p.author_name || 'член')} · ${esc(day(p.created_at))}${Date.parse(p.updated_at) - Date.parse(p.created_at) > 60e3 ? ' · редактирано' : ''}`;
+  const pin = p => p.pinned ? '<span class="fpin" title="Закачено най-горе">📌</span>' : '';
+  // a post that is one video and nothing else to open
+  const oneVideo = p => !(p.files || []).some(f => !isVideoFile(f)) && !plainLinks(p).length && videos(p).length === 1;
+  // … it's a small card in a grid: the picture, the title once
+  function videoCard(p){
+    const x = videos(p)[0], shown = open.has(p.id);
+    return `<article class="card fpost fv${p.pinned ? ' pinned' : ''}${shown ? ' wide' : ''}" id="post-${esc(p.id)}" data-key="fp ${esc(p.id)}">
+      ${thumb(p, x, 0)}
+      <div class="fvt"><div class="fph">${pin(p)}<h2 title="${esc(p.title)}">${esc(p.title)}</h2></div><div class="fmeta">${meta(p)}</div>
+        ${p.body ? `<div class="fbody">${linkify(p.body)}</div>` : ''}</div>
+      ${actions(p)}
+      ${shown ? commentsHtml(p) : ''}
+    </article>`;
+  }
+  // the parts of a series („… Episode 1“, „… част 2“), each posted on its own, are one card with a row for each part
+  const PART = /^(.{3,}?)[\s\-–—:|,(]+(?:episode|ep\.?|part|епизод|еп\.?|част|серия)\s*(\d{1,3})\)?\s*$/i;
+  function partOf(p){
+    const m = PART.exec(p.title || '');
+    if (!m || (p.files || []).some(f => !isVideoFile(f)) || videos(p).length + plainLinks(p).length !== 1) return null;
+    return { key: [p.category, p.user_id, norm(m[1])].join('|'), name: m[1].trim(), n: Number(m[2]) };
+  }
+  function seriesCard(ps){
+    const f = partOf(ps[0]), rows = ps.map(p => ({ p, n: partOf(p).n })).sort((a, b) => a.n - b.n);
+    const same = rows.every(x => (x.p.body || '') === (rows[0].p.body || ''));
+    return `<article class="card fpost fser${ps.some(p => p.pinned) ? ' pinned' : ''}" data-key="fs ${esc(f.key)}">
+      <div class="fph"><h2>${esc(f.name)}</h2></div><div class="fmeta">${meta(ps[0])}</div>
+      ${same && rows[0].p.body ? `<div class="fbody">${linkify(rows[0].p.body)}</div>` : ''}
+      <ul class="feps">${rows.map(({ p, n }) => {
+        if (editing === p.id) return `<li id="post-${esc(p.id)}" data-key="fp ${esc(p.id)}">${form(p)}</li>`;
+        const u = plainLinks(p)[0], shown = open.has(p.id);
+        return `<li id="post-${esc(p.id)}" data-key="fp ${esc(p.id)}"><div class="fep">
+          ${u ? `<a class="fepo" href="${esc(safeUrl(u))}" target="_blank" rel="noopener noreferrer">${PLAY_ICON}<b>Епизод ${n}</b><span class="muted">${esc(host(u))} ↗</span></a>`
+            : `<button class="fepo" data-fplay="${esc(p.id)}" data-fi="0">${PLAY_ICON}<b>Епизод ${n}</b></button>`}
+          ${actions(p, true)}</div>
+          ${!same && p.body ? `<div class="fbody">${linkify(p.body)}</div>` : ''}${shown ? commentsHtml(p) : ''}</li>`; }).join('')}</ul>
+    </article>`;
+  }
+  // the list: the videos that follow one another are a grid (a series among them comes right after it, as one card),
+  // the rest are cards of their own
+  function listHtml(list){
+    const groups = new Map(), part = new Map();
+    for (const p of list) { const x = partOf(p); if (x) { part.set(p.id, x.key); groups.set(x.key, [...(groups.get(x.key) || []), p]); } }
+    const out = [], done = new Set();
+    let run = [], after = [];
+    const flush = () => { if (run.length) out.push(`<div class="fgrid" data-key="fg ${esc(run[0].id)}">${run.map(videoCard).join('')}</div>`); out.push(...after); run = []; after = []; };
+    for (const p of list) {
+      const k = part.get(p.id), g = k && groups.get(k);
+      if (g && g.length > 1) { if (!done.has(k)) { done.add(k); after.push(seriesCard(g)); } }
+      else if (editing !== p.id && oneVideo(p)) run.push(p);
+      else { flush(); out.push(card(p)); }
+    }
+    flush();
+    return out.join('');
+  }
   function card(p){
     if (editing === p.id) return `<article class="card fpost editing" id="post-${esc(p.id)}" data-key="fp ${esc(p.id)}">${form(p)}</article>`;
-    const mine = !!(USER && p.user_id === USER.id), admin = isAdmin(), cs = S.comments[p.id] || [];
     const files = p.files || [], docs = files.filter(f => !isVideoFile(f) && !isImage(f)), imgs = files.filter(isImage);
-    const vids = videos(p), links = plainLinks(p), edited = Date.parse(p.updated_at) - Date.parse(p.created_at) > 60e3;
-    const shown = open.has(p.id);
+    const vids = videos(p), links = plainLinks(p);
     return `<article class="card fpost${p.pinned ? ' pinned' : ''}" id="post-${esc(p.id)}" data-key="fp ${esc(p.id)}">
-      <div class="fph">${p.pinned ? '<span class="fpin" title="Закачено най-горе">📌</span>' : ''}<h2>${esc(p.title)}</h2></div>
-      <div class="fmeta">${esc(p.author_name || 'член')} · ${esc(day(p.created_at))}${edited ? ' · редактирано' : ''}</div>
+      <div class="fph">${pin(p)}<h2>${esc(p.title)}</h2></div>
+      <div class="fmeta">${meta(p)}</div>
       ${p.body ? `<div class="fbody">${linkify(p.body)}</div>` : ''}
       ${docs.length ? `<ul class="ffiles">${docs.map(fileRow).join('')}</ul>` : ''}
       ${imgs.length ? `<div class="fimgs">${imgs.map(f => { const s = signed(f.path);
@@ -7137,33 +7249,28 @@ const Forum = (() => {
       ${vids.length ? `<div class="vgrid">${vids.map((x, i) => tile(p, x, i)).join('')}</div>` : ''}
       ${links.length ? `<ul class="flinks">${links.map(u => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener noreferrer">↗ ${esc(driveId(u) || /drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(u) ? 'Google Drive' : host(u))}</a>
         <span class="muted">${esc(u.replace(/^https:\/\/(www\.)?/, '').slice(0, 70))}</span></li>`).join('')}</ul>` : ''}
-      <div class="actions">
-        <button class="small${shown ? ' on' : ''}" data-fcm="${esc(p.id)}" aria-expanded="${shown}">💬 Коментари <span class="n">${cs.length}</span></button>
-        <button class="small" data-fcopy="${esc(p.id)}">🔗 Линк</button>
-        ${mine ? `<button class="small" data-fedit="${esc(p.id)}">Редактирай</button>` : ''}
-        ${admin ? `<button class="small" data-fpin="${esc(p.id)}">${p.pinned ? 'Откачи' : '📌 Закачи'}</button>
-          <select class="small fmove" data-fmove="${esc(p.id)}" aria-label="Премести в раздел">${CATS.map(c => `<option value="${c.k}"${c.k === p.category ? ' selected' : ''}>${c.k === p.category ? 'Раздел: ' : 'Премести в '}${esc(c.label)}</option>`).join('')}</select>` : ''}
-        ${mine || admin ? `<button class="small" data-fdel="${esc(p.id)}">Изтрий</button>` : ''}
-      </div>
-      ${shown ? commentsHtml(p) : ''}
+      ${actions(p)}
+      ${open.has(p.id) ? commentsHtml(p) : ''}
     </article>`;
   }
   // the new post's form, or a post being edited
   function form(p){
-    const id = p ? p.id : 0, c = p ? p.category : cat, k = id ? 'fe-' + id : 'fnew';
+    const id = p ? p.id : 0, k = id ? 'fe-' + id : 'fnew', d = drafts()[id ? 'e' + id : 'new'];
+    const c = d && CAT[d.category] ? d.category : p ? p.category : CAT[cat] ? cat : '', v = d || { title: p ? p.title : '', body: p ? p.body || '' : '', links: p ? (p.links || []).join('\n') : '' };
     const keep = p ? (p.files || []) : [];
     return `<form class="form fform" id="${k}" data-id="${id}" data-key="${k}">
       ${id ? '<b>Редактиране на публикацията</b>' : ''}
-      <label>Раздел<select name="category">${CATS.map(x => `<option value="${x.k}"${x.k === c ? ' selected' : ''}>${x.icon} ${esc(x.label)}</option>`).join('')}</select></label>
-      <label>Заглавие<input type="text" name="title" maxlength="200" required value="${esc(p ? p.title : '')}" placeholder="Например: Правила на играта 2026/27"></label>
-      <label>Текст<textarea name="body" maxlength="10000" rows="4" placeholder="За какво е, за кого, как да се използва…">${esc(p ? p.body || '' : '')}</textarea></label>
+      <label>Раздел<select name="category" required>${id ? '' : `<option value=""${c ? '' : ' selected'}>Изберете раздел</option>`}${CATS.map(x => `<option value="${x.k}"${x.k === c ? ' selected' : ''}>${x.icon} ${esc(x.label)}</option>`).join('')}</select></label>
+      <label>Заглавие<input type="text" name="title" maxlength="200" required value="${esc(v.title || '')}" placeholder="Например: Правила на играта 2026/27"></label>
+      <label>Текст<textarea name="body" maxlength="10000" rows="4" placeholder="За какво е, за кого, как да се използва…">${esc(v.body || '')}</textarea></label>
       ${keep.length ? `<fieldset class="fkeep"><legend>Прикачени файлове — отметнете тези, които да се махнат</legend>${keep.map((f, i) =>
         `<label class="ck"><input type="checkbox" name="drop" value="${i}"> ${esc(f.name)} <span class="muted">${esc(size(f.size))}</span></label>`).join('')}</fieldset>` : ''}
       <label>${id ? 'Добави файлове' : 'Файлове'} — PDF, Word, PowerPoint, Excel, снимки или кратки видеа, до ${MAX_MB} MB всеки
         <input type="file" name="files" multiple accept="${ACCEPT}"></label>
       <label>Линкове, по един на ред — YouTube, Google Drive, Vimeo, Facebook, Vbox7, сайтове
-        <textarea name="links" rows="3" placeholder="https://www.youtube.com/watch?v=…&#10;https://drive.google.com/file/d/…/view">${esc(p ? (p.links || []).join('\n') : '')}</textarea></label>
+        <textarea name="links" rows="3" placeholder="https://www.youtube.com/watch?v=…&#10;https://drive.google.com/file/d/…/view">${esc(v.links || '')}</textarea></label>
       <p class="muted small">Дълъг филм: качете го в Google Drive (споделен „Всеки с линка“) или в YouTube и поставете линка — на сайта се качват файлове до ${MAX_MB} MB, а мястото е ограничено.</p>
+      <p class="muted small fdraft"${d ? '' : ' hidden'}>Черновата се пази на това устройство, но файловете се избират отново. ${id ? '' : '<button type="button" class="link" data-fwipe>Изчисти черновата</button>'}</p>
       <div class="bar"><button class="primary" type="submit">${id ? 'Запази' : 'Публикувай'}</button>${id ? '<button type="button" data-fcancel>Отказ</button>' : ''}</div>
       <div class="prog" hidden><div></div></div>
       <div class="msg" role="status"></div>
@@ -7179,36 +7286,39 @@ const Forum = (() => {
     const box = $('#forumBox'); if (!box) return;
     const member = approved();
     let html;
-    if (AUTH === 'off' || AUTH === 'error') html = '<div class="warn">Форумът има нужда от връзката с базата данни, която не е настроена на този сайт.</div>';
+    if (AUTH === 'off' || AUTH === 'error') html = '<div class="warn">Подготовката има нужда от връзката с базата данни, която не е настроена на този сайт.</div>';
     else if (AUTH === 'loading') html = LOADING();
-    else if (!USER) html = `<div class="card"><b>Само за членове</b><p class="muted">Форумът — документи, филми и тренировки за подготовка на съдиите — е за членовете, одобрени от администратора. <a href="#account">Влезте или се регистрирайте</a>.</p></div>`;
-    else if (!member) html = `<div class="card"><b>Очаква одобрение</b><p class="muted">Профилът ви е регистриран. След като администраторът го одобри, ще виждате форума и ще можете да публикувате.</p></div>`;
+    else if (!USER) html = `<div class="card"><b>Само за членове</b><p class="muted">Документи, филми, тренировки и тестове за съдиите — за членовете, одобрени от администратора. <a href="#account">Влезте или се регистрирайте</a>.</p></div>`;
+    else if (!member) html = `<div class="card"><b>Очаква одобрение</b><p class="muted">Профилът ви е регистриран. След като администраторът го одобри, ще виждате материалите и ще можете да публикувате.</p></div>`;
     if (html) { KEY = ''; if (box._html !== html) box.innerHTML = box._html = html; return; }
     box._html = '';
     // a #post-12 link: that post's section, its comments open
     const want = pending && S.posts.find(p => p.id === pending);
-    if (want) { cat = want.category; open.add(want.id); save_('bgRefWatch.fcat', cat); }
+    if (want) { if (cat !== 'all') { cat = want.category; save_('bgRefWatch.fcat', cat); } open.add(want.id); query = back = ''; }
+    // the section remembered from last time has nothing in it: everything, not an empty page
+    if (!picked && S.loaded && CAT[cat] && !S.posts.some(p => p.category === cat)) cat = 'all';
     const q = norm(query), tests = cat === 'tests';
     Quiz.ensure();       // the tests (and their count on the tab) load when the forum is opened
     const key = [S.ver, cat, q, editing, formOpen, [...open].join(','), USER.id, isAdmin(), S.err, S.loaded, Quiz.count()].join('|');
     if (key !== KEY || !box.querySelector(tests ? '#quizBox' : '#fList')) {
       KEY = key;
-      const list = S.posts.filter(p => p.category === cat && match(p, q));
+      const list = S.posts.filter(p => (cat === 'all' || p.category === cat) && match(p, q));
       const counts = Object.fromEntries(CATS.map(c => [c.k, S.posts.filter(p => p.category === c.k && match(p, q)).length]));
+      const found = counts.all = CATS.reduce((n, c) => n + counts[c.k], 0);
       counts.tests = Quiz.count();
       const c = TAB[cat];
       // the tests draw their own box (data-own: a redraw of the forum leaves it alone, so a test in progress stays)
       patchHtml(box, `
         <p class="intro">Материали за подготовка на съдиите — само за одобрените членове.</p>
-        <div class="seg ftabs" role="tablist" aria-label="Раздели на форума">${TABS.map(x => `<button role="tab" data-fcat="${x.k}" class="${x.k === cat ? 'on' : ''}" aria-selected="${x.k === cat}">${x.icon} ${esc(x.label)}${counts[x.k] != null ? `<span class="n">${counts[x.k]}</span>` : ''}</button>`).join('')}</div>
-        <p class="fhint">${esc(c.hint)}</p>
-        ${tests ? '<div id="quizBox" data-key="quizBox" data-own></div>' : `<div class="fsbar"><input id="fq" type="search" placeholder="Търси във форума…" aria-label="Търси във форума">
-          <button class="primary${formOpen ? ' on' : ''}" data-fnew aria-expanded="${formOpen}">${formOpen ? '✕ Затвори' : '＋ Нова публикация'}</button></div>
+        <div class="seg ftabs" role="tablist" aria-label="Раздели на Подготовка">${TABS.map(x => `<button role="tab" data-fcat="${x.k}" class="${x.k === cat ? 'on' : ''}" aria-selected="${x.k === cat}">${x.icon} ${esc(x.short || x.label)}${counts[x.k] != null ? `<span class="n">${counts[x.k]}</span>` : ''}</button>`).join('')}</div>
+        <p class="fhint" role="status">${q && cat === 'all' ? `Намерени във всички раздели: ${found}` : esc(c.hint)}</p>
+        ${tests ? '<div id="quizBox" data-key="quizBox" data-own></div>' : `<div class="fsbar"><input id="fq" type="search" placeholder="Търси навсякъде…" aria-label="Търси във всички раздели">
+          <button class="primary${formOpen ? ' on' : ''}" data-fnew aria-expanded="${formOpen}">${formOpen ? '✕ Затвори' : drafts().new ? '✎ Продължи черновата' : '＋ Нова публикация'}</button></div>
         ${formOpen ? `<div class="card fnewbox" data-key="fnewbox">${form(null)}</div>` : ''}
-        ${S.err ? `<div class="warn">Форумът не се зареди: ${esc(S.err)}</div>` : ''}
+        ${S.err ? `<div class="warn">Материалите не се заредиха: ${esc(S.err)}</div>` : ''}
         <div id="fList" data-key="fList">${!S.loaded && !S.err ? LOADING()
-          : list.length ? list.map(card).join('')
-          : `<div class="empty">${q ? 'Нищо не е намерено в този раздел.' : `Още няма публикации в „${esc(c.label)}“.`}</div>`}</div>`}`);
+          : list.length ? listHtml(list)
+          : `<div class="empty">${!q ? cat === 'all' ? 'Още няма публикации.' : `Още няма публикации в „${esc(c.label)}“.` : cat === 'all' ? 'Нищо не е намерено.' : `Нищо не е намерено в този раздел.${found ? `<br><button data-fcat="all">Виж намереното в другите раздели (${found})</button>` : ''}`}</div>`}</div>`}`);
       if (!tests) fillThumbs(box);
     }
     if (tests) Quiz.render(box.querySelector('#quizBox'));
@@ -7258,12 +7368,13 @@ const Forum = (() => {
     const say = (t, cls) => { msg.textContent = t; msg.className = 'msg ' + (cls || ''); };
     const bar = x => { prog.hidden = x == null; if (x != null) prog.firstElementChild.style.width = Math.round(x * 100) + '%'; };
     const title = String(fd.get('title') || '').trim(), body = String(fd.get('body') || '').trim();
-    const category = CAT[fd.get('category')] ? String(fd.get('category')) : cat;
+    const category = CAT[fd.get('category')] ? String(fd.get('category')) : '';
     const links = [...new Set(String(fd.get('links') || '').split(/\s+/).map(s => s.trim()).filter(Boolean))];
     const add = fd.getAll('files').filter(x => x && x.size);
     const drop = new Set(fd.getAll('drop').map(Number));
     const keep = old ? (old.files || []).filter((x, i) => !drop.has(i)) : [];
     const gone = old ? (old.files || []).filter((x, i) => drop.has(i)).map(x => x.path) : [];
+    if (!category) return say('Изберете раздел.', 'err');
     if (title.length < 2) return say('Напишете заглавие.', 'err');
     const bad = links.find(l => !/^https:\/\/\S+$/i.test(l));
     if (bad) return say('Линковете трябва да започват с https:// — проверете: ' + bad.slice(0, 80), 'err');
@@ -7297,11 +7408,12 @@ const Forum = (() => {
       // what was taken off an edited post goes from the storage too
       if (gone.length) { const { error } = await SB.storage.from(BUCKET).remove(gone); if (error) log('Forum files not removed: ' + error.message); }
       const newId = r.data[0].id;
+      setDraft(id ? 'e' + id : 'new');
       if (id) editing = 0; else { f.reset(); formOpen = false; }
-      cat = category; save_('bgRefWatch.fcat', cat);
+      if (cat !== 'all') { cat = category; save_('bgRefWatch.fcat', cat); }
       pending = newId;
       await load();
-      toast(id ? 'Публикацията е запазена.' : 'Публикувано във форума.');
+      toast(id ? 'Публикацията е запазена.' : 'Публикувано в Подготовка.');
     } catch (e) {
       if (up.length) await SB.storage.from(BUCKET).remove(up.map(x => x.path));
       bar(null);
@@ -7333,6 +7445,7 @@ const Forum = (() => {
     const { error } = await SB.from('forum_comments').insert({ post_id: pid, body: body.slice(0, 4000) });
     btn.disabled = false;
     if (error) { msg.textContent = 'Коментарът не е публикуван: ' + error.message; msg.className = 'msg err'; return; }
+    setDraft('c' + pid);
     f.reset();
     await load();
   }
@@ -7348,8 +7461,9 @@ const Forum = (() => {
     const view = $('#view-forum');
     view.addEventListener('click', e => {
       const t = e.target;
-      const c = t.closest('[data-fcat]'); if (c) { cat = c.dataset.fcat; save_('bgRefWatch.fcat', cat); editing = 0;
-        const sel = view.querySelector('#fnew select[name=category]'); if (sel && !sel.dataset.touched) sel.value = cat; render(); return; }
+      const c = t.closest('[data-fcat]'); if (c) { cat = c.dataset.fcat; picked = true; back = ''; save_('bgRefWatch.fcat', cat); editing = 0;
+        const sel = view.querySelector('#fnew select[name=category]'); if (sel && !sel.dataset.touched && CAT[cat] && !(drafts().new || {}).category) sel.value = cat; render(); return; }
+      if (t.closest('[data-fwipe]')) { setDraft('new'); formOpen = false; render(); formOpen = true; render(); const i = view.querySelector('#fnew input[name=title]'); if (i) i.focus(); return; }
       if (t.closest('[data-fnew]')) { formOpen = !formOpen; render(); if (formOpen) { const i = view.querySelector('#fnew input[name=title]'); if (i) i.focus(); } return; }
       const pl = t.closest('[data-fplay]'); if (pl) { play(Number(pl.dataset.fplay), Number(pl.dataset.fi) || 0); return; }
       const cm = t.closest('[data-fcm]'); if (cm) { const id = Number(cm.dataset.fcm); open.has(id) ? open.delete(id) : open.add(id); render();
@@ -7358,17 +7472,34 @@ const Forum = (() => {
       if (cp) { const url = location.origin + location.pathname + '#post-' + cp.dataset.fcopy, ok = () => toast('Линкът е копиран.');
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => prompt('Линк към публикацията:', url)); else prompt('Линк към публикацията:', url); return; }
       const ed = t.closest('[data-fedit]'); if (ed) { editing = Number(ed.dataset.fedit); render(); const i = view.querySelector(`#fe-${editing} input[name=title]`); if (i) i.focus(); return; }
-      if (t.closest('[data-fcancel]')) { const id = editing; editing = 0; render(); const el = document.getElementById('post-' + id); if (el) el.scrollIntoView({ block: 'nearest' }); return; }
+      if (t.closest('[data-fcancel]')) { const id = editing; editing = 0; setDraft('e' + id); render(); const el = document.getElementById('post-' + id); if (el) el.scrollIntoView({ block: 'nearest' }); return; }
       const d = t.closest('[data-fdel]'); if (d) { remove(Number(d.dataset.fdel)); return; }
       const pn = t.closest('[data-fpin]'); if (pn) { const p = S.posts.find(x => x.id === Number(pn.dataset.fpin)); if (p) setPost(p.id, { pinned: !p.pinned }, p.pinned ? 'Откачено.' : 'Закачено най-горе.'); return; }
       const cd = t.closest('[data-fcdel]'); if (cd) { uncomment(Number(cd.dataset.fcdel)); return; }
     });
     view.addEventListener('change', e => {
       const mv = e.target.closest('[data-fmove]');
-      if (mv) { const id = Number(mv.dataset.fmove), c = mv.value; setPost(id, { category: c }, `Преместено в „${CAT[c].label}“.`).then(() => { cat = c; save_('bgRefWatch.fcat', cat); pending = id; render(); }); return; }
+      if (mv) { const id = Number(mv.dataset.fmove), c = mv.value; setPost(id, { category: c }, `Преместено в „${CAT[c].label}“.`).then(() => { if (cat !== 'all') { cat = c; save_('bgRefWatch.fcat', cat); } pending = id; render(); }); return; }
       if (e.target.matches('#fnew select[name=category]')) e.target.dataset.touched = '1';
     });
-    view.addEventListener('input', e => { if (e.target.id === 'fq') { query = e.target.value; render(); } });
+    view.addEventListener('input', e => {
+      if (e.target.id === 'fq') {
+        // a search looks in every section; cleared, it goes back to the one it was started from
+        const had = !!query.trim(); query = e.target.value;
+        const has = !!query.trim();
+        if (has && !had && cat !== 'all') { back = cat; cat = 'all'; } else if (!has && back) { cat = back; back = ''; }
+        render(); return;
+      }
+      const f = e.target.closest('.fform, .fcform'); if (!f || !USER || e.target.type === 'file' || e.target.name === 'drop') return;
+      const fd = new FormData(f), g = k => String(fd.get(k) || '');
+      if (f.classList.contains('fcform')) { setDraft('c' + f.dataset.post, g('body').trim() ? { body: g('body') } : null); return; }
+      const id = Number(f.dataset.id) || 0, v = { title: g('title'), body: g('body'), links: g('links'), category: g('category') };
+      const some = id || v.title.trim() || v.body.trim() || v.links.trim();
+      setDraft(id ? 'e' + id : 'new', some ? v : null);
+      const n = f.querySelector('.fdraft'); if (n) n.hidden = !some;
+    });
+    document.addEventListener('click', e => { for (const d of view.querySelectorAll('.fmore[open]')) if (!d.contains(e.target) || e.target.closest('.fmore button')) d.open = false; });
+    view.addEventListener('keydown', e => { const d = e.key === 'Escape' && e.target.closest('.fmore[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } });
     view.addEventListener('submit', e => {
       const f = e.target;
       if (f.classList.contains('fform')) { e.preventDefault(); submit(f); }
@@ -7427,6 +7558,19 @@ const Quiz = (() => {
   const leftOf = s => Math.max(0, s.total - Math.floor((Date.now() - s.start) / 1000));
   const tcls = s => s <= 60 ? ' danger' : s <= 180 ? ' warn' : '';
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // the test being taken is kept in this browser too: a reload or a closed app goes on with it (its clock runs on)
+  const SKEY = () => 'bgRefWatch.qsess.' + (USER ? USER.id : '');
+  const keep = () => { if (sess) lss(SKEY(), JSON.stringify({ ...sess, qs: sess.qs.map(q => q.id) })); else try { localStorage.removeItem(SKEY()); } catch (e) {} };
+  function restore(){
+    if (sess || view !== 'home' || D.err) return;
+    let s = null; try { s = JSON.parse(ls(SKEY())); } catch (e) {}
+    if (!s || !Array.isArray(s.qs)) return;
+    const qs = s.qs.map(byId);
+    if (!qs.length || qs.some(q => !q) || !(s.cur < qs.length)) { keep(); return; }
+    sess = { ...s, qs }; setId = s.setId; view = 'active';
+    clearInterval(timer); timer = setInterval(tick, 1000);
+    if (leftOf(sess) <= 0) finish(true);
+  }
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
   /* ───────────── data ───────────── */
@@ -7456,6 +7600,7 @@ const Quiz = (() => {
     D.sets = s.data; D.qs = q.data; D.reports = r.data; D.attempts = a.data;
     D.loaded = true; D.ver++; TRACK = null;
     const c = curSet(); setId = c ? c.id : 0;
+    restore();
     renderAll();
   }
   async function loadReports(){
@@ -7513,7 +7658,7 @@ const Quiz = (() => {
       ${D.sets.length > 1 ? `<div class="seg qzsets" role="tablist" aria-label="Тестове">${D.sets.map(s => `<button role="tab" data-qset="${s.id}" class="${s.id === set.id ? 'on' : ''}" aria-selected="${s.id === set.id}">${esc(s.title)}<span class="n">${qsOf(s.id).length}</span></button>`).join('')}</div>` : ''}
       <div class="card qzstart">
         <h2>${esc(set.title)}</h2>
-        ${set.description ? `<p class="muted">${linkify(set.description)}</p>` : ''}
+        ${set.description ? /^⚠/.test(set.description) ? `<p class="warn">${linkify(set.description)}</p>` : `<p class="muted">${linkify(set.description)}</p>` : ''}
         <p class="muted small">${n < qs.length ? `${n} въпроса, избрани на случаен принцип от всичките ${qs.length}` : plural(qs.length, 'въпрос', 'въпроса')}</p>
         <div class="qzrules"><div><b>${n}</b><span>въпроса</span></div><div><b>${fmt(timeFor(n))}</b><span>време</span></div><div><b>${maxOpt || '—'}</b><span>отговора на въпрос</span></div></div>
         <div class="bar qzgo">${qs.length ? '<button class="primary qzbig" data-qstart>▶ Започни теста</button>' : '<span class="muted">В този тест още няма въпроси.</span>'}
@@ -7571,7 +7716,7 @@ const Quiz = (() => {
     return `${o.full === false ? '' : `<p class="qzfull">${esc(q.question)}</p>`}
       <div class="qzopts">${q.options.map((x, i) => { const ok = i === q.correct, bad = o.chosen != null && o.chosen >= 0 && i === o.chosen && !ok;
         return `<div class="qzopt${ok ? ' ok' : bad ? ' bad' : ''}"><span class="qzl">${L[i]}</span><span>${esc(x)}${ok ? ' <b class="qzok">✓ верен</b>' : bad ? ' <b class="qzbad">✗ вашият отговор</b>' : ''}</span></div>`; }).join('')}</div>
-      ${q.explanation ? `<div class="qzexpl">💡 ${linkify(q.explanation)}</div>` : ''}
+      ${q.explanation ? `<div class="qzexpl">💡 ${linkify(q.explanation)}</div>` : o.place === 'r' && o.chosen !== q.correct ? '<p class="qzhh">Този въпрос още няма обяснение. Ако знаете правилото, предложете го с бутона отдолу.</p>' : ''}
       ${o.history ? `<div class="qzhh">История на отговорите (${o.history.length})</div><div class="qzpills">${o.history.map(h => `<span class="qzhp ${h.skip ? 's' : h.ok ? 'c' : 'w'}">${h.skip ? '⟳ Пропуснат' : h.ok ? '✓ Верен' : '✗ Грешен'}${!h.skip && !h.ok && q.options[h.c] != null ? ' → ' + L[h.c] : ''} <small>${esc(when(h.d))}</small></span>`).join('')}</div>` : ''}
       ${reportsHtml(q, key)}`;
   }
@@ -7615,7 +7760,7 @@ const Quiz = (() => {
     sess = { setId: set.id, title: set.title, qs, cur: 0, answers: Array(qs.length).fill(null), start: Date.now(), total: timeFor(qs.length) };
     view = 'active'; reportFor = ''; last = null;
     clearInterval(timer); timer = setInterval(tick, 1000);
-    draw(); top();
+    keep(); draw(); top();
   }
   const top = () => { const v = $('#view-forum'); if (v && box) box.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   function tick(){
@@ -7624,17 +7769,17 @@ const Quiz = (() => {
     if (el) { el.textContent = '⏱ ' + fmt(left); el.className = 'qztimer' + tcls(left); }
     if (left <= 0) finish(true);
   }
-  function choose(i){ if (!sess) return; sess.answers[sess.cur] = i; draw(); }
+  function choose(i){ if (!sess) return; sess.answers[sess.cur] = i; keep(); draw(); }
   function advance(skip){
     if (!sess) return;
     if (skip && sess.answers[sess.cur] == null) sess.answers[sess.cur] = -1;
     if (sess.answers[sess.cur] == null) return;
     sess.cur++;
-    if (sess.cur >= sess.qs.length) finish(false); else { draw(); const c = box.querySelector('.qzact'); if (c && c.getBoundingClientRect().top < 0) top(); }
+    if (sess.cur >= sess.qs.length) finish(false); else { keep(); draw(); const c = box.querySelector('.qzact'); if (c && c.getBoundingClientRect().top < 0) top(); }
   }
   async function finish(timeUp){
     clearInterval(timer);
-    const s = sess; if (!s) return; sess = null;
+    const s = sess; if (!s) return; sess = null; keep();
     const res = s.qs.map((q, i) => { const c = s.answers[i] == null ? -1 : s.answers[i]; return { q, c, ok: c === q.correct }; });
     const correct = res.filter(r => r.ok).length, skipped = res.filter(r => r.c < 0).length;
     const time = Math.min(s.total, Math.round((Date.now() - s.start) / 1000));
@@ -7935,7 +8080,7 @@ const Quiz = (() => {
       if (at('[data-qopt]', el => choose(Number(el.dataset.qopt)))) return;
       if (at('[data-qnext]', () => advance(false))) return;
       if (at('[data-qskip]', () => advance(true))) return;
-      if (at('[data-qquit]', () => { if (confirmT('Да прекратя ли теста? Резултатът няма да се запише.')) { clearInterval(timer); sess = null; view = 'home'; draw(); } })) return;
+      if (at('[data-qquit]', () => { if (confirmT('Да прекратя ли теста? Резултатът няма да се запише.')) { clearInterval(timer); sess = null; keep(); view = 'home'; draw(); } })) return;
       if (at('[data-qstart]', el => start(el.dataset.qstart))) return;
       if (at('[data-qback]', () => { view = 'home'; reportFor = ''; draw(); top(); })) return;
       if (at('[data-qset]', el => { setId = Number(el.dataset.qset); lss('bgRefWatch.qset', String(setId)); draw(); })) return;
