@@ -784,7 +784,7 @@
   .acbtn .av{overflow:hidden} .acbtn .av .avimg{width:100%;height:100%;object-fit:cover;display:block}
   .avrow{display:flex;gap:14px;align-items:center;margin:6px 0 10px} .avrow .muted{margin:4px 0}
   .avbig{width:72px;height:72px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 28px/1 var(--f-head)}
-  .avbig .avimg{width:100%;height:100%;object-fit:cover} .avup{cursor:pointer}
+  .avbig .avimg{width:100%;height:100%;object-fit:cover}
   .acbtn .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rc);color:#fff;font:700 11px/18px var(--f-body);text-align:center}
   @media (max-width:759px){
     .toprow{height:56px;gap:10px}
@@ -8499,8 +8499,7 @@ const HALF_GUESS = { efbet: { k1: 5, gap: 30 }, mrbit: { k1: 5, gap: 30 } };
 const halfGuess = m => HALF_GUESS[m && m.league] || { k1: 0, gap: 0 };
 /* ======================= the profile photo ======================= */
 // A member connected with ebfu.net: their photo in ebfu.net (read with their session, once a day), kept as their photo
-// here; a member who signs in with ebfu.net changes it only there. A member with an e-mail login uploads one (or takes it
-// away). Kept in the public bucket "avatars" (<uid>/…), made 256×256 in the browser; profiles.avatar_url (set_my_avatar).
+// here; it changes only there. Kept in the public bucket "avatars" (<uid>/…), made 256×256 in the browser; profiles.avatar_url (set_my_avatar).
 const AV_SIZE = 256;
 async function avSquare(blob){
   const img = await createImageBitmap(blob), s = Math.min(img.width, img.height), c = document.createElement('canvas');
@@ -8519,7 +8518,7 @@ async function avSave(blob, src){
   renderNav(); ACC_KEY = ''; if (VIEW === 'account') renderAccount(true);
 }
 async function avFromEbfu(force){
-  if (!EBFU || !USER || !SB || !approved() || (PROFILE && PROFILE.avatar_src === 'upload' && !viaEbfuAddr(USER.email))) return;
+  if (!EBFU || !USER || !SB || !approved()) return;
   const key = 'bgRefWatch.avatarAt.' + USER.id;
   if (!force && Date.now() - (Number(localStorage.getItem(key)) || 0) < 24 * 3600e3) return;
   try {
@@ -8532,30 +8531,11 @@ async function avFromEbfu(force){
     try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* no storage */ }
   } catch (e) { log('profile photo from ebfu.net: ' + (e.message || e)); ebfuReport('photo-err', { stage: 'photo', error: String(e.message || e).slice(0, 200) }); }
 }
-async function avUpload(input){
-  const f = input.files && input.files[0], msg = $('#avMsg'), say = (t, c) => { if (msg) { msg.textContent = t; msg.className = 'msg ' + (c || ''); } };
-  if (!f) return;
-  if (!/^image\//.test(f.type)) return say('Изберете снимка (JPG, PNG или WebP).', 'err');
-  if (f.size > 15 * 1024 * 1024) return say('Снимката е твърде голяма (до 15 MB).', 'err');
-  say('Запазване…');
-  try { await avSave(f, 'upload'); } catch (e) { say('Снимката не се запази: ' + (e.message || e), 'err'); }
-}
-async function avRemove(){
-  const { error } = await SB.rpc('set_my_avatar', { p_url: null, p_src: 'upload' });
-  if (error) return alertNote('Снимката не се махна: ' + error.message);
-  await SB.storage.from('avatars').remove([`${USER.id}/upload.jpg`]);
-  if (PROFILE) Object.assign(PROFILE, { avatar_url: null, avatar_src: null });
-  renderNav(); ACC_KEY = ''; renderAccount(true);
-}
 const avImg = (cls = '') => PROFILE && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\//.test(PROFILE.avatar_url || '')
   ? `<img class="avimg ${cls}" src="${esc(PROFILE.avatar_url)}" alt="" onerror="this.remove()">` : '';
 function avCard(){
-  const ebfuLogin = viaEbfuAddr(USER.email), has = !!avImg();
   return `<div class="avrow"><span class="avbig">${avImg() || `<span>${esc((((PROFILE && PROFILE.display_name) || '?').trim()[0] || '?').toUpperCase())}</span>`}</span>
-    <div>${ebfuLogin ? '<p class="muted">Снимката идва от профила ви в ebfu.net и се сменя само там.</p>'
-      : `<label class="btn small avup">${has ? 'Смени снимката' : 'Качи снимка'}<input type="file" accept="image/jpeg,image/png,image/webp" data-avfile hidden></label>${has ? ' <button class="small" data-avrm>Махни</button>' : ''}
-        ${EBFU && PROFILE && PROFILE.avatar_src !== 'upload' ? '<p class="muted">Докато не качите своя, снимката идва от ebfu.net.</p>' : ''}`}
-      <div id="avMsg" class="msg"></div></div></div>`;
+    <p class="muted">Снимката идва от профила ви в ebfu.net и се сменя само там.</p></div>`;
 }
 /* ======================= my matches whose halves are not marked (the red number by my name) ======================= */
 // My matches of this season (ebfu.net's История, read with my session) that are the site's matches with a recording in
@@ -12920,11 +12900,9 @@ function initUI(){
   // the pictures of the clips shown in stories (the news feed, the match panels)
   if (window.MutationObserver) { let mt = 0; new MutationObserver(() => { clearTimeout(mt); mt = setTimeout(() => fillThumbs(document), 120); }).observe(document.querySelector('main'), { childList: true, subtree: true }); }
   $('#accountBox').addEventListener('submit', e => { e.preventDefault(); onAccountSubmit(e.target); });
-  $('#accountBox').addEventListener('change', e => { if (e.target.matches('[data-avfile]')) return avUpload(e.target); });
   $('#accountBox').addEventListener('input', e => { if (e.target.matches('[data-hq]')) { HIST.st.q = e.target.value; HIST.st.lim = 10; histPaint(); } });
   $('#accountBox').addEventListener('click', async e => {
     if (histClick(e)) return;
-    if (e.target.closest('[data-avrm]')) { avRemove(); return; }
     const tab = e.target.closest('[data-tab]'); if (tab) { ACC_TAB = tab.dataset.tab; renderAccount(true);
       const g = $('#accountBox .gate'), f = g && g.querySelector('.gbody input'); if (g) g.scrollTop = 0; if (f) f.focus({ preventScroll: true }); return; }
     if (e.target.id === 'btnLogout') { await SB.auth.signOut({ scope: 'local' }); return; }   // (this device only: the phone's app, Safari and the computer each keep their own login)
