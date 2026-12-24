@@ -266,7 +266,6 @@ window.BGRW_EN = {
     'Търси навсякъде…': 'Search everywhere…', 'Търси във всички раздели': 'Search all sections', '🗂️ Всички': '🗂️ All', '🎬 Филми': '🎬 Films', 'Най-новото от всички раздели.': 'The latest from every section.',
     '✎ Продължи черновата': '✎ Continue the draft', 'Изчисти черновата': 'Clear the draft', 'Черновата се пази на това устройство, но файловете се избират отново.': 'The draft is kept on this device, but files have to be chosen again.', 'Изберете раздел': 'Choose a section', 'Изберете раздел.': 'Choose a section.',
     'Още няма публикации.': 'No posts yet.', 'Нищо не е намерено.': 'Nothing found.', 'Още действия': 'More actions', 'Публикувано в Подготовка.': 'Posted in Preparation.',
-    'Този въпрос още няма обяснение. Ако знаете правилото, предложете го с бутона отдолу.': 'This question has no explanation yet. If you know the Law, suggest it with the button below.',
     '⚠ Въпросите са по правилата преди промените от сезон 2026/27. Проверявайте новите текстове в актуалните Правила на играта.': '⚠ These questions follow the Laws before the 2026/27 changes. Check the new wording in the current Laws of the Game.',
     '＋ Нова публикация': '＋ New post', '✕ Затвори': '✕ Close', 'Закачено най-горе': 'Pinned to the top',
     'Изтегли': 'Download', '💬 Коментари': '💬 Comments', '🔗 Линк': '🔗 Link', 'Редактирай': 'Edit', 'Откачи': 'Unpin', '📌 Закачи': '📌 Pin', 'Премести в раздел': 'Move to section', 'Изтрий': 'Delete',

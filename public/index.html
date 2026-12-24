@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=faee2703"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=ed3a74a6"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -7714,7 +7714,7 @@ const Quiz = (() => {
     return `${o.full === false ? '' : `<p class="qzfull">${esc(q.question)}</p>`}
       <div class="qzopts">${q.options.map((x, i) => { const ok = i === q.correct, bad = o.chosen != null && o.chosen >= 0 && i === o.chosen && !ok;
         return `<div class="qzopt${ok ? ' ok' : bad ? ' bad' : ''}"><span class="qzl">${L[i]}</span><span>${esc(x)}${ok ? ' <b class="qzok">✓ верен</b>' : bad ? ' <b class="qzbad">✗ вашият отговор</b>' : ''}</span></div>`; }).join('')}</div>
-      ${q.explanation ? `<div class="qzexpl">💡 ${linkify(q.explanation)}</div>` : o.place === 'r' && o.chosen !== q.correct ? '<p class="qzhh">Този въпрос още няма обяснение. Ако знаете правилото, предложете го с бутона отдолу.</p>' : ''}
+      ${q.explanation ? `<div class="qzexpl">💡 ${linkify(q.explanation)}</div>` : ''}
       ${o.history ? `<div class="qzhh">История на отговорите (${o.history.length})</div><div class="qzpills">${o.history.map(h => `<span class="qzhp ${h.skip ? 's' : h.ok ? 'c' : 'w'}">${h.skip ? '⟳ Пропуснат' : h.ok ? '✓ Верен' : '✗ Грешен'}${!h.skip && !h.ok && q.options[h.c] != null ? ' → ' + L[h.c] : ''} <small>${esc(when(h.d))}</small></span>`).join('')}</div>` : ''}
       ${reportsHtml(q, key)}`;
   }
