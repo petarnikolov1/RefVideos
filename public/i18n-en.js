@@ -293,6 +293,7 @@ window.BGRW_EN = {
     'В този тест още няма въпроси.': 'This test has no questions yet.', 'Още няма тестове.': 'No tests yet.', 'Няма въпроси.': 'No questions.', 'Редактиране на въпроса': 'Editing the question', 'Добави и въведи следващ': 'Add and enter the next one',
     'Въпрос': 'Question', 'Обяснение (по желание)': 'Explanation (optional)', 'Верен отговор': 'Correct answer', 'Отговор': 'Answer',
     // account and admin
+    'Админски режим': 'Admin mode', 'Показва бутоните и страниците за администратори на това устройство.': 'Shows the admin buttons and pages on this device.',
     'Статус:': 'Status:', 'Администратор': 'Admin', 'Одобрен член — можете да гледате, качвате и коментирате клипове': 'Approved member — you can watch, upload and comment on clips', 'Чака одобрение от администратор': 'Waiting for admin approval',
     'Прочетеното се пази в профила ви и ви следва на другите устройства.': 'Your read marks are saved to your profile and follow you to your other devices.', 'Качи клип': 'Upload a clip', 'Изход': 'Log out',
     'Връзката с профила ви в ebfu.net се отключва, щом администраторът ви одобри.': 'Connecting your ebfu.net account opens once an admin approves you.',

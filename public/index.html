@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=b7237e39"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=a0603fd1"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1233,6 +1233,8 @@
   .st-b button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:500;text-align:left} .st-b [aria-pressed=true]{background:var(--chip)} .st-b img,.st-b button>i,.st-b .hlg{flex:none;width:30px;height:30px;object-fit:contain} .st-b img[src^="/img"]{border-radius:6px;background:#fff}
   .st-b button>span:not(.hlg){flex:0 0 128px;line-height:1.15} .st-b em{flex:1;height:16px;border-radius:4px;background:var(--line);overflow:hidden} .st-b em i{display:block;height:100%;background:var(--accent)} .st-b b{min-width:32px;text-align:right;font:700 20px/1 var(--f-head)}
   .st .qbox input{width:100%;height:46px;padding:0 8px 0 38px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--text)}
+  .pf-sw{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;text-align:left;white-space:normal} .pf-sw>span{flex:1;min-width:0} .pf-sw b{display:block;font:700 19px/1.25 var(--f-head)} .pf-sw .muted{display:block;margin-top:2px;font-size:14px;font-weight:400;line-height:1.35}
+  .pf-sw i{flex:none;position:relative;width:52px;height:32px;border-radius:99px;background:color-mix(in srgb,var(--muted) 45%,var(--card));transition:background .15s} .pf-sw i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s} .pf-sw[aria-checked=true] i{background:var(--accent)} .pf-sw[aria-checked=true] i::after{transform:translateX(20px)}
   .pf-set .card h2{font-size:19px} .pf-set .pf-seg+h2{margin-top:16px} .pf-set .bar button,.pf-set .bar .btn{min-height:44px} .pf-set a.btn{display:inline-flex;align-items:center}
   .soloload{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 92%,transparent);padding:24px;text-align:center}
   .hdoc{position:fixed;inset:0;z-index:80;background:rgba(5,20,13,.6);display:flex;flex-direction:column;padding:16px}
@@ -3112,7 +3114,25 @@ function lockCheck(){
   if (!now && !/^#(?!account$)[a-z]+[\w/%.-]*$/.test(location.hash)) history.replaceState(null, '', location.pathname + '#bg');
   location.reload();
 }
-const isAdmin = () => !!(PROFILE && PROFILE.role === 'admin');
+// An admin sees the site as every member does until „Админски режим“ is switched on (Профил → Настройки; remembered on this
+// device). isAdmin: the mode is on, so what is for admins shows and works; hasAdmin: the account is an admin's, whatever the mode.
+const ADMIN_MODE_KEY = 'bgRefWatch.adminMode';
+let ADMIN_MODE = loadJSON(ADMIN_MODE_KEY) === true;
+const hasAdmin = () => !!(PROFILE && PROFILE.role === 'admin');
+const isAdmin = () => ADMIN_MODE && hasAdmin();
+function setAdminMode(on){
+  if (!hasAdmin()) return;
+  ADMIN_MODE = !!on; saveJSON(ADMIN_MODE_KEY, ADMIN_MODE);
+  if (ADMIN_MODE) loadUsers();
+  else { USERS = []; VPICK.clear(); VSELECTING = false; if (VSEL.src === 'ev') VSEL.src = ''; }   // (nothing begun as an admin stays open)
+  paintRemoved(); renderAll();
+}
+// the admin page asked for (a link in an email) while the mode is off: the settings, where it is switched on
+function adminAway(){
+  if (hasAdmin()) HIST.scr = 'set';
+  history.replaceState(null, '', '#account');
+  return 'account';
+}
 
 async function initSupabase(){
   let url = SUPABASE_URL, key = SUPABASE_ANON_KEY;
@@ -3151,6 +3171,7 @@ async function handleSession(session){
   }
   AUTH = 'ready';
   lockCheck();
+  if (VIEW === 'admin' && !isAdmin() && !locked()) applyView();
   Quiz.reset();          // the tests and their results are someone else's now: loaded again when the forum is opened
   renderAll();
   loadVideos();          // the members' videos depend on who is logged in
@@ -3644,7 +3665,7 @@ function applyView(){
     : VIEWS.includes(v) ? v : 'bg';   // the table now sits under the results
   FB.backFrom = was && !FB.match && VIEW === 'results' ? was.id : null;
   if (!FB.backFrom && !FB.match) FB.listY = null;   // kept while on the match page, for the way back
-  if (VIEW === 'admin' && !isAdmin() && AUTH !== 'loading') VIEW = 'account';
+  if (VIEW === 'admin' && !isAdmin() && AUTH !== 'loading') VIEW = adminAway();
   document.body.dataset.view = VIEW;
   $('#view-news').hidden = !(VIEW === 'bg' || VIEW === 'world');
   document.querySelector('main').classList.toggle('wide', VIEW === 'bg' || VIEW === 'world');
@@ -4881,7 +4902,7 @@ function grabFrame(src, t){
 }
 const MOM_THUMB = { q: [], busy: false, tried: new Set() };
 function momThumb(v){
-  if (!v || !canEditVideo(v) || momThumbOk(v) || MOM_THUMB.q.includes(v.id)) return;
+  if (!v || !(canEditVideo(v) || hasAdmin()) || momThumbOk(v) || MOM_THUMB.q.includes(v.id)) return;
   MOM_THUMB.q.push(v.id);
   momThumbNext();
 }
@@ -4918,7 +4939,7 @@ async function momThumbNext(){
 // an admin's gallery: the moments without a picture get one (their recordings looked for first, once)
 function momThumbsDue(list){
   for (const v of list) {
-    if (!isMoment(v) || !canEditVideo(v) || momThumbOk(v) || MOM_THUMB.tried.has(v.id + ':' + v.clip_start)) continue;
+    if (!isMoment(v) || !(canEditVideo(v) || hasAdmin()) || momThumbOk(v) || MOM_THUMB.tried.has(v.id + ':' + v.clip_start)) continue;
     if (momRecording(v)) { MOM_THUMB.tried.add(v.id + ':' + v.clip_start); momThumb(v); }
     else momFind(v);
   }
@@ -7944,7 +7965,7 @@ let ACC_TAB = 'start', ACC_KEY = '';   // the sign-in screen's step: start (the 
 function renderAccount(force){
   const box = $('#accountBox');
   const key = [AUTH, USER && USER.id, PROFILE && PROFILE.approved, PROFILE && PROFILE.role, PROFILE && PROFILE.display_name, RECOVERY, ACC_TAB,
-    EBFU ? EBFU.name + EBFU.at : '-', EBFU_BUSY, recentFails().length, HIST.scr, HIST.scr === 'set' ? VID_VER : ''].join('|');
+    EBFU ? EBFU.name + EBFU.at : '-', EBFU_BUSY, recentFails().length, HIST.scr, HIST.scr === 'set' ? VID_VER : '', isAdmin()].join('|');
   if (!force && key === ACC_KEY && box.firstChild) return;   // nothing changed — keep the form and what's typed in it
   ACC_KEY = key;
   preserveForm(box, () => drawAccount(box));
@@ -8243,7 +8264,7 @@ async function ebfuLinked(j){
   if (j.only && !viaEbfuAddr(USER.email)) { const { data } = await SB.auth.refreshSession(); if (data && data.user) USER = data.user; }
   if (j.approved || j.only) await reloadProfile();
 }
-const ebfuOnlyNote = () => USER && !viaEbfuAddr(USER.email) && !isAdmin() ? '<p class="gnote">След свързването влизате в сайта само с ebfu.net, а снимката ви идва оттам.</p>' : '';
+const ebfuOnlyNote = () => USER && !viaEbfuAddr(USER.email) && !hasAdmin() ? '<p class="gnote">След свързването влизате в сайта само с ebfu.net, а снимката ви идва оттам.</p>' : '';
 async function reloadProfile(){
   if (!USER) return;
   const { data } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url,avatar_src').eq('id', USER.id).maybeSingle();
@@ -8427,14 +8448,14 @@ async function histMainLoad(){
   if (!EBFU || HIST.main === 'loading') return;
   HIST.main = 'loading';
   try {
-    const j = await ebfuCall('main', { session: EBFU.session, how: isAdmin() });
+    const j = await ebfuCall('main', { session: EBFU.session, how: hasAdmin() });
     if (!j.ok) { if (j.expired) { EBFU_EXPIRED = true; EBFU = null; saveJSON(EBFU_KEY, null); HIST.main = null; ebfuGate(null, true); return renderAccount(true); } throw new Error(j.error || 'няма отговор'); }
     if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
     HIST.main = { coming: j.coming || [] };
     // a page the site could not read whole: how it is built (tags only, no names or contacts) goes to the developer
     if (j.shape && SB) SB.from('ebfu_reports').insert({ report: { stage: 'main', shape: j.shape } }).then(() => {}, () => {});
     // (an admin's page: which functions and addresses its buttons use, to learn how an appointment is confirmed; no texts, names or numbers)
-    if (j.how && isAdmin()) ebfuReport('main-how1', { stage: 'main-how', how: j.how });
+    if (j.how && hasAdmin()) ebfuReport('main-how1', { stage: 'main-how', how: j.how });
   } catch (e) { HIST.main = { err: 'Предстоящите мачове не се прочетоха: ' + (e.message || e) }; }
   histPaint();
 }
@@ -8632,9 +8653,10 @@ function setHtml(){
   if (SHARED_OUT === null) setTimeout(loadSharedOut, 0);
   const theme = loadJSON('bgRefWatch.theme') || '', seg = (a, cur, list) => `<div class="pf-seg" role="group">${list.map(([k, t]) => `<button ${a}="${k}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
   const clips = VIDEOS.filter(v => v.uploaded_by === USER.id), out = Array.isArray(SHARED_OUT) ? SHARED_OUT : [];
-  const status = isAdmin() ? 'Администратор' : 'Одобрен член';
+  const status = hasAdmin() ? 'Администратор' : 'Одобрен член';
   return `<div class="pf-set">
     <div class="card"><h2>Екран</h2>${seg('data-htheme', theme, [['', 'Като телефона'], ['light', 'Светъл'], ['dark', 'Тъмен']])}<h2>Език</h2>${seg('data-hlang', EN ? 'en' : 'bg', [['bg', 'Български'], ['en', 'English']])}</div>
+    ${hasAdmin() ? `<div class="card"><button class="pf-sw" role="switch" aria-checked="${isAdmin()}" data-hadmin><span><b>Админски режим</b><span class="muted">Показва бутоните и страниците за администратори на това устройство.</span></span><i aria-hidden="true"></i></button></div>` : ''}
     <div class="card"><h2>Моите клипове</h2>${clips.length ? `<ul class="sharedin">${clips.slice(0, 5).map(v => `<li><a href="#video-${esc(v.id)}"><b data-noi18n>${esc(v.title)}</b></a>${v.match ? `<span class="muted" data-noi18n>${esc(v.match)}</span>` : ''}</li>`).join('')}</ul>${clips.length > 5 ? `<p class="muted">Общо: ${clips.length}</p>` : ''}` : '<p class="muted">Още нямате качени клипове.</p>'}
       <div class="bar"><a class="btn primary" href="#videos">Качи клип</a></div></div>
     <div class="card"><h2>Бележки, които съм споделил</h2>${out.length ? `<ul class="sharedin">${out.map(x => `<li><a href="${matchHref(x.m)}"><b data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</b></a><span class="muted" data-noi18n>${esc(x.to.join(', '))}</span></li>`).join('')}</ul>` : '<p class="muted">Още не сте споделяли бележки. Споделят се от страницата на мача.</p>'}</div>
@@ -8749,6 +8771,7 @@ function histClick(e){
   if (b('[data-hstx]')) { Object.assign(HIST.st, { role: '', lvl: '', team: '', sea: '', q: '', lim: 10 }); const q = $('#stQ'); if (q) q.value = ''; histPaint(); return true; }
   if (b('[data-hmore]')) { HIST.st.lim += 20; histPaint(); return true; }
   const th = b('[data-htheme]'); if (th) { saveJSON('bgRefWatch.theme', th.dataset.htheme || null); BGRW_THEME(th.dataset.htheme); gateVideo(); renderAccount(true); return true; }
+  if (b('[data-hadmin]')) { setAdminMode(!ADMIN_MODE); const sw = $('#accountBox [data-hadmin]'); if (sw) sw.focus({ preventScroll: true }); return true; }
   const la = b('[data-hlang]'); if (la) { setLang(la.dataset.hlang); return true; }
   if (b('[data-hagain]')) { HIST.err = ''; histLoad(HIST.season, true); return true; }
   const v = b('[data-hvid]');
@@ -12048,7 +12071,7 @@ function renderMatchPage(box, force){
     const ss = idx.byMatch.get(String(id)) || [];
     queueExtract(ss.slice(0, 10).flatMap(st => extractTargets(st).slice(0, 2)), false, true);
   }
-  const key = ['match', lg, id, d.ver, SHEETS.ver, [...FB.open].join(','), AUTH, USER ? USER.id : '-', approved(), EBFU ? EBFU.at : EBFU_EXPIRED].join('|');
+  const key = ['match', lg, id, d.ver, SHEETS.ver, [...FB.open].join(','), AUTH, USER ? USER.id : '-', approved(), isAdmin(), EBFU ? EBFU.at : EBFU_EXPIRED].join('|');
   if (!force && key === RES_KEY && box.firstChild) return;
   if (!force && box.dataset.shown === 'match:' + id && box.querySelector('.player iframe, .player video')) return;   // a video playing keeps playing
   RES_KEY = key;
