@@ -7981,7 +7981,7 @@ function drawAccount(box){
   }
   if (USER) {
     ACC_TAB = 'start'; setTimeout(gateVideo, 0);
-    if (approved()) { box.innerHTML = `<div class="pf" id="histBox">${histHtml()}</div>`; return; }
+    if (approved()) { if (!$('#histBox')) box.innerHTML = '<div class="pf" id="histBox"></div>'; pfDraw($('#histBox')); return; }
     const status = 'Чака одобрение от администратор';
     const viaEbfu = viaEbfuAddr(USER.email);
     box.innerHTML = `<div class="card"><h2>${esc((PROFILE && PROFILE.display_name) || (viaEbfu ? 'Член' : USER.email))}</h2>${avCard()}
@@ -8666,10 +8666,23 @@ function setHtml(){
     ${isAdmin() && EBFU ? '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Началата на полувремената от часовника горе вляво на записите (безплатно, в браузъра).</p><div class="bar"><button class="primary" data-au="open">Отбележи автоматично</button><button data-ht="open">Тест</button></div></div>' : ''}</div>`;
 }
 function histScreen(s){ HIST.scr = s; HIST.open = ''; renderAccount(true); scrollTo(0, 0); const b = $('#histBox .pf-b[data-hscr]'); if (b) b.focus({ preventScroll: true }); }
+// Профил is drawn again after each season read from ebfu.net and more. The same page as before is left alone, and in a changed
+// one the clubs' logos and the photos already there move into the new rows: a new <img> would load again, and they would flicker
+function pfDraw(box){
+  const html = histHtml();
+  if (box._html === html) return;
+  box._html = html;
+  const had = new Map();
+  box.querySelectorAll('img').forEach(x => { const k = x.getAttribute('src'); if (had.has(k)) had.get(k).push(x); else had.set(k, [x]); });
+  preserveForm(box, () => {
+    box.innerHTML = html;
+    box.querySelectorAll('img').forEach(x => { const o = (had.get(x.getAttribute('src')) || []).shift(); if (o) { o.className = x.className; x.replaceWith(o); } });
+  });
+}
 function histPaint(){
   const box = $('#histBox');
   if (!box || HIST.scr === 'set') return;   // (the settings are drawn by renderAccount: nothing there comes from ebfu.net's pages)
-  preserveForm(box, () => { box.innerHTML = histHtml(); });
+  pfDraw(box);
   if (HIST.doc) histDocPaint();
 }
 // a report from ebfu.net, as ebfu.net draws it, in a window without scripts
