@@ -96,7 +96,10 @@
     self.onmessage = e => {
       try {
         importScripts('/xlsx.js');
-        const wb = self.XLSX.read(new Uint8Array(e.data.buf), { type: 'array', cellFormula: false, cellHTML: false, cellStyles: false, raw: false, codepage: 65001 });
+        const u8 = new Uint8Array(e.data.buf), opt = { cellFormula: false, cellHTML: false, cellStyles: false }, book = (u8[0] === 0x50 && u8[1] === 0x4B) || (u8[0] === 0xD0 && u8[1] === 0xCF);
+        // a text file: its values as written (01.10.2026 is 1 October), in UTF-8 or the Bulgarian Excel's Windows-1251
+        const str = () => { try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (x) { return new TextDecoder('windows-1251').decode(u8); } };
+        const wb = book ? self.XLSX.read(u8, { ...opt, type: 'array' }) : self.XLSX.read(str(), { ...opt, type: 'string', raw: true });
         const base = wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904 ? 1462 : 0;
         const sheets = wb.SheetNames.slice(0, 40).map(name => ({ name, rows: self.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '', blankrows: true }).slice(0, 5000).map(r => r.slice(0, 60).map(c => c instanceof Date ? c.toISOString().slice(0, 10) : typeof c === 'number' && c > 18000 && base ? c + base : c)) }));
         self.postMessage({ sheets });
