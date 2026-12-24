@@ -2041,6 +2041,8 @@
   html.gover #accountBox .gin{min-height:calc(100dvh + var(--over))}
   html.gover #accountBox .gtop{margin-top:var(--over)}
   html.gover #accountBox .gvid{height:calc(min(133.4vw,68vh) + var(--over))}
+  /* behind the clock the montage is light enough to be seen as a picture; it darkens from there down to the name */
+  html.gover #accountBox .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 122px,rgb(11 42 30/0) 190px,rgb(11 42 30/0) 40%,rgb(11 42 30/.62) 67%,rgb(11 42 30/.93) 87%,var(--night))}
   @media (min-aspect-ratio:1/1){
     .gvid{position:fixed;inset:0;height:auto}
     .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.55),rgb(11 42 30/0) 22%),linear-gradient(90deg,rgb(11 42 30/.94),rgb(11 42 30/.78) 32%,rgb(11 42 30/.12) 68%,rgb(11 42 30/.12))}
@@ -2054,6 +2056,8 @@
     .gate:not([data-step="start"]) .gvid,html.gover #accountBox .gate:not([data-step="start"]) .gvid{height:100%}
     .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/.45) 18%,rgb(11 42 30/.7) 42%,rgb(11 42 30/.76))}
     .gate:not([data-step="start"]) .form input,.gate .gbtn.line{background:rgb(11 42 30/.62)}
+    html.gover #accountBox .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 170px,rgb(11 42 30/.7) 44%,rgb(11 42 30/.76))}
+    html.gover #accountBox .gate[data-step="register"] .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.7) 170px,rgb(11 42 30/.76))}
     .gate[data-step="register"] .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/.7) 14%,rgb(11 42 30/.76))}   /* (its words start higher) */
     .gate:not([data-step="start"]) :is(.gwhy p,.gnote,.gtext,.gwho){color:#eef3ec} .gate:not([data-step="start"]) :is(.gerr,.msg.err){color:#ffd2d3}
   }
@@ -8250,7 +8254,16 @@ function gateOver(){
   if (!on && !was) return;
   document.documentElement.classList.toggle('gover', on);
   GATE_OVER = on ? 64 : 0;
+  history.scrollRestoration = on ? 'manual' : 'auto';   // (after a reload Safari puts the page back where it was, over this)
   if (on !== !!was) scrollTo(0, GATE_OVER);
+  if (on) GATE_KEEP.forEach(t => setTimeout(gateKeep, t));
+}
+// The strip shows the montage only while the page is scrolled by GATE_OVER. A scroll asked for too early (the page not laid
+// out yet, the tab in the background while a new version reloads it) does nothing and sends no event, so it is looked at again:
+// soon after opening, after a reload, on coming back, when the bars or the keyboard change the screen.
+const GATE_KEEP = [0, 120, 500, 1500, 3500];
+function gateKeep(){
+  if (GATE_OVER && scrollY < GATE_OVER && !document.activeElement.matches('input')) scrollTo(0, GATE_OVER);
 }
 // pulled down to its very top, it goes back by itself (not while something is typed: the keyboard moves the page)
 let GATE_BACK = 0;
@@ -8259,7 +8272,10 @@ window.addEventListener('scroll', () => {
   clearTimeout(GATE_BACK);
   GATE_BACK = setTimeout(() => { if (GATE_OVER && scrollY < GATE_OVER && !document.activeElement.matches('input')) scrollTo({ top: GATE_OVER, behavior: 'smooth' }); }, 160);
 }, { passive: true });
-window.addEventListener('pageshow', () => setTimeout(() => { if (GATE_OVER && scrollY < GATE_OVER) scrollTo(0, GATE_OVER); }, 0));
+const gateLook = () => { if (GATE_OVER) [0, 350].forEach(t => setTimeout(gateKeep, t)); };
+['pageshow', 'load', 'resize', 'focus'].forEach(k => window.addEventListener(k, gateLook));
+['visibilitychange', 'focusout'].forEach(k => document.addEventListener(k, gateLook));
+if (window.visualViewport) visualViewport.addEventListener('resize', gateLook);
 function drawGate(box, after){
   const step = after || ACC_TAB, link = gateLink;
   let g = box.querySelector('.gate');
