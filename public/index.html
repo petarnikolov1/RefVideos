@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=689d28f1"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=b7237e39"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1662,6 +1662,7 @@
   #reels .rmt{display:flex;align-items:center;gap:9px;min-width:0}
   #reels .rmt .tlogo,#reels .rmt .tinit{width:26px;height:26px;flex:0 0 26px;object-fit:contain;display:grid;place-items:center;border-radius:50%;font:700 11px/1 var(--f-head)}
   #reels .rmt .tinit{background:#ffffff1f;color:#fff}
+  #reels .revtop>.vt+span,#reels .revtop>.vt~span+span{margin-left:.4em}
   #reels .revtop .cd,#reels .revtop .evi{margin-right:7px}
   #reels .revtop .evw{color:#cfe3d6}
   #reels .rmt b{font:700 17px/1.2 var(--f-head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1701,6 +1702,71 @@
   #reels .rengo svg{width:22px;height:22px;fill:currentColor}
   #reels .renb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #reels .renb button{width:100%;min-height:50px;margin:0;padding:0 10px;border-radius:25px;border:2px solid #ffffff80;background:none;color:#fff;font:700 15px/1.15 var(--f-body);cursor:pointer}
+  /* a round: all its matches on one screen, each a line of its 90 minutes with its events */
+  #reels.inround .rtop{gap:4px;justify-content:space-between}
+  #reels.inround .rpos{display:none}
+  #reels .rrst{display:flex;align-items:center;min-width:0}
+  #reels .rrar{flex:0 0 auto;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+  #reels .rrar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #reels .rrar:disabled{opacity:.3;cursor:default}
+  #reels .rrnm{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:72px;height:44px;text-align:center;white-space:nowrap}
+  #reels .rrnm b{font:800 23px/1 var(--f-head)}
+  #reels .rrnm span{font:500 13px/1.1 var(--f-body);color:#c3d6cb}
+  #reels .rrnm select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  #reels .rrnm:focus-within{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+  #reels .rrlg{position:relative;flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:4px;height:44px;padding:0 11px 0 14px;border-radius:22px;background:#1f2c26;font:600 14px/1 var(--f-body);white-space:nowrap}
+  #reels .rrlg span{overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  #reels .rrlg svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  #reels .rrlg select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  #reels .rrlg:focus-within{outline:3px solid #fff;outline-offset:-3px}
+  #reels .rrb{position:absolute;inset:0;top:calc(66px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:10px;width:min(1080px,100%);margin:0 auto;box-sizing:border-box;padding:0 max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));touch-action:none;-webkit-user-select:none;user-select:none}
+  #reels .rrc{display:grid;gap:10px;flex:none}
+  @media (min-width:700px){#reels .rrc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  #reels .rrplay{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin:0;padding:0 14px;border:0;border-radius:25px;background:#fff;color:#0b2a1e;font:800 17px/1.15 var(--f-body);cursor:pointer}
+  #reels .rrplay svg{width:21px;height:21px;fill:currentColor;flex:none}
+  #reels .rrplay i{font-style:normal;font-weight:600;color:#3f5c4e}
+  #reels .rrplay:disabled{background:#1f2c26;color:#c3d6cb;cursor:default}
+  #reels .rrplay:disabled svg{display:none}
+  #reels .rrfs{display:flex;height:44px;border-radius:22px;background:#12281d}
+  #reels .rrfs button{flex:1 1 auto;width:auto;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;margin:0;padding:0 7px;border:0;border-radius:22px;background:none;color:#d3e1d9;font:600 15px/1 var(--f-body);white-space:nowrap;cursor:pointer}
+  #reels .rrfs button.on{background:#2c7a4e;color:#fff;font-weight:700}
+  #reels .rrfs svg{width:17px;height:17px;flex:none}
+  #reels .rrg{position:relative;flex:1;min-height:0;display:grid;align-content:start;column-gap:8px;will-change:transform}
+  #reels .rrg.over{overflow-y:auto;touch-action:pan-y}
+  #reels .rrtk{position:relative;height:16px;font:600 12px/14px var(--f-num);color:#c3d6cb}
+  #reels .rrtk span{position:absolute;transform:translateX(-50%)}
+  #reels .rr{position:relative;box-sizing:border-box;border-radius:14px;color:#fff;background:repeating-linear-gradient(90deg,#1b5237 0 44px,#1e583b 44px 88px)}
+  #reels .rr.no{background:#12281d}
+  #reels .rr.nil{opacity:.5}
+  #reels .rrgo{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:14px;background:none;cursor:pointer}
+  #reels .rrgo:active{background:#ffffff14}
+  @media (hover:hover){#reels .rrgo:hover{background:#ffffff14}}
+  #reels .rrgo:focus-visible,#reels .rrplay:focus-visible,#reels .rrfs button:focus-visible,#reels .rrar:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+  #reels .rrt{position:absolute;left:12px;top:0;bottom:0;display:grid;align-content:center;gap:3px;pointer-events:none}
+  #reels .rrt span{display:flex;align-items:center;gap:8px}
+  #reels .rrt .tlogo,#reels .rrt .tinit{width:var(--c);height:var(--c);flex:0 0 var(--c);object-fit:contain;display:grid;place-items:center;border-radius:50%;font:700 9px/1 var(--f-head)}
+  #reels .rrt .tinit{background:#ffffff1f;color:#fff}
+  #reels .rrt em{flex:1;min-width:0;font:700 16px/1.1 var(--f-head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #reels .rrt b{min-width:14px;text-align:center;font:800 calc(var(--c)*.95)/1 var(--f-num)}
+  #reels .rra{position:absolute;top:0;bottom:0;pointer-events:none}
+  #reels .rrl{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:#ffffff66}
+  #reels .rrh{position:absolute;width:2px;height:14px;margin:-7px 0 0 -1px;background:#ffffff66}
+  #reels .rri{position:absolute;display:flex;flex-direction:column;align-items:center;width:var(--s);margin-left:calc(var(--s)/-2);pointer-events:auto;cursor:pointer}
+  #reels .rri.a{flex-direction:column-reverse}
+  #reels .rri i{display:block;width:1.5px;background:#fff;opacity:.5}
+  #reels .rri svg{position:relative;z-index:1;display:block;width:var(--s);height:var(--s)}
+  #reels .rri b{position:absolute;right:-3px;top:-2px;font:900 10px/1 var(--f-num);color:#0f2a1e;background:#fff;border-radius:4px;padding:1px 2px}
+  #reels .rri.a b{top:auto;bottom:-2px}
+  #reels .rri.seen{opacity:.42}
+  @media (max-width:619px) and (max-height:600px){#reels .rrplay{min-height:40px;height:40px}#reels .rrfs,#reels .rrfs button{min-height:36px;height:36px}#reels .rrb{gap:6px}}
+  #reels .rr.no .rri{opacity:.42;pointer-events:none}
+  #reels .rrw{position:absolute;inset:0;display:flex;align-items:center;font:500 14px/1.2 var(--f-body);color:#c3d6cb}
+  #rrsay{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));z-index:1210;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 18px;border-radius:22px;background:#fff;color:#0b2a1e;font:700 15px/1.3 var(--f-body);text-align:center;pointer-events:none;opacity:0;transition:opacity .18s}
+  #rrsay.on{opacity:1}
+  #reels .rcm{flex:0 0 auto;display:flex;align-items:center;gap:2px;height:44px;padding-left:6px}
+  #reels .rcm .tlogo,#reels .rcm .tinit{width:26px;height:26px;flex:0 0 26px;object-fit:contain;display:grid;place-items:center;border-radius:50%;font:700 10px/1 var(--f-head)}
+  #reels .revm{display:flex;align-items:center;gap:8px;margin-bottom:6px;font:700 16px/1.2 var(--f-head);color:#e1ece5}
+  #reels .revm .tlogo,#reels .revm .tinit{width:24px;height:24px;flex:0 0 24px;object-fit:contain;display:grid;place-items:center;font:700 10px/1 var(--f-head)}
   .mmom{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:0 0 12px;padding:0 18px;border:0;border-radius:16px;color:#fff;cursor:pointer;font:700 17px/1.2 var(--f-body);text-align:left;background:repeating-linear-gradient(90deg,#1f5c3d 0 44px,#226342 44px 88px)}
   .mmom svg{width:22px;height:22px;fill:currentColor;flex:none}
   .mmom b{margin-left:auto;font:800 26px/1 var(--f-num)}
@@ -5133,7 +5199,8 @@ function evPoolHtml(){
       : '<div class="empty">Няма събития за добавяне.</div>'}</div>`;
 }
 // ── Моменти: the matches' moments, match by match, full screen ──
-// First the list of the matches that have moments (EVPOOL), the newest first: each with how many of its moments this
+// It opens on a round (below, „По кръг“): its matches on one screen, each with its events on a line. Beside it:
+// the list of the matches that have moments (EVPOOL), the newest first: each with how many of its moments this
 // member has watched. One tap opens the match's moments, at the first one not watched: one after another, a swipe up (or
 // ↓, Enter, PgDn, J) for the next, back (↑, PgUp, K); the minutes on top lead straight to a moment. After the last one a
 // card asks: the next match, this one again, or the list. The match page's „Моменти от мача“ opens the same for its match.
@@ -5144,7 +5211,7 @@ function evPoolHtml(){
 // they are), its controls on the picture (back, pause, forward, a minute either way, speed; hold for 2×), and
 // „Начало на 1-вото“ / „Начало на 2-рото“. (In the other leagues they are marked from the match's own player.)
 const REELS = { open: false, mode: 'all', items: [], i: 0, setup: null, sheets: {}, asked: new Map(), pop: false, popMsg: null, popBusy: false,
-  mid: '', page: false, list: [], lg: '', unseen: false, n: 40 };   // mid: the match open; page: opened from the match's page; lg, unseen, n: the list's filters and how many it shows
+  mid: '', page: false, view: 'round', list: [], lg: '', unseen: false, n: 40 };   // mid: the match open; page: opened from the match's page; lg, unseen, n: the list's filters and how many it shows
 const RL_HALVES = 'mrbit';      // the only league whose halves are marked from here
 // ── watched ──
 const SEEN = { uid: '', set: new Set(), at: 0 };
@@ -5165,7 +5232,9 @@ function rlSeen(it){
   const ref = it && it.type === 'ev' && it.x.ref;
   if (!ref || SEEN.set.has(ref) || !USER) return;
   SEEN.set.add(ref); saveJSON(seenKey(), [...SEEN.set]);
-  SB.from('moment_seen').insert({ event_ref: ref, match_id: String(it.m.id) }).then(({ error }) => { if (error && error.code !== '23505') log('a moment watched: ' + error.message); });
+  const refs = [ref, it.x.also].filter(r => r && (r === ref || !SEEN.set.has(r)));   // (also: the VAR check's second row in the statistics)
+  if (it.x.also) { SEEN.set.add(it.x.also); saveJSON(seenKey(), [...SEEN.set]); }
+  for (const r of refs) SB.from('moment_seen').insert({ event_ref: r, match_id: String(it.m.id) }).then(({ error }) => { if (error && error.code !== '23505') log('a moment watched: ' + error.message); });
   rlChips();
 }
 const rlSeenN = g => g.evs.filter(x => SEEN.set.has(x.ref)).length;
@@ -5201,6 +5270,12 @@ const RL_LG = [['efbet', 'efbet Лига'], ['mrbit', 'Втора лига'], ['
 const rlShown = () => REELS.list.filter(g => (!REELS.lg || rlLgOf(g.m.league) === REELS.lg) && (!REELS.unseen || rlSeenN(g) < g.evs.length));
 // the match to go on with: the next in the list with something not watched
 function rlNext(){
+  const rr = rrOf(REELS.mid);
+  if (rr) {   // (from the round: its next match; the whole round has none)
+    if (!rr.id) return null;
+    const gs = rrGroups(rr.lg, rr.r).map(g => ({ id: rrKey(rr.lg, rr.r, rr.f, g.id), m: g.m, evs: rrPlays(g, rr.f) })).filter(g => g.evs.length), i = gs.findIndex(g => g.id === REELS.mid);
+    return gs[i + 1] || null;
+  }
   const all = REELS.list.filter(g => !REELS.lg || rlLgOf(g.m.league) === REELS.lg || g.id === REELS.mid), i = all.findIndex(g => g.id === REELS.mid), left = g => g.id !== REELS.mid && rlSeenN(g) < g.evs.length;
   return all.slice(i + 1).find(left) || all.slice(0, Math.max(0, i)).find(left) || null;
 }
@@ -5218,6 +5293,10 @@ function rlBuild(){
       if (rlState(m).done) continue;
       if (EBFU_V.m[key]) items.push({ type: 'match', id, m }); else if (!EBFU_V.x[key]) unknown.push(m);
     }
+  } else if (rrOf(REELS.mid)) {
+    const rr = rrOf(REELS.mid);
+    for (const g of rrGroups(rr.lg, rr.r)) if (!rr.id || g.id === rr.id) for (const x of rrPlays(g, rr.f)) { const p = momProposal(x.m, x.e, x.at); items.push({ type: 'ev', id: g.id, m: x.m, x, a: p.a, b: p.b, title: p.title }); }
+    if (items.length) items.push({ type: 'end', id: REELS.mid, m: items[items.length - 1].m });
   } else if (REELS.mid) {
     const g = REELS.list.find(y => y.id === REELS.mid);
     if (g) {
@@ -5234,6 +5313,7 @@ function rlBuild(){
 function rlLookAll(){
   if (!momCan()) return;
   // (the list: the first two rounds of it, so that a match there opens at once; the others when they are opened)
+  if (rlInRound()) { const c = rrCur(); if (c) rrGroups(c.lg, c.r).filter(g => g.evs.some(x => x.at)).forEach(g => rlAsk(g.m)); return; }
   if (REELS.mode === 'all' && !REELS.mid) {
     const rks = new Set();
     for (const g of rlShown().slice(0, 30)) { const k = g.m.league + '|' + g.m.round; if (!rks.has(k) && rks.size === 2) break; rks.add(k); rlAsk(g.m); }
@@ -5251,11 +5331,12 @@ const rlLooking = () => !!(EBFU_RUN || EBFU_Q.length) || (REELS.unknown || []).s
 // the referee of each match in sight, from its sheet (two names, not three); the match open: the whole sheet (the players' numbers)
 async function rlSheets(){
   if (!REELS.open || !SB) return;
-  const g = REELS.mid ? [REELS.mid] : [], whole = g.filter(id => !SHEETS.byMatch.has(id));
+  if (rlInRound()) return;
+  const mid = REELS.mid, g = rrOf(mid) ? [...new Set(REELS.items.map(x => String(x.m.id)))] : mid ? [mid] : [], whole = g.filter(id => !SHEETS.byMatch.has(id));
   if (whole.length) {
     const { data } = await SB.from('match_sheets').select('match_id,found,complete,home,away,officials,stadium,competition,fetched_at').in('match_id', whole);
     for (const r of data || []) { REELS.sheets[r.match_id] = (r.officials || []).filter(o => o && o.n); if (!SHEETS.byMatch.has(r.match_id)) SHEETS.byMatch.set(r.match_id, r); }
-    if (data && data.length && REELS.open && REELS.mid === whole[0] && !REELS.setup) rlPaint(true);
+    if (data && data.length && REELS.open && REELS.mid === mid && !REELS.setup) rlPaint(true);
   }
   const ids = [...new Set((REELS.mode === 'halves' ? REELS.items : rlShown().slice(0, REELS.n)).map(x => x.id))].filter(id => !(id in REELS.sheets));
   if (!ids.length) return;
@@ -5325,21 +5406,265 @@ function rlListHtml(){
     <div class="rmg">${rows || `<p class="rmno">${REELS.list.length && REELS.unseen ? 'Изгледали сте всичко тук.' : 'Още няма мачове с моменти.'}</p>`}</div>
     ${list.length > show.length ? `<button class="rmmore" data-rlmore>Още ${plural(list.length - show.length, 'мач', 'мача')}</button>` : ''}</div></div>`;
 }
+// ── По кръг: the matches of one round on one screen, each a line of its 90 minutes with its events (the icons and the
+// way they are moved apart are the ones of a match's line on Results: VPlayer.evIcon, barLayout). On top: all the
+// round's moments one after another, or its goals, cards or VAR checks alone. A tap on a match plays its moments, on an
+// icon from that one. A swipe up or down changes the round (up: an older one), left or right the league.
+const RR = { lg: loadJSON('bgRefWatch.rrLg') || '', r: {}, f: '', drag: 0, warm: 0, say: 0, data: null, at: 0 };   // r: the round open in each league; f: the kind of events
+const RR_LG = ['efbet', 'mrbit', 'sw3', 'nw3', 'ne3', 'se3', 'cup', 'u18', 'u17', 'u16', 'u15'];
+const rrLgName = lg => lg === 'mrbit' ? 'Втора лига' : lg === 'cup' ? 'Купа' : LG_SHORT[lg] ? (YOUTH_LG.has(lg) ? 'Юноши ' : '') + LG_SHORT[lg] : LEAGUES[lg] || '';
+const RR_KINDS = [['', 'Всички', 'Пусни целия кръг'], ['g', 'Голове', 'Пусни головете от кръга'], ['c', 'Картони', 'Пусни картоните от кръга'], ['v', 'ВАР', 'Пусни ВАР намесите']];
+const rlInRound = () => REELS.mode === 'all' && !REELS.mid && REELS.view === 'round';
+// what plays from a round, as REELS.mid: the league, the round, the kind and, for one match alone, its id
+const rrKey = (lg, r, f, id) => ['rr', lg, r, f, id || ''].join('|');
+const rrOf = k => { const p = String(k || '').split('|'); return p[0] === 'rr' ? { lg: p[1], r: Number(p[2]), f: p[3], id: p[4] } : null; };
+// one VAR check is two rows of the statistics (the check and what it took back): here one, with both refs
+function rrMerge(evs){
+  const out = [], V = ['var', 'void'];
+  for (const x of evs) {
+    const j = V.includes(x.e.k) ? out.findIndex(y => V.includes(y.e.k) && y.e.k !== x.e.k && !y.also && y.e.h === x.e.h && y.e.m === x.e.m && (y.e.x || 0) === (x.e.x || 0)) : -1;
+    if (j < 0) { out.push(x); continue; }
+    const a = x.e.k === 'void' ? x : out[j], b = a === x ? out[j] : x;
+    out[j] = { ...a, e: { ...a.e, side: a.e.side || b.e.side }, at: a.at || b.at, also: b.ref };
+  }
+  return out;
+}
+// the events by league, round and match (worked out once for each load of them)
+function rrData(){
+  if (RR.data && RR.at === EVPOOL.at) return RR.data;
+  const by = {};
+  for (const x of EVPOOL.list) {
+    const m = x.m, L = by[m.league] = by[m.league] || {}, r = L[m.round] = L[m.round] || new Map(), id = String(m.id);
+    if (!r.has(id)) r.set(id, { id, m, evs: [] });
+    r.get(id).evs.push(x);
+  }
+  for (const L of Object.values(by)) for (const r of Object.values(L)) for (const g of r.values()) g.evs = rrMerge(g.evs);
+  RR.at = EVPOOL.at;
+  return RR.data = by;
+}
+const rrRounds = lg => { const L = rrData()[lg] || {}; return Object.keys(L).map(Number).filter(r => r && [...L[r].values()].some(g => g.evs.some(x => x.at))).sort((a, b) => a - b); };
+const rrLeagues = () => RR_LG.filter(lg => rrRounds(lg).length);
+// the round's matches in order, the ones with no events too (once the league's matches are here)
+function rrGroups(lg, r){
+  const have = (rrData()[lg] || {})[r] || new Map(), fb = FB.data[lg], ms = fb && fb.matches ? fb.matches.filter(m => Number(m.round) === Number(r)) : [], out = new Map(have);
+  for (const m of ms) if (!out.has(String(m.id))) out.set(String(m.id), { id: String(m.id), m, evs: [] });
+  return [...out.values()].sort((a, b) => Date.parse(a.m.kickoff || 0) - Date.parse(b.m.kickoff || 0) || (a.id < b.id ? -1 : 1));
+}
+const rrKind = (x, f) => !f || evGroup(x.e.k) === f;
+const rrPlays = (g, f) => EBFU_V.x[g.m.league + '|' + g.id] ? [] : g.evs.filter(x => x.at && !EVBAD[x.ref] && rrKind(x, f));
+// where it is: the league, the round and the kind, each one that there is
+function rrCur(){
+  const lgs = rrLeagues(); if (!lgs.length) return null;
+  const lg = lgs.includes(RR.lg) ? RR.lg : lgs[0], rs = rrRounds(lg), r = rs.includes(RR.r[lg]) ? RR.r[lg] : rs[rs.length - 1];
+  // (ВАР only where the round has a check)
+  const kinds = RR_KINDS.filter(([k]) => k !== 'v' || rrGroups(lg, r).some(g => g.evs.some(x => x.also || x.e.k === 'var')));
+  return { lg, r, lgs, rs, kinds, f: kinds.some(k => k[0] === RR.f) ? RR.f : '' };
+}
+const RR_AR = { l: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', d: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>' };
+function rrDays(gs){
+  const t = gs.map(g => Date.parse(g.m.kickoff || '')).filter(isFinite); if (!t.length) return '';
+  const a = new Date(Math.min(...t)), b = new Date(Math.max(...t)), f = (d, o) => d.toLocaleDateString(LOC, { timeZone: 'Europe/Sofia', ...o }), dm = { day: 'numeric', month: 'short' }, x = f(a, dm), y = f(b, dm);
+  return x === y ? f(a, { day: 'numeric', month: 'long' }) : f(a, { month: 'short' }) === f(b, { month: 'short' }) ? `${f(a, { day: 'numeric' })}–${f(b, { day: 'numeric', month: 'long' })}` : `${x} – ${y}`;
+}
+function rrHead(){
+  const c = rrCur(); if (!c) return '<span></span>';
+  const i = c.rs.indexOf(c.r), opt = (v, l, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(l)}</option>`;
+  return `<div class="rrst"><button class="rrar" data-rrgo="-1" aria-label="Предишен кръг"${i ? '' : ' disabled'}>${RR_AR.l}</button>
+      <label class="rrnm"><b>${esc(rndName(c.lg, c.r))}</b><span>${esc(rrDays(rrGroups(c.lg, c.r)))}</span><select data-rrr aria-label="Кой кръг" data-key="rrr ${c.lg} ${c.r}">${c.rs.slice().reverse().map(r => opt(r, rndName(c.lg, r), r === c.r)).join('')}</select></label>
+      <button class="rrar" data-rrgo="1" aria-label="Следващ кръг"${i < c.rs.length - 1 ? '' : ' disabled'}>${RR_AR.r}</button></div>
+    <label class="rrlg"><span>${esc(rrLgName(c.lg))}</span>${RR_AR.d}<select data-rrlg aria-label="Първенство или друг изглед" data-key="rrlg ${c.lg}">
+      <optgroup label="Първенство">${c.lgs.map(l => opt(l, rrLgName(l), l === c.lg)).join('')}</optgroup>
+      <optgroup label="Друг изглед">${opt('all', 'Всички мачове по дати')}${opt('halves', 'Полувремена, Втора лига')}</optgroup></select></label>`;
+}
+function rrHtml(){
+  const c = rrCur();
+  if (!c) return '<div class="rempty"><p>Още няма мачове с моменти.</p></div>';
+  const ev = rrGroups(c.lg, c.r).flatMap(g => rrPlays(g, c.f)), n = ev.length, k = ev.filter(x => SEEN.set.has(x.ref)).length;
+  const icon = { g: 'goal', v: 'var' };
+  return `<div class="rrb" data-key="rrb"><div class="rrc">
+      <button class="rrplay" data-rrplay${n ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>${n ? RR_KINDS.find(x => x[0] === c.f)[2] : 'Няма такива моменти в кръга'}</span>${n ? `<i>${k && k < n ? `${k} от ${n}` : c.f ? n : plural(n, 'момент', 'момента')}</i>` : ''}</button>
+      <div class="rrfs" role="group" aria-label="Кои моменти">${c.kinds.map(([f, l]) => `<button class="${f === c.f ? 'on' : ''}" aria-pressed="${f === c.f}" data-rrf="${f}">${f ? `<svg viewBox="0 0 24 24" aria-hidden="true">${f === 'c' ? '<rect x="3" y="3" width="11" height="16" rx="2" fill="#ffd23f"/><rect x="10" y="6" width="11" height="16" rx="2" fill="#ef3b36"/>' : VPlayer.evIcon(icon[f], 'rrf' + f)}</svg>` : ''}${l}</button>`).join('')}</div></div>
+    <div class="rrg" data-key="rrg" data-own></div></div>`;
+}
+// How big: every match of the round on the screen. The icons are as big as leaves room for all the lines (two or more
+// one above the other make a line higher), then the lines share what is left. Many matches: two columns, or three.
+function rrFit(gs, f, W, H){
+  const n = gs.length, evs = gs.map(g => g.evs.filter(x => !EVBAD[x.ref] && rrKind(x, f)));
+  for (const [cols, shift] of W > H * 2.5 ? [[3, 1.1], [2, 1.1], [1, 1.1]] : [[1, 1.1], [2, 1.1], [3, 1.1], [1, 3]]) {   // (a short phone, a long round: they step aside further before it scrolls)
+    const w = (W - 8 * (cols - 1)) / cols, per = Math.ceil(n / cols), gap = H < 440 ? 4 : 6, room = H - 16 - gap * (per - 1);
+    if (cols > 1 && w < 170) continue;
+    for (let s = 23; s >= 12; s--) {
+      const cr = Math.max(H < 440 ? 14 : 15, Math.min(26, s + (H < 440 ? 2 : 4))), names = w >= 620, left = names ? 250 : cr + 40, tw = w - left - 16;
+      const ls = gs.map((g, i) => { const by = new Map(evs[i].map(x => [x.e, x])), L = barLayout(g.m, evs[i].map(x => x.e), tw, { gap: s + 2, maxShift: s * shift, NT: 3, edge: s / 2 + 1, all: true }); return { ...L, by }; });
+      const need = ls.map(L => Math.max(2 * cr + 6, (L.tiers.h + L.tiers.a + 2) * (s + 1) + 9));
+      const sum = Math.max(...Array.from({ length: cols }, (_, k) => need.slice(k * per, (k + 1) * per).reduce((a, b) => a + b, 0)));
+      if (sum > room) continue;
+      const more = (room - sum) / per;
+      return { cols, per, gap, s, cr, names, left, tw, ls, hs: need.map(h => Math.min(Math.max(h, 88), Math.floor(h + more))) };
+    }
+  }
+  return null;
+}
+function rrFill(){
+  const box = $('#reels .rrg'), c = rrCur(); if (!box || !c) return;
+  rrLoad(c.lg);
+  const W = box.clientWidth, H = box.clientHeight, gs = rrGroups(c.lg, c.r); if (!W || !gs.length) return;
+  const F0 = rrFit(gs, c.f, W, H), F = F0 || rrFit(gs, c.f, W, 9999);   // (a phone on its side, a long round: it scrolls)
+  box.classList.toggle('over', !F0);
+  if (!F0) F.hs = F.hs.map(h => Math.min(h, 60 + (F.s - 14) * 2));
+  box.style.gridTemplateColumns = `repeat(${F.cols},minmax(0,1fr))`;
+  box.style.gridTemplateRows = '16px'; box.style.gridAutoFlow = 'column';
+  const T = F.ls[0].T, HF = F.ls[0].H, ticks = [1, 2, 3, 4, 5, 6].map(i => Math.round(HF / 3 * i));
+  const col = k => `<div data-key="rrcol ${k}"><div class="rrtk" aria-hidden="true">${ticks.map(t => `<span style="left:${(F.left + t / T * F.tw).toFixed(1)}px">${t}′</span>`).join('')}</div>
+    <div style="display:grid;gap:${F.gap}px">${gs.slice(k * F.per, (k + 1) * F.per).map((g, i) => rrRow(g, k * F.per + i, F, c.f)).join('')}</div></div>`;
+  patchHtml(box, Array.from({ length: F.cols }, (_, k) => col(k)).join(''));
+  if (!loadJSON('bgRefWatch.rrHint') && !REELS.pop) { saveJSON('bgRefWatch.rrHint', 1); rrSay('Плъзнете нагоре или надолу за друг кръг, настрани за друго първенство', false, 6000); }   // (said once)
+  clearTimeout(RR.warm);   // (the first moment is got ready by the site, so that the button plays at once)
+  RR.warm = setTimeout(() => {
+    if (!REELS.open || !rlInRound()) return;
+    const all = gs.flatMap(g => rrPlays(g, c.f)), x = all.find(y => !SEEN.set.has(y.ref)) || all[0], src = x && rlSrc(x.at.rec);
+    if (!src) return;
+    const p = momProposal(x.m, x.e, x.at), u = rlClip({ x, a: p.a, b: p.b }); if (u) rlWarm(u, src);
+  }, 700);
+}
+function rrRow(g, n, F, f){
+  const m = g.m, L = F.ls[n], h = F.hs[n], s = F.s, plays = rrPlays(g, f), can = rrPlays(g, '').length, step = s + 1;
+  // the line where the room above and under it goes by what stands on each side
+  const free = h - (L.tiers.h + L.tiers.a + 2) * step, stem = Math.max(2, Math.min(7, Math.floor(free / 2) - 2)), pad = (free - 2 * stem) / 2, y = pad + (L.tiers.h + 1) * step + stem;
+  const played = m.status === 'finished' || m.status === 'live' || m.home_score != null;
+  const icons = L.items.map((z, i) => {
+    const x = L.by.get(z.e), a = z.e.side === 'a', st = stem + z.tier * step, k = z.e.k === 'void' && !x.also && m.league !== 'efbet' && m.league !== 'cup' ? 'o' : z.e.k;
+    const seen = z.all.every(e => SEEN.set.has(L.by.get(e).ref));
+    return `<span class="rri${a ? ' a' : ''}${seen ? ' seen' : ''}" data-rrev="${esc(x.ref)}" title="${esc([(z.e.min || z.e.m) + '′', EV_WORD[z.e.k] || EV_TITLE[z.e.k] || '', z.all.map(e => e.p).filter(Boolean).join(', ')].filter(Boolean).join(' '))}" style="left:${z.x.toFixed(1)}px;${a ? `top:${y.toFixed(1)}px` : `bottom:${(h - y).toFixed(1)}px`}"><svg viewBox="0 0 24 24" aria-hidden="true">${VPlayer.evIcon(k, 'rr' + n + '_' + i)}</svg><i style="height:${st}px"></i>${z.n > 1 ? `<b>×${z.n}</b>` : ''}</span>`;
+  }).join('');
+  const team = (logo, name, sc) => `<span>${logoHtml(logo, name)}${F.names ? `<em>${esc(teamName(name))}</em>` : ''}<b>${esc(played ? sc ?? '' : '')}</b></span>`;
+  const why = g.evs.length ? '' : m.status === 'postponed' ? 'отложен' : !played ? 'не е игран' : 'няма събития';
+  return `<div class="rr${can ? '' : ' no'}${can && !plays.length ? ' nil' : ''}" data-key="rr ${esc(g.id)}" data-rropen="${esc(g.id)}" style="height:${h}px;--s:${s}px;--c:${F.cr}px">
+    <button class="rrgo" data-rropen="${esc(g.id)}" aria-label="${esc(`${teamName(m.home_name)} – ${teamName(m.away_name)}${played ? ` ${m.home_score ?? ''}:${m.away_score ?? ''}` : ''}, ${plural(plays.length, 'момент', 'момента')}`)}"></button>
+    <span class="rrt" data-noi18n${F.names ? ' style="width:230px"' : ''}>${team(m.home_logo, m.home_name, m.home_score)}${team(m.away_logo, m.away_name, m.away_score)}</span>
+    <span class="rra" style="left:${F.left}px;width:${F.tw.toFixed(1)}px">${why ? `<span class="rrw">${why}</span>` : `<span class="rrl" style="top:${y.toFixed(1)}px"></span><span class="rrh" style="top:${y.toFixed(1)}px;left:${(L.H / L.T * 100).toFixed(2)}%"></span>${icons}`}</span></div>`;
+}
+// the league's matches, for the ones of the round with no events (once; the events are enough to draw it meanwhile)
+function rrLoad(lg){
+  const L = REELS.fbLoad = REELS.fbLoad || {};
+  if (FB.data[lg] || L[lg]) return;
+  (L[lg] = loadFootball(lg, true)).then(() => { if (FB.data[lg] && REELS.open && rlInRound()) rlPaint(true); });
+}
+// play: the whole round (id ''), or one match, from the icon tapped or from the first moment not watched
+function rrOpen(id, e){
+  const c = rrCur(), g = id && rrGroups(c.lg, c.r).find(x => x.id === id);
+  if (id && !rrPlays(g, c.f).length) {
+    rrSay(rrPlays(g, '').length ? 'Няма такива моменти в мача' : !g.evs.length ? 'От този мач още няма моменти' : EBFU_V.x[c.lg + '|' + id] ? 'Записът на мача не е във видеоархива на ebfu.net' : 'Полувремената в записа на мача не са отбелязани');
+    return;
+  }
+  const hit = e && e.target.closest('[data-rrev]');
+  rlMatch(rrKey(c.lg, c.r, c.f, id), hit && hit.dataset.rrev);
+}
+function rrSet(lg, r){
+  RR.lg = lg; if (r) RR.r[lg] = r;
+  saveJSON('bgRefWatch.rrLg', lg);
+  rlPaint(true); rlLookAll();
+}
+// the next one there is in this direction: { lg, r, name }, or null at the end
+function rrTo(ax, d){
+  const c = rrCur(); if (!c) return null;
+  const L = ax === 'r' ? c.rs : c.lgs, v = L[L.indexOf(ax === 'r' ? c.r : c.lg) + d];
+  return v == null ? null : ax === 'r' ? { lg: c.lg, r: v, name: rndName(c.lg, v) } : { lg: v, name: rrLgName(v) };
+}
+// to it, sliding on from where the finger left the round (the older rounds come from below, the next league from the right)
+let RR_MOVING = false;
+function rrMove(ax, d, from){
+  const to = rrTo(ax, d), g = $('#reels .rrg'); if (RR_MOVING || !g) return;
+  rrSay('', true);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, way = ax === 'r' ? d : -d, at = v => ax === 'r' ? `translateY(${v}px)` : `translateX(${v}px)`;
+  if (!to) { g.style.transform = ''; if (from && !calm) g.animate([{ transform: at(from) }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); return; }
+  if (calm) { g.style.transform = ''; rrSet(to.lg, to.r); return; }
+  RR_MOVING = true;
+  const dist = (ax === 'r' ? g.clientHeight : g.clientWidth) * 0.5;
+  const done = () => {
+    RR_MOVING = false; g.style.transform = '';
+    if (!REELS.open || !rlInRound()) return;
+    rrSet(to.lg, to.r);
+    const n = $('#reels .rrg'); if (n) { n.scrollTop = 0; n.animate([{ transform: at(-way * dist * 0.5), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+  };
+  const a = g.animate([{ transform: at(from || 0), opacity: 1 }, { transform: at(way * dist), opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+  a.onfinish = () => { a.cancel(); done(); };
+}
+// a few words over the round (t ''): hidden
+function rrSay(t, keep, ms){
+  let el = $('#rrsay');
+  if (!t) { if (el) el.classList.remove('on'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'rrsay'; el.setAttribute('role', 'status'); document.body.appendChild(el); void el.offsetWidth; }
+  el.textContent = I18N.tr(t); el.classList.add('on');
+  clearTimeout(RR.say); if (!keep) RR.say = setTimeout(() => el.classList.remove('on'), ms || 3000);
+}
+const rrDragged = () => Date.now() - RR.drag < 350;
+// the finger: the round goes with it, and the name of the one it leads to is shown; let go far or fast enough, it changes
+{ let s = null;
+  const off = () => { const g = $('#reels .rrg'); if (g) g.style.transform = ''; rrSay(''); s = null; };
+  document.addEventListener('pointerdown', e => {
+    if (s) { off(); return; }   // (a second finger: neither)
+    if (e.pointerType === 'mouse' || !REELS.open || !rlInRound() || RR_MOVING || !e.target.closest('#reels .rrb')) return;
+    s = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), ax: '' };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y, g = $('#reels .rrg');
+    if (!g) { s = null; return; }
+    if (!s.ax) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return; s.ax = Math.abs(dy) > Math.abs(dx) ? 'r' : 'lg'; }
+    const v = s.ax === 'r' ? dy : dx, d = s.ax === 'r' ? Math.sign(v) : -Math.sign(v), to = rrTo(s.ax, d);
+    s.v = to ? v : v * 0.2; s.d = d; s.to = to;
+    RR.drag = Date.now();
+    g.style.transform = s.ax === 'r' ? `translateY(${s.v}px)` : `translateX(${s.v}px)`;
+    if (to && Math.abs(v) > 24) rrSay(to.name, true); else rrSay('');
+  });
+  document.addEventListener('pointerup', e => {
+    if (!s || e.pointerId !== s.id) return;
+    const q = s; s = null; if (!q.ax) return;
+    RR.drag = Date.now();
+    const fast = Math.abs(q.v) / Math.max(1, performance.now() - q.t) > 0.35 && Math.abs(q.v) > 24;
+    if (q.to && (fast || Math.abs(q.v) > 80)) rrMove(q.ax, q.d, q.v);
+    else { const g = $('#reels .rrg'), ax = q.ax === 'r' ? 'Y' : 'X'; off(); if (g) g.animate([{ transform: `translate${ax}(${q.v}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); }
+  });
+  document.addEventListener('pointercancel', e => { if (s && e.pointerId === s.id) off(); });
+  // a wheel or a trackpad: one step for a turn of it, however long it runs on
+  let quiet = 0, sum = 0, held = false;
+  document.addEventListener('wheel', e => {
+    if (!REELS.open || !rlInRound() || REELS.pop || !e.target.closest('#reels .rrb') || e.ctrlKey) return;
+    const side = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (!side && $('#reels .rrg.over')) return;
+    e.preventDefault();
+    clearTimeout(quiet); quiet = setTimeout(() => { held = false; sum = 0; }, 160);
+    if (held) return;
+    sum += side ? e.deltaX : e.deltaY;
+    if (Math.abs(sum) < 40) return;
+    held = true; rrMove(side ? 'lg' : 'r', side ? Math.sign(sum) : -Math.sign(sum));
+  }, { passive: false });
+  addEventListener('resize', () => { if (REELS.open && rlInRound()) rrFill(); });
+}
 // after the last moment: the choice to go on
 function rlEnd(){
+  const rr = rrOf(REELS.mid);
+  if (rr && !rlNext()) return `<div class="rend"><h2>${rr.id ? 'Край на моментите' : 'Край на кръга'}</h2>
+    ${rr.id ? '<p>Това беше последният мач от кръга.</p>' : ''}
+    <div class="renb"><button data-rljump="0">Гледай отначало</button><button data-rlback>Към кръга</button></div></div>`;
   const nx = rlNext(), m = nx && nx.m;
   return `<div class="rend"><h2>Край на моментите</h2>
     ${nx ? `<button class="rennx" data-rlopen="${esc(nx.id)}"><span class="renl">Следващ мач</span>
       <span class="rents">${rlTeam(m.home_logo, m.home_name)}<b class="rensc">${esc(m.home_score ?? '–')}:${esc(m.away_score ?? '–')}</b>${rlTeam(m.away_logo, m.away_name)}</span>
       <span class="rengo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>${plural(nx.evs.length - rlSeenN(nx), 'момент', 'момента')}</span></button>`
       : '<p>Изгледахте моментите от всички мачове.</p>'}
-    <div class="renb"><button data-rljump="0">Гледай отначало</button><button data-rllist>Всички мачове</button></div></div>`;
+    <div class="renb"><button data-rljump="0">Гледай отначало</button>${rr ? '<button data-rlback>Към кръга</button>' : '<button data-rllist>Всички мачове</button>'}</div></div>`;
 }
 // the minutes of the match's moments, over the picture: a tap goes there
 const rlChip = (it, i) => it.type !== 'ev' ? '' : `<button class="${[i === REELS.i ? 'on' : '', SEEN.set.has(it.x.ref) ? 'seen' : ''].join(' ').trim()}" data-rljump="${i}"${i === REELS.i ? ' aria-current="true"' : ''}>${esc(it.x.e.min ? it.x.e.min + "'" : '•')}${it.x.e.k === 'y' || it.x.e.k === 'yr' || it.x.e.k === 'r' ? cardMark(it.x.e.k) : ['goal', 'pen', 'og'].includes(it.x.e.k) ? ballMark : ''}</button>`;
+function rlChipsHtml(){
+  const rr = rrOf(REELS.mid), all = rr && !rr.id;
+  return REELS.items.map((it, i) => (all && it.type === 'ev' && (!i || REELS.items[i - 1].id !== it.id) ? `<span class="rcm" title="${esc(teamName(it.m.home_name) + ' – ' + teamName(it.m.away_name))}">${logoHtml(it.m.home_logo, it.m.home_name)}${logoHtml(it.m.away_logo, it.m.away_name)}</span>` : '') + rlChip(it, i)).join('');
+}
 function rlChips(){
   const c = $('#reels .rchips'); if (!c) return;
-  c.innerHTML = REELS.items.map(rlChip).join('');
+  patchHtml(c, rlChipsHtml());
   const on = c.querySelector('.on'); if (on) c.scrollTo({ left: on.offsetLeft - c.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' });
 }
 const rlPos = () => { const n = REELS.items.filter(x => x.type !== 'end').length, it = REELS.items[REELS.i]; return !n || (it && it.type === 'end') ? '' : `${REELS.i + 1} / ${n}`; };
@@ -5353,13 +5678,13 @@ const rlOver = (setup) => `<div class="rov">
     ${setup ? '' : '<button data-rlk="mute" aria-label="Звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg></button><button data-rlk="full" aria-label="На цял екран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>'}</div>`;
 const rlConnect = () => `<div class="rmsg"><p>Моментите се пускат от записите във видеоархива на ebfu.net, с вашия профил там.</p><button class="primary" data-rlpop>Свържи ebfu.net</button></div>`;
 function rlEv(it, idx){
-  const st = rlState(it.m), bad = EVBAD[it.x.ref];
+  const st = rlState(it.m), bad = EVBAD[it.x.ref], rr = rrOf(REELS.mid);
   // a corrupted recording: two lines in the middle, what is wrong and what happened (no player)
   if (bad) return `<div class="rev rbad" data-rli="${idx}"><div class="rbadtx"><b>Видеото е повредено</b>
       <span>${esc(it.x.e.min ? it.x.e.min + "' " : '')}${evText(it.x.e)} · <span data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</span></span></div>
       ${USER && (bad.set_by === USER.id || isAdmin()) ? `<button class="rbadundo" data-rlok="${idx}">Не е повредено</button>` : ''}</div>`;
   return `<div class="rev" data-rli="${idx}">
-    <div class="revtop"><b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
+    <div class="revtop">${rr && !rr.id ? `<div class="revm" data-noi18n>${logoHtml(it.m.home_logo, it.m.home_name)}<span>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</span>${logoHtml(it.m.away_logo, it.m.away_name)}</div>` : ''}<b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
     <div class="rvwrap" data-own><div class="rvslot"></div>${rlOver(false)}<div class="rwait" hidden></div></div>
     <div class="revbot"><div class="revtx">${rlRef(it.id) ? `<div>Съдия <span data-noi18n>${esc(rlRef(it.id))}</span></div>` : ''}
       <div class="muted">${it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
@@ -5382,7 +5707,7 @@ function rlPaint(keep){
   const at = old && old.clientHeight ? old.children[Math.round(scrollTop / old.clientHeight)] : null, atTop = at ? at.offsetTop : 0;
   if (!keep || REELS.setup) rlPark();   // (the recordings' players are kept, out of the slides)
   const su = box.querySelector('.rsetup'); if (su) su.remove();   // (the marking is drawn anew)
-  const unk = (REELS.unknown || []).length, halves = REELS.mode === 'halves', inList = !halves && !REELS.mid, g = !halves && REELS.mid ? REELS.list.find(y => y.id === REELS.mid) : null, gm = g && g.m;
+  const unk = (REELS.unknown || []).length, halves = REELS.mode === 'halves', inRound = rlInRound(), inList = !halves && !REELS.mid, rr = !halves && rrOf(REELS.mid), g = !halves && REELS.mid ? (rr ? rr.id && rrGroups(rr.lg, rr.r).find(y => y.id === rr.id) : REELS.list.find(y => y.id === REELS.mid)) : null, gm = g && g.m;
   const empty = !EVPOOL.at ? (EVPOOL.err ? `<div class="rempty"><p>Събитията не се заредиха: ${esc(EVPOOL.err)}</p></div>` : LOADING('Зареждаме мачовете…', true))
     : inList || REELS.items.length ? ''
     : !halves ? '<div class="rempty"><p>От този мач още няма моменти.</p><button class="primary" data-rllist>Всички мачове</button></div>'
@@ -5390,17 +5715,21 @@ function rlPaint(keep){
     : unk && rlLooking() ? LOADING('Търсим записите на мачовете в ebfu.net…', true)
     : '<div class="rempty">Всички мачове от Втора лига със запис са с отбелязани полувремена.</div>';
   if (halves && !REELS.items.length && unk && !momCan() && EVPOOL.at) rlNeedConnect({ league: '', id: '' });
-  box.classList.toggle('inmatch', !!gm);
+  box.classList.toggle('inmatch', !!gm || !!rr);
+  box.classList.toggle('inround', inRound);
   patchHtml(box, `<div class="rtop" data-key="rtop">
-      ${REELS.mid && !halves ? `<button class="rclose" data-rlback aria-label="${REELS.page ? 'Назад към мача' : 'Назад към мачовете'}">←</button>` : '<button class="rclose" data-rlclose aria-label="Затвори">✕</button>'}
+      ${REELS.mid && !halves ? `<button class="rclose" data-rlback aria-label="${REELS.page ? 'Назад към мача' : REELS.view === 'round' ? 'Назад към кръга' : 'Назад към мачовете'}">←</button>` : '<button class="rclose" data-rlclose aria-label="Затвори">✕</button>'}
       ${gm ? `<b class="rtt" data-noi18n>${esc(teamName(gm.home_name))} ${esc(gm.home_score ?? '')}:${esc(gm.away_score ?? '')} ${esc(teamName(gm.away_name))}</b>`
-      : REELS.mid && !halves ? '' : `<div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" class="${halves ? '' : 'on'}" aria-selected="${!halves}" data-rlmode="all">Моменти</button><button role="tab" class="${halves ? 'on' : ''}" aria-selected="${halves}" data-rlmode="halves"><span class="rlg">Полувремена, Втора лига</span><span class="rsh">Полувремена</span></button></div>`}
+      : rr ? `<b class="rtt">${esc(rndName(rr.lg, rr.r))}${rr.f ? `, ${esc(RR_KINDS.find(k => k[0] === rr.f)[1])}` : ''}</b>`
+      : inRound ? rrHead()
+      : REELS.mid && !halves ? '' : `<div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" aria-selected="false" data-rlmode="round">По кръг</button><button role="tab" class="${halves ? '' : 'on'}" aria-selected="${!halves}" data-rlmode="all">Мачове</button><button role="tab" class="${halves ? 'on' : ''}" aria-selected="${halves}" data-rlmode="halves"><span class="rlg">Полувремена, Втора лига</span><span class="rsh">Полувремена</span></button></div>`}
       ${momCan() ? '' : '<button class="rconn" data-rlpop aria-label="Свържи ebfu.net">Свържи<span class="rlg"> ebfu.net</span></button>'}
       <span class="rpos">${rlPos()}</span></div>
-    ${gm ? `<div class="rchips" data-key="rchips" role="group" aria-label="Моментите по минути">${REELS.items.map(rlChip).join('')}</div>` : ''}
-    ${empty || (inList ? rlListHtml() : `<div class="rlist" tabindex="-1" data-key="rlist ${esc(REELS.mid)}">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-key="${esc(rlKeyOf(it))}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : it.type === 'end' ? rlEnd() : rlEv(it, i)}</section>`).join('')}</div>`)}
+    ${gm || rr ? `<div class="rchips" data-key="rchips" role="group" aria-label="Моментите по минути">${rlChipsHtml()}</div>` : ''}
+    ${empty || (inRound ? rrHtml() : inList ? rlListHtml() : `<div class="rlist" tabindex="-1" data-key="rlist ${esc(REELS.mid)}">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-key="${esc(rlKeyOf(it))}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : it.type === 'end' ? rlEnd() : rlEv(it, i)}</section>`).join('')}</div>`)}
     ${REELS.setup ? rlSetupHtml() : ''}`);
   egPaint();
+  if (inRound) rrFill();
   const list = box.querySelector('.rlist');
   if (list) {
     const top = scrollTop == null || REELS.jump ? REELS.i * list.clientHeight : scrollTop + (at && at.isConnected ? at.offsetTop - atTop : 0);
@@ -5865,7 +6194,7 @@ function reelsOpen(mode, mid){
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   seenLoad();
-  if (mid) rlMatch(mid); else { rlBuild(); rlPaint(); }
+  if (mid) rlMatch(mid); else { REELS.view = 'round'; rlBuild(); rlPaint(); }
   loadEventPool().then(() => {
     if (!REELS.open) return;
     if (REELS.mid && !REELS.items.length) { rlMatch(REELS.mid); return; }
@@ -5874,11 +6203,12 @@ function reelsOpen(mode, mid){
   rlSheets();
 }
 // a match's moments, from the first one not watched
-function rlMatch(id){
+function rlMatch(id, ref){   // (ref: from this moment)
+  rrSay('');
   Object.assign(REELS, { mode: 'all', mid: String(id), i: 0, setup: null, jump: true });
   rlPoolClear();
   rlBuild();
-  REELS.i = Math.max(0, REELS.items.findIndex(x => x.type === 'ev' && !EVBAD[x.x.ref] && !SEEN.set.has(x.x.ref)));
+  REELS.i = Math.max(0, REELS.items.findIndex(x => x.type === 'ev' && (ref ? x.x.ref === ref : !EVBAD[x.x.ref] && !SEEN.set.has(x.x.ref))));
   if (REELS.items[0]) rlAsk(REELS.items[0].m);
   rlPaint(); rlChips(); rlSheets();
 }
@@ -5889,12 +6219,21 @@ function rlList(){
   rlPoolClear(); rlBuild(); rlPaint(); rlSheets();
   const l = $('#reels .rmlist'); if (l) l.scrollTop = RL_TOP;
 }
+// the three views: 'round', 'all' (the list of the matches) and 'halves'
+function rlView(v){
+  rrSay('');
+  if (v === (REELS.mode === 'halves' ? 'halves' : REELS.view) && !REELS.mid) return;
+  if (v !== 'halves') REELS.view = v;
+  Object.assign(REELS, { mode: v === 'halves' ? v : 'all', mid: '', page: false, i: 0 });
+  rlPoolClear(); rlBuild(); rlPaint(); rlSheets();
+}
 const rlBack = () => REELS.page ? reelsClose() : rlList();
-function reelsClose(){ REELS.solo = null; REELS.open = false; REELS.setup = null; REELS.pop = false; REELS.mid = ''; if (RL_IO) RL_IO.disconnect(); rlPoolClear(); rlPaint(); rlTell(); }
+function reelsClose(){ rrSay(''); REELS.solo = null; REELS.open = false; REELS.setup = null; REELS.pop = false; REELS.mid = ''; if (RL_IO) RL_IO.disconnect(); rlPoolClear(); rlPaint(); rlTell(); }
 // a recording found by the archive's look: the slides waiting for it play
 function reelsFound(){
   if (!REELS.open) return;
   if (REELS.setup) { const v = $('#reels .rsetup .rvid'); if (!v) rlPaint(); return; }
+  if (rlInRound()) { rlBuild(); rlPaint(true); return; }
   if (REELS.mode === 'all' && !REELS.mid) { const n = REELS.list.length; rlBuild(); if (REELS.list.length !== n) rlPaint(true); return; }
   const cur = REELS.items[REELS.i], sig = x => x ? x.type + ':' + x.id + ':' + (x.x ? x.x.ref : '') : '';
   const before = REELS.items.map(sig).join('|');
@@ -5910,18 +6249,22 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reelm]')) { e.preventDefault(); reelsOpen('all', e.target.closest('[data-reelm]').dataset.reelm); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlopen],[data-rllist],[data-rlback],[data-rljump],[data-rllg],[data-rlmore],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok]');
+  const t = e.target.closest('[data-rlclose],[data-rlopen],[data-rllist],[data-rlback],[data-rljump],[data-rllg],[data-rlmore],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok],[data-rropen],[data-rrplay],[data-rrf],[data-rrgo]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
   if ('rlclose' in d) reelsClose();
   else if (d.rlopen) { const l = $('#reels .rmlist'); if (l) { RL_TOP = l.scrollTop; REELS.page = false; } rlMatch(d.rlopen); }
-  else if ('rllist' in d) rlList();
+  else if (d.rropen) { if (!rrDragged()) rrOpen(d.rropen, e); }
+  else if ('rrplay' in d) { if (!rrDragged()) rrOpen(''); }
+  else if ('rrf' in d) { if (!rrDragged()) { RR.f = d.rrf; rlPaint(true); } }
+  else if (d.rrgo) rrMove('r', Number(d.rrgo));
+  else if ('rllist' in d) { REELS.view = 'all'; rlList(); }
   else if ('rlback' in d) rlBack();
   else if (d.rljump) rlJumpTo(Number(d.rljump));
   else if ('rllg' in d) { REELS.lg = d.rllg; REELS.n = 40; rlBuild(); rlPaint(); rlSheets(); }
   else if ('rlmore' in d) { REELS.n += 40; rlPaint(true); rlSheets(); }
-  else if (d.rlmode) { if (d.rlmode !== REELS.mode || REELS.mid) { Object.assign(REELS, { mode: d.rlmode, mid: '', page: false, i: 0 }); rlPoolClear(); rlBuild(); rlPaint(); rlSheets(); } }
+  else if (d.rlmode) rlView(d.rlmode);
   else if (d.rlsetup) rlSetupOpen(d.rlsetup);
   else if ('rlsetclose' in d) { if (REELS.solo) { REELS.solo = null; reelsClose(); } else { REELS.setup = null; rlBuild(); rlPaint(); } }
   else if (d.rlk) rlKey(d.rlk);
@@ -5950,6 +6293,8 @@ document.addEventListener('submit', e => {
   rlPopSubmit(e.target);
 }, true);
 document.addEventListener('change', e => {
+  if (e.target.matches('#reels [data-rrlg]')) { const v = e.target.value; if (v === 'all' || v === 'halves') rlView(v); else rrSet(v); return; }
+  if (e.target.matches('#reels [data-rrr]')) { rrSet(rrCur().lg, Number(e.target.value)); return; }
   if (e.target.matches('#reels [data-rlunseen]')) { REELS.unseen = e.target.checked; rlBuild(); rlPaint(); rlSheets(); return; }
   const sel = e.target.closest('#reels .rsrec');
   if (sel && REELS.setup) { REELS.setup.rec = sel.value; REELS.setup.keep = null; rlPaint(); }
@@ -5963,9 +6308,10 @@ document.addEventListener('keyup', e => {
   e.preventDefault(); e.stopImmediatePropagation();
 }, true);
 document.addEventListener('keydown', e => {
-  if (!REELS.open || REELS.pop || RL_AWAY || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
+  if (!REELS.open || REELS.pop || RL_AWAY || $('#reels').classList.contains('away') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return;
   const k = e.key;
   if (k === 'Escape') { REELS.setup ? (REELS.setup = null, rlBuild(), rlPaint()) : REELS.mid ? rlBack() : reelsClose(); }
+  else if (rlInRound() && /^(Arrow|Page)/.test(k)) rrMove(...{ ArrowDown: ['r', -1], PageDown: ['r', -1], ArrowUp: ['r', 1], PageUp: ['r', 1], ArrowRight: ['lg', 1], ArrowLeft: ['lg', -1] }[k]);
   else if (!REELS.setup && (!REELS.items.length || (e.target.closest && e.target.closest('button') && (k === ' ' || k === 'Enter')))) return;
   else if (k === ' ') { if (!e.repeat && !RL_SPACE) { RL_SPACE = setTimeout(() => { RL_SPACE = -1; rlFast(rlVideo(), true); }, 280); } }
   else if (REELS.setup) { if (k === 'ArrowLeft') rlKey('back'); else if (k === 'ArrowRight') rlKey('fwd'); else return; }
@@ -11458,20 +11804,22 @@ function tileHtml(m, on, top){
   </button>`;
 }
 // the goals and cards on the line, laid out: { items: [{ e, n, all, p (%), tier }], tiers: { h, a } }
-function barLayout(m, list, W){
-  const H = HALF_MIN(m.league), T = 2 * H + 3;
+// (o: other sizes for a smaller line; all: every kind of event, not the goals and cards alone)
+function barLayout(m, list, W, o){
+  const H = HALF_MIN(m.league), T = 2 * H + 3, all = !!(o && o.all), sideOf = e => e.side === 'a' ? 'a' : 'h';
   const isGoal = k => ['goal', 'pen', 'og'].includes(k);
-  const ev = list.filter(e => !e.gone && (isGoal(e.k) || ['y', 'yr', 'r'].includes(e.k)) && (e.side === 'h' || e.side === 'a') && e.m != null && [1, 2].includes(e.h));
+  const isCard = k => ['y', 'yr', 'r'].includes(k);
+  const ev = list.filter(e => all ? e.m != null : !e.gone && (isGoal(e.k) || isCard(e.k)) && (e.side === 'h' || e.side === 'a') && e.m != null && [1, 2].includes(e.h));
   const G = [], byKey = {};
   for (const e of ev) {   // cards of one team in one minute: one card and a count
-    const key = isGoal(e.k) ? null : [e.side, e.h, e.m, e.x || 0, e.k].join('|');
+    const key = !isCard(e.k) ? null : [e.side, e.h, e.m, e.x || 0, e.k].join('|');
     if (key && byKey[key]) { byKey[key].n++; byKey[key].all.push(e); continue; }
     const g = { e, n: 1, all: [e] }; G.push(g); if (key) byKey[key] = g;
   }
   const at = e => (e.h === 1 ? Math.min(e.m, H) : Math.min(Math.max(e.m, H), 2 * H)) + Math.min(e.x || 0, 6) * 0.5;
-  const gap = 26, maxShift = 22, NT = 4, edge = 12, tiers = { h: 0, a: 0 };
+  const { gap, maxShift, NT, edge } = { gap: 26, maxShift: 22, NT: 4, edge: 12, ...o }, tiers = { h: 0, a: 0 };
   for (const side of ['h', 'a']) {
-    const it = G.filter(g => g.e.side === side).map(g => ({ g, d: at(g.e) / T * W })).sort((x, y) => x.d - y.d);
+    const it = G.filter(g => sideOf(g.e) === side).map(g => ({ g, d: at(g.e) / T * W })).sort((x, y) => x.d - y.d);
     const cl = [];
     for (const o of it) { const c = cl[cl.length - 1]; if (c && o.d - c[c.length - 1].d < gap) c.push(o); else cl.push([o]); }
     let prevEnd = -1e9;
