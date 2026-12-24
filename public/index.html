@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=72090701"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=d6db0ea0"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1322,10 +1322,6 @@
     body.inst[data-view="bg"] :is(#toast,.updbar){bottom:calc(124px + env(safe-area-inset-bottom))}
     body.inst[data-view="bg"] #vBulk{bottom:calc(118px + env(safe-area-inset-bottom))}
   }
-  @media (max-width:759px){
-    body.inst[data-view="account"]:has(.gate[data-step="start"]) #instBar{position:fixed;left:0;right:0;bottom:0;z-index:41;display:flex;align-items:stretch;padding-bottom:max(4px,env(safe-area-inset-bottom) - 14px);background:#0b2a1e;border-top:1px solid #28473a;color:#fff}
-    body.inst .gate[data-step="start"] .gin{padding-bottom:calc(61px + max(4px,env(safe-area-inset-bottom) - 14px))}
-  }
   @media (max-width:759px) and (prefers-color-scheme:dark){ body.inst[data-view="bg"] #instBar{background:#1a5a3c} }
   #instBar svg,#instDlg svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #instDlg{width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--text);overflow-y:auto;overscroll-behavior:contain}
@@ -1978,19 +1974,20 @@
   .gways{display:flex;justify-content:space-between;gap:12px}
   .gate:not([data-step="start"]) .gbody{background:var(--night);padding-top:4px}
   .gate:not([data-step="start"]) .gbody::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:linear-gradient(180deg,rgb(11 42 30/0),var(--night));pointer-events:none}
-  .gwhy{display:flex;flex-direction:column;align-items:flex-start} .gwhy p{margin:0;font-size:15px;line-height:1.4;color:#d5e0d8}
+  .gwhy{display:flex;flex-direction:column;gap:10px;padding-bottom:6px} .gate .gbtn.line{background:none;border:1.5px solid #7d978a;color:#fff} .gwhy p{margin:0;font-size:15px;line-height:1.4;color:#d5e0d8}
   .gate a.glink{display:inline-flex;align-items:center;color:#fff} .gsteps{margin:0;padding:0 0 0 24px;font-size:16px;line-height:1.4;color:#eef3ec} .gsteps li{padding:3px 0 3px 4px} .gsteps li::marker{font-weight:700;color:#fff}
   .gmail{overflow-wrap:anywhere} .gwho{margin:0;padding-top:12px;border-top:1px solid #28473a;font-size:15px;line-height:1.4;color:#b7c8be;overflow-wrap:anywhere} .gwho b{display:block;font-size:17px;color:#fff} .gtitle.bare{margin-left:0}
   .ghead:focus{outline:none} .gate .ghead.mid{--h:min(42px,10.8vw)} .ghead.mid+.gtext{margin:0}
   .gate[data-step="connect"] .ghead{--h:min(42px,10.8vw)} .gate[data-step="connect"] .gtext{margin:0}
-  .gtitle{display:flex;align-items:center;gap:8px;margin-left:-10px} .gtitle .gback{background:none} .gtitle h2{margin:0;font:800 34px/1.05 var(--f-head)}
+  .gtitle{display:flex;align-items:center;gap:8px;margin-left:-10px} .gtitle .gback{background:none} .gtitle h2{margin:0;font:800 min(30px,7.8vw)/1.1 var(--f-body);letter-spacing:-.03em}
   .gate .form{gap:14px;margin:0} .gate .form label{gap:6px;font-size:15px;font-weight:500;color:#eef3ec}
   .gate .form input{width:100%;height:52px;padding:0 14px;font-size:17px;border:1px solid #7d978a;border-radius:12px;background:#143126;color:#fff}
   .gpass{position:relative} .gate .gpass input{padding-right:92px}
   .gpass button{position:absolute;right:4px;bottom:4px;height:44px;padding:0 12px;border:0;background:none;font:600 15px/1 var(--f-body)}
   .gate .msg{margin:0;font-size:15px;line-height:1.4} .gate .msg:empty{display:none} .gate .msg.err{color:#ffb3b5} .gate .msg.ok{color:#9fe0b8}
   .gnote{margin:0;font-size:14px;line-height:1.4;color:#b7c8be}
-  .gate :is(button,input):focus-visible{outline:3px solid #ffd426;outline-offset:2px}
+  .gate :is(button,a):focus-visible{outline:2px solid #fff;outline-offset:3px} .gate .form input:focus{outline:none;border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+  .gate .form input[aria-invalid=true]{border-color:#ff8f93;box-shadow:inset 0 0 0 1px #ff8f93} .gerr{margin:-6px 0 0;font-size:15px;line-height:1.35;color:#ffb3b5}
   /* an iPhone, upright: the montage goes on behind the clock. Safari keeps that strip for itself: a fixed screen gives it one
      flat colour, only what the page has scrolled under it shows there. So here the screen is the page itself, --over taller, and
      opens scrolled by as much (gateOver); nothing fixed may touch the top edge */
@@ -2007,6 +2004,7 @@
     .gtop{padding:0 clamp(12px,3vw,40px) 0 clamp(20px,6vw,96px)}
     .gbody{width:min(100%,calc(460px + clamp(20px,6vw,96px)*2));padding:0 clamp(20px,6vw,96px) clamp(18px,7vh,72px)}
     .ghead{--h:clamp(36px,min(5.2vw,10vh),74px)}
+    .gtext{font-size:clamp(17px,min(1.5vw,2.6vh),21px)} .gnote,.gwhy p{font-size:clamp(14px,min(1.15vw,2vh),16px)} .gate .gbtn{font-size:clamp(17px,min(1.3vw,2.2vh),19px)}
     .gate:not([data-step="start"]) .gbody{background:none} .gate:not([data-step="start"]) .gbody::before{content:none}
   }
   @media (min-width:600px) and (max-aspect-ratio:1/1){ .gbody{padding-right:calc(100% - 540px)} .ghead{--h:66px} }
@@ -8016,7 +8014,7 @@ function drawAccount(box){
 // headline, whose words come in one by one; under it the ways in. A way picked, its form stands on the same picture.
 // The picture stays the same element through redraws, so the video never starts over.
 const GATE_FORMS = {
-  ebfu: blocked => `<form class="form" id="ebfuLoginForm">
+  ebfu: blocked => `<form class="form" id="ebfuLoginForm" novalidate>
       <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       ${gatePass('ebfu_pass', 'Парола за ebfu.net', 'maxlength="200" autocomplete="current-password"')}
       <div id="accMsg" class="msg${blocked ? ' err' : ''}" role="status">${blocked ? 'Два неуспешни опита за последните 30 минути. Проверете потребителското име и паролата в самия ebfu.net и опитайте по-късно.' : ''}</div>
@@ -8024,15 +8022,15 @@ const GATE_FORMS = {
       <p class="gnote">Паролата отива веднъж до ebfu.net и не се пази.</p>
       <a class="glink" href="https://ebfu.net/" target="_blank" rel="noopener">Забравена парола? Сменете я в ebfu.net</a>
     </form>`,
-  login: () => `<form class="form" id="loginForm">
+  login: () => `<form class="form" id="loginForm" novalidate>
       <label>Имейл<input type="email" name="email" required autocomplete="email" value="${esc(GATE_MAIL)}"></label>
       ${gatePass('password', 'Парола', 'autocomplete="current-password"')}
       <div id="accMsg" class="msg" role="status"></div>
       <button class="gbtn" type="submit">Влез</button>
       <button class="glink" type="button" id="btnForgot">Забравена парола?</button>
     </form>`,
-  register: () => `<div class="gwhy"><p>Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате.</p>${gateLink(GATE_WAYS[0])}</div>
-    <form class="form" id="regForm">
+  register: () => `<div class="gwhy"><p>Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате.</p><button type="button" class="gbtn line" data-tab="ebfu">Вход с ebfu.net</button></div>
+    <form class="form" id="regForm" novalidate>
       <label>Име и фамилия<input type="text" name="name" required maxlength="60" autocomplete="name"></label>
       <label>Имейл<input type="email" name="email" required autocomplete="email" value="${esc(GATE_MAIL)}"></label>
       ${gatePass('password', 'Парола (поне 8 знака)', 'minlength="8" autocomplete="new-password"')}
@@ -8060,7 +8058,7 @@ const GATE_AFTER = {
     <div id="accMsg" class="msg" role="status"></div>`;
   },
   newpass: () => `<div class="gtitle bare"><h2>Нова парола</h2></div>
-    <form class="form" id="pwForm">
+    <form class="form" id="pwForm" novalidate>
       ${gatePass('password', 'Нова парола (поне 8 знака)', 'minlength="8" autocomplete="new-password"')}
       <div id="accMsg" class="msg" role="status"></div>
       <button class="gbtn" type="submit">Запази паролата</button>
@@ -8108,7 +8106,7 @@ function drawGate(box, after){
   if (!g) { box.innerHTML = gateShell(''); g = box.querySelector('.gate'); gateVideo(); }
   g.dataset.step = step;
   g.querySelector('.gbody').innerHTML = GATE_AFTER[step] ? GATE_AFTER[step]() : step === 'start'
-    ? `${gateHead()}<p class="gtext"><b>Преди мача, по време на мача и след него.</b><br>Съдийството на едно място.</p>
+    ? `${gateHead()}<p class="gtext"><b>Преди мача, по време на мача и след него.</b><br>Наряди, видео и тестове за съдии.</p>
       <button type="button" class="gbtn" data-tab="ebfu">Вход с ebfu.net</button><div class="gways">${GATE_WAYS.slice(1).map(link).join('')}</div>`
     : `<div class="gtitle"><button type="button" class="gback" data-tab="start" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${GATE_WAYS.find(w => w[0] === step)[1]}</h2></div>
       ${GATE_FORMS[step](step === 'ebfu' && recentFails().length >= 2)}<div class="gways">${GATE_WAYS.filter(w => w[0] !== step && !(step === 'register' && w[0] === 'ebfu')).map(link).join('')}</div>`;
@@ -8307,7 +8305,7 @@ function egPaint(){
   el._key = key;
   preserveForm(el, () => { el.querySelector('.gbody').innerHTML = `<h2 class="ghead" id="egH"><span class="gl lt">Свържете</span> <span class="gl" data-noi18n>ebfu.net</span></h2>
     <p class="gtext">${approved() ? 'Записите на мачовете се пускат от видеоархива на ebfu.net с вашия профил там.' : 'Свържете профила си в ebfu.net и ще бъдете одобрени веднага, без да чакате администратор.'}</p>
-    <form class="form" id="${c.form}">
+    <form class="form" id="${c.form}" novalidate>
       <label>Потребителско име в ebfu.net<input type="text" name="ebfu_user" required maxlength="80" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       ${gatePass('ebfu_pass', 'Парола за ebfu.net', 'maxlength="200" autocomplete="current-password"')}
       <div class="msg ${msg ? msg.cls : ''}" role="status">${msg ? esc(msg.text) : ''}</div>
@@ -13649,8 +13647,34 @@ function artUpload(s){
   }
 }
 
+/* ======================= SIGN-IN FORMS: WHAT IS WRONG, UNDER ITS FIELD ======================= */
+// the forms are novalidate: the browser's own bubbles come in the browser's language. Runs before the forms' own submit
+// handlers (capture) and stops them while a field is empty, not an address or too short.
+const GATE_NEED = { name: 'Въведете името и фамилията си.', email: 'Въведете имейла си.', ebfu_user: 'Въведете потребителското си име.', ebfu_pass: 'Въведете паролата си.', password: 'Въведете парола.' };
+function gateField(inp, text){
+  const at = inp.closest('.gpass') || inp.closest('label') || inp;      // (after .gpass: its show button sits on its bottom edge)
+  let p = at.nextElementSibling?.classList.contains('gerr') ? at.nextElementSibling : null;
+  if (!text) { p?.remove(); inp.removeAttribute('aria-invalid'); inp.removeAttribute('aria-describedby'); return; }
+  if (!p) { p = document.createElement('p'); p.className = 'gerr'; p.id = 'gerr-' + inp.form.id + '-' + inp.name; at.after(p); }
+  p.textContent = text; inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', p.id);
+}
+function gateWrong(inp){
+  const v = inp.closest('.gpass') ? inp.value : inp.value.trim();
+  if (!v) return inp.required ? GATE_NEED[inp.name] || 'Попълнете това поле.' : '';
+  if (inp.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(v)) return 'Това не е цял имейл адрес. Проверете го.';
+  if (inp.minLength > 0 && v.length < inp.minLength) return `Паролата трябва да е поне ${inp.minLength} знака.`;
+  return '';
+}
+document.addEventListener('submit', e => {
+  if (!e.target.matches('.gate form')) return;
+  let first = null;
+  for (const inp of e.target.querySelectorAll('input')) { const w = gateWrong(inp); gateField(inp, w); if (w && !first) first = inp; }
+  if (first) { e.preventDefault(); e.stopImmediatePropagation(); const m = e.target.querySelector('.msg'); if (m) { m.className = 'msg'; m.textContent = ''; } first.focus(); }
+}, true);
+document.addEventListener('input', e => { if (e.target.matches('.gate form input[aria-invalid]')) gateField(e.target, ''); });
+
 /* ======================= ON THE HOME SCREEN ======================= */
-// On a phone, in Новини (over the tab bar) and on the sign-in screen: "Натисни тук, за да свалиш eRefBG". On Android a tap opens the phone's own install window;
+// On a phone, in Новини (over the tab bar), so only after signing in: "Натисни тук, за да свалиш eRefBG". On Android a tap opens the phone's own install window;
 // iPhone has none for sites, so a sheet shows where to tap in this browser. × puts the bar away for 30 days; it never shows
 // in the site opened from the home screen.
 const INST_KEY = 'bgRefWatch.instOff', INST_REST = 30 * 864e5;
@@ -13916,8 +13940,9 @@ function initUI(){
     if (e.target.id === 'btnLogout') { await SB.auth.signOut({ scope: 'local' }); return; }   // (this device only: the phone's app, Safari and the computer each keep their own login)
     if (e.target.id === 'btnEbfuOff') { EBFU = null; ebfuForget(); saveJSON(EBFU_KEY, null); return ebfuSay('Връзката с ebfu.net на това устройство е прекъсната.', 'ok'); }
     if (e.target.id === 'btnForgot') {
-      const email = $('#accountBox input[name=email]').value.trim();
-      if (!email) return accSay('Първо въведете имейла си, после натиснете „Забравена парола?“.', 'err');
+      const mail = $('#accountBox input[name=email]'), email = mail.value.trim();
+      const bad = email ? gateWrong(mail) : 'Първо въведете имейла си, после натиснете „Забравена парола?“.';
+      if (bad) { gateField(mail, bad); mail.focus(); return; }
       const { error } = await SB.auth.resetPasswordForEmail(email, { redirectTo: redirectTo() });
       accSay(error ? authErr(error) : 'Проверете имейла си за линк за нова парола.', error ? 'err' : 'ok');
     }
