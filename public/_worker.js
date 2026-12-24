@@ -1416,9 +1416,12 @@ async function handleEbfuFile(request, url) {
    so going from one moment to the next took very long on a phone. This answers with a small MP4 of the moment alone
    (u: the recording, a–b: seconds into it), its time starting at a. The pictures and the sound are not touched: they lie
    next to each other in the recording, so that part of it is passed on as it is, after a short index written for it.
-   Of the recording's index only the entries of the moment are read. A recording it can't do this with (another kind of
-   file): 415, and the page plays the whole recording, as before. */
-const CLIP_MAX = 15 * 60, CLIP_BYTES = 400e6;
+   k=1: it starts at the key frame before a, so its first picture shows at once (it is that much longer).
+   The recording's index is read in one go and kept (here and in Cloudflare's cache), so only the first moment of a match
+   waits for it. warm=1: the moment is only got ready — its first CLIP_FIRST bytes are kept in the cache too, so that it
+   starts at once when it is opened — and nothing of it goes to the phone; the answer is { ok } or { ok: false, why }.
+   A recording it can't do this with (another kind of file): 415, and the page plays the whole recording, as before. */
+const CLIP_MAX = 15 * 60, CLIP_BYTES = 400e6, CLIP_FIRST = 4 * 1024 * 1024, CLIP_MOOV = 24e6;
 const clipNo = m => Object.assign(new Error(m), { clip: true });
 const clipCat = list => { let n = 0; for (const x of list) n += x.length; const o = new Uint8Array(n); n = 0; for (const x of list) { o.set(x, n); n += x.length; } return o; };
 const clipView = u => new DataView(u.buffer, u.byteOffset, u.byteLength);
@@ -1458,6 +1461,7 @@ export async function clipIndex(read, total) {
   };
   const top = await kids(0, total), moov = top.moov && top.moov[0];
   if (!moov) throw clipNo('no index');
+  if (read.whole) await read.whole(moov.box, moov.size);   // (the index in one go: its tables are then read from memory)
   const mk = await kids(moov.at, moov.at + moov.len);
   if (mk.mvex) throw clipNo('a fragmented file');
   const whole = async (b, max = 6e6) => { if (b.size > max) throw clipNo('a table too long'); return (await rd(b.box, b.size)).slice(); };
@@ -1496,6 +1500,20 @@ function clipRuns(t, from, to) {
     s += c;
   }
   return out;
+}
+// the time of the key frame at or before a (seconds into the recording): a moment starting there shows its first picture at
+// once; one starting between two key frames has to load and decode everything from the one before it first
+export function clipKeyAt(ix, a) {
+  const t = ix.tracks.find(x => x.kind === 'vide');
+  if (!t.stss) return a;
+  const stts = clipView(t.stts), n = stts.getUint32(12), k = clipView(t.stss), m = k.getUint32(12), t0 = Math.round((a - t.wait) * t.scale) + t.shift;
+  const shown = s => { let x = 0, time = 0;
+    for (let i = 0; i < n; i++) { const c = stts.getUint32(16 + i * 8), d = stts.getUint32(20 + i * 8); if (x + c > s) { time += (s - x) * d; break; } x += c; time += c * d; }
+    return time + (t.ctts ? (clipRuns(t.ctts, s, s + 1)[1] | 0) : 0); };
+  let lo = 0, hi = m - 1, best = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1, at = shown(k.getUint32(16 + mid * 4) - 1); if (at <= t0) { best = at; lo = mid + 1; } else hi = mid - 1; }
+  const at = best < 0 ? a : (best - t.shift) / t.scale + t.wait;
+  return at >= 0 && a - at < 12 ? at : a;
 }
 // the moment a–b: the index of its own (head) and the part of the recording to send after it (from, size)
 export async function clipBuild(read, ix, a, b) {
@@ -1580,29 +1598,65 @@ export async function clipBuild(read, ix, a, b) {
   return { head: make(make(0).length), from: lo, size: hi - lo };
 }
 const CLIP_IX = new Map();   // the indexes read last, for the next moments of the same matches
-async function clipOf(u, a, b, ctx) {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u)))].map(x => x.toString(16).padStart(2, '0')).join('');
-  const key = new Request(`https://refvideos.pages.dev/__ebfu_clip/1/${id}/${a}-${b}`);
-  const hit = cache && await cache.match(key);
-  if (hit) return { head: new Uint8Array(await hit.arrayBuffer()), from: Number(hit.headers.get('X-From')), size: Number(hit.headers.get('X-Size')) };
-  const read = async (at, len) => {
+const clipCache = () => typeof caches !== 'undefined' ? caches.default : null;
+const clipKey = k => new Request('https://refvideos.pages.dev/__ebfu_clip/2/' + k);
+const clipPut = (k, body, h) => { const c = clipCache(); return c ? c.put(clipKey(k), new Response(body, { headers: { 'Cache-Control': 'public, max-age=21600', ...h } })).catch(() => {}) : Promise.resolve(); };
+// a recording's reader and its index (the index's bytes come from the cache when another moment has read them already)
+async function clipOpen(u, id, ctx) {
+  const remote = async (at, len) => {
     const r = await ebfuUpstream(u, `bytes=${at}-${at + len - 1}`);
     if (!r || r.status !== 206) { if (r && r.body) r.body.cancel().catch(() => {}); if (r && r.status === 200) throw clipNo('no ranges'); throw new Error('ebfu.net did not answer'); }
-    read.total = Number((r.headers.get('Content-Range') || '').split('/')[1]) || read.total;
+    remote.total = Number((r.headers.get('Content-Range') || '').split('/')[1]) || remote.total;
     return new Uint8Array(await r.arrayBuffer());
   };
-  let ix = CLIP_IX.get(id);
-  if (!ix) {
-    const start = await read(0, 262144);
-    if (!read.total) throw clipNo('no length');
-    ix = clipIndex(async (at, len) => at + len <= start.length ? start.subarray(at, at + len) : read(at, Math.min(len, read.total - at)), read.total);
-    CLIP_IX.set(id, ix); ix.catch(() => CLIP_IX.delete(id));
-    if (CLIP_IX.size > 6) CLIP_IX.delete(CLIP_IX.keys().next().value);
+  const have = [];   // the parts in memory: { at, d }
+  const read = async (at, len) => {
+    const h = have.find(p => at >= p.at && at + len <= p.at + p.d.length) || have.find(p => p.end && at >= p.at && at < p.at + p.d.length);
+    return h ? h.d.subarray(at - h.at, at - h.at + len) : remote(at, Math.min(len, remote.total - at));
+  };
+  const c = clipCache(), hit = c && await c.match(clipKey(id + '/index'));
+  if (hit) {
+    remote.total = Number(hit.headers.get('X-Total'));
+    const box = Number(hit.headers.get('X-At')), d = new Uint8Array(await hit.arrayBuffer());
+    // (the index alone: a file of one box, at its place in the recording)
+    const moved = async (at, len) => read(at + box, len);
+    have.push({ at: box, d, end: true });
+    const ix = await clipIndex(moved, d.length);
+    for (const t of ix.tracks) { t.stsz.at += box; t.stco.at += box; }
+    return { read, ix };
   }
-  const c = await clipBuild(read, await ix, a, b);
-  if (cache) ctx.waitUntil(cache.put(key, new Response(c.head, { headers: { 'Cache-Control': 'public, max-age=21600', 'X-From': String(c.from), 'X-Size': String(c.size) } })));
-  return c;
+  const start = await remote(0, 262144);
+  if (!remote.total) throw clipNo('no length');
+  have.push({ at: 0, d: start });
+  read.whole = async (at, len) => {
+    if (len > CLIP_MOOV) return;
+    const d = at + len <= start.length ? start.slice(at, at + len) : await remote(at, len);
+    if (d.length < len) throw clipNo('the file ends early');
+    have.unshift({ at, d, end: true });
+    ctx.waitUntil(clipPut(id + '/index', d, { 'X-At': String(at), 'X-Total': String(remote.total) }));
+  };
+  return { read, ix: await clipIndex(read, remote.total) };
+}
+async function clipOf(u, a, b, key0, ctx) {
+  const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const key = `${id}/${a}-${b}${key0 ? '-k' : ''}`, cache = clipCache(), hit = cache && await cache.match(clipKey(key));
+  if (hit) return { key, head: new Uint8Array(await hit.arrayBuffer()), from: Number(hit.headers.get('X-From')), size: Number(hit.headers.get('X-Size')) };
+  let o = CLIP_IX.get(id);
+  if (!o) {
+    o = clipOpen(u, id, ctx);
+    CLIP_IX.set(id, o); o.catch(() => CLIP_IX.delete(id));
+    if (CLIP_IX.size > 4) CLIP_IX.delete(CLIP_IX.keys().next().value);
+  }
+  const { read, ix } = await o, c = await clipBuild(read, ix, key0 ? clipKeyAt(ix, a) : a, b);
+  ctx.waitUntil(clipPut(key, c.head, { 'X-From': String(c.from), 'X-Size': String(c.size) }));
+  return { key, ...c };
+}
+// the start of a moment into the cache, so it needn't come from ebfu.net when the moment is opened
+async function clipWarm(u, c) {
+  const cache = clipCache();
+  if (!cache || await cache.match(clipKey(c.key + '/first'))) return;
+  const r = await ebfuUpstream(u, `bytes=${c.from}-${c.from + Math.min(c.size, CLIP_FIRST) - 1}`);
+  if (r && r.status === 206) await clipPut(c.key + '/first', await r.arrayBuffer());
 }
 export async function handleEbfuClip(request, url, ctx) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
@@ -1611,9 +1665,11 @@ export async function handleEbfuClip(request, url, ctx) {
   if (!(a >= 0 && b > a && b - a <= CLIP_MAX)) return text('Not a moment', 400);
   const site = request.headers.get('Sec-Fetch-Site');
   if (site && site !== 'same-origin' && site !== 'none') return text('Only from this site', 403);
+  const warm = url.searchParams.has('warm'), say = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   let c;
-  try { c = await clipOf(u, a, b, ctx); }
-  catch (e) { return e.clip || e instanceof TypeError || e instanceof RangeError ? text('Not a recording to cut: ' + e.message, 415) : text(e.message, 502); }
+  try { c = await clipOf(u, a, b, url.searchParams.has('k'), ctx); if (warm) { await clipWarm(u, c); return say({ ok: true, size: c.size }); } }
+  catch (e) { if (warm) return say({ ok: false, whole: !!(e.clip || e instanceof TypeError || e instanceof RangeError), why: String(e.message).slice(0, 200) });
+    return e.clip || e instanceof TypeError || e instanceof RangeError ? text('Not a recording to cut: ' + e.message, 415) : text(e.message, 502); }
   const hl = c.head.length, total = hl + c.size, m = (request.headers.get('Range') || '').match(/^bytes=(\d*)-(\d*)$/), part = m && (m[1] || m[2]);
   const h = new Headers({ 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
   let x = 0, y = total - 1;
@@ -1621,12 +1677,19 @@ export async function handleEbfuClip(request, url, ctx) {
     if (m[1]) { x = +m[1]; if (m[2]) y = Math.min(y, +m[2]); } else x = Math.max(0, total - +m[2]);
     if (x > y) { h.set('Content-Range', 'bytes */' + total); return new Response(null, { status: 416, headers: h }); }
     y = Math.min(y, x + EBFU_PIECE - 1);
-    h.set('Content-Range', `bytes ${x}-${y}/${total}`);
   }
+  // the start got ready ahead: from the cache (a part shorter than asked for: the player asks for the rest itself)
+  let first = null;
+  if (part && request.method === 'GET' && y >= hl && x < hl + Math.min(c.size, CLIP_FIRST)) {
+    const cache = clipCache(), hit = cache && await cache.match(clipKey(c.key + '/first'));
+    if (hit) { first = new Uint8Array(await hit.arrayBuffer()); if (x < hl + first.length) y = Math.min(y, hl + first.length - 1); else first = null; }
+  }
+  if (part) h.set('Content-Range', `bytes ${x}-${y}/${total}`);
   h.set('Content-Length', String(y - x + 1));
   const status = part ? 206 : 200;
   if (request.method === 'HEAD') return new Response(null, { status, headers: h });
   if (y < hl) return new Response(c.head.slice(x, y + 1), { status, headers: h });
+  if (first) return new Response(clipCat([c.head.subarray(Math.min(x, hl)), first.subarray(Math.max(0, x - hl), y - hl + 1)]), { status, headers: h });
   const up = await ebfuUpstream(u, `bytes=${c.from + Math.max(0, x - hl)}-${c.from + y - hl}`);
   if (!up || up.status !== 206) return text('ebfu.net did not answer', 502);
   if (x >= hl) return new Response(up.body, { status, headers: h });

@@ -415,6 +415,11 @@ window.BGRW_EN = {
       'Double-tap on the left or right: 10 seconds back or forward, each further tap 10 more. Zoom: with two fingers.',
     // signing in with ebfu.net
     'Кадри: моментите един след друг': 'Shorts: the moments one after another', 'Отбележи полувремената мач след мач': 'Mark the halves match by match',
+    'изберете мач и гледайте моментите му': 'pick a match and watch its moments', 'Отбележи полувремената, Втора лига': 'Mark the halves, Second League', 'Полувремена, Втора лига': 'Halves, Second League',
+    'Само негледани': 'Only not watched', 'Гледан': 'Watched', 'момента': 'moments', 'момент': 'moment', 'Край на моментите': 'End of the moments', 'Гледай отначало': 'Watch again', 'Всички мачове': 'All matches', 'Моменти от мача': 'Moments of the match',
+    'Изгледахте моментите от всички мачове.': 'You have watched the moments of all the matches.', 'Изгледали сте всичко тук.': 'You have watched everything here.', 'Още няма мачове с моменти.': 'No matches with moments yet.', 'От този мач още няма моменти.': 'No moments of this match yet.',
+    'Назад към мача': 'Back to the match', 'Назад към мачовете': 'Back to the matches', 'Моментите по минути': 'The moments by minute', 'Кои мачове': 'Which matches', 'Зареждаме мачовете…': 'Loading the matches…',
+    'Всички мачове от Втора лига със запис са с отбелязани полувремена.': 'All the Second League matches with a recording have their halves marked.', 'Записът на този отбор вече не е във видеоархива на ebfu.net.': 'This club\'s recording is no longer in the ebfu.net video archive.',
     'Моменти': 'Moments', 'Само полувремената': 'Only the halves', 'Полувремената не са отбелязани': 'The halves are not marked',
     'Без тях минутите не водят до моментите в записа.': 'Without them the minutes don\'t lead to the moments in the recording.',
     'Полувремената са отбелязани': 'The halves are marked', 'Превъртете към следващия мач': 'Scroll to the next match',
@@ -575,6 +580,7 @@ window.BGRW_EN = {
     'Целият мач от видеоархива на ebfu.net се отваря на страницата на всеки български мач, след като отборите качат записа. Историята и предстоящите ви мачове се четат само за страницата „Мачове“ в профила ви, само за вас; настройките ви в ebfu.net никога не се отварят.': 'The full match from the ebfu.net video archive opens on the page of every Bulgarian match once the teams upload the recording. Your history and coming matches are read only for “Matches” in your profile, only for you; your ebfu.net settings are never opened.',
   },
   rx: [
+    ['гледани (\\d+) от (\\d+)', 'watched $1 of $2'], ['1 момент', '1 moment'], ['(\\d+) момента', '$1 moments'], ['Още (\\d+) (?:мача|мач)', '$1 more matches'],
     ['(\\d+) (?:мача|мач) този сезон', '$1 matches this season'], ['1 ден', '1 day'], ['(\\d+) дни', '$1 days'], ['Докоснете деня\\. Отбелязани: 1 ден', 'Tap a day. Marked: 1 day'], ['Докоснете деня\\. Отбелязани: (\\d+) дни', 'Tap a day. Marked: $1 days'],
     ...['януари January', 'февруари February', 'март March', 'април April', 'май May', 'юни June', 'юли July', 'август August', 'септември September', 'октомври October', 'ноември November', 'декември December'].map(x => x.split(' ')).flatMap(([b, e]) =>
       [['Кога не мога през ' + b, 'Not available in ' + e], ['(\\d+) ' + b, '$1 ' + e], ['(\\d+) ' + b + ', наряд', '$1 ' + e + ', appointment'], ['(\\d+) ' + b + ', не мога', '$1 ' + e + ', not available'], ['(\\d+) ' + b + ', наряд, не мога', '$1 ' + e + ', appointment, not available']]),
