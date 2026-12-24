@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=994de892"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=faee2703"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -8251,7 +8251,7 @@ function drawGate(box, after){
   if (!g) { box.innerHTML = gateShell(''); g = box.querySelector('.gate'); gateVideo(); }
   g.dataset.step = step;
   g.querySelector('.gbody').innerHTML = GATE_AFTER[step] ? GATE_AFTER[step]() : step === 'start'
-    ? `${gateHead()}<p class="gtext"><b>Преди мача, по време на мача и след него.</b><br>Наряди, видео и тестове за съдии.</p>
+    ? `${gateHead()}<p class="gtext"><b>Преди мача, по време на мача и след него.</b><br>Съдийството на едно място.</p>
       <button type="button" class="gbtn" data-tab="ebfu">Вход с ebfu.net</button><div class="gways">${GATE_WAYS.slice(1).map(link).join('')}</div>`
     : `<div class="gtitle"><button type="button" class="gback" data-tab="start" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${GATE_WAYS.find(w => w[0] === step)[1]}</h2></div>
       ${GATE_FORMS[step](step === 'ebfu' && recentFails().length >= 2)}<div class="gways">${GATE_WAYS.filter(w => w[0] !== step && !(step === 'register' && w[0] === 'ebfu')).map(link).join('')}</div>`;

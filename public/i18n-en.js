@@ -492,7 +492,7 @@ window.BGRW_EN = {
     'Записите на мачовете се пускат от видеоархива на ebfu.net с вашия профил там.': 'The match recordings play from the ebfu.net video archive, with your account there.',
     'Паролата отива веднъж до ebfu.net и не се пази.': 'The password goes to ebfu.net once and is not stored.',
     'Преди мача, по време на мача и след него.': 'Before the match, during it and after it.',
-    'Наряди, видео и тестове за съдии.': 'Appointments, video and quizzes for referees.',
+    'Съдийството на едно място.': 'Refereeing in one place.',
     'Въведете името и фамилията си.': 'Enter your first and last name.',
     'Въведете парола.': 'Enter a password.',
     'Въведете имейла си.': 'Enter your email.',
