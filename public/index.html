@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=ed3a74a6"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=a405c745"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1360,6 +1360,15 @@
   @media (max-width:759px) and (prefers-color-scheme:dark){ body.inst[data-view="bg"] #instBar{background:#1a5a3c} }
   #instBar svg,#instDlg svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #instDlg{width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--text);overflow-y:auto;overscroll-behavior:contain}
+  #privDlg{width:100%;max-width:640px;height:100dvh;max-height:100dvh;margin:0 auto;padding:0 20px calc(28px + env(safe-area-inset-bottom));border:0;background:var(--card);color:var(--text);overflow-y:auto;overscroll-behavior:contain;font:400 16.5px/1.5 var(--f-body)}
+  #privDlg::backdrop{background:rgba(5,20,13,.6)}
+  #privDlg header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -20px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+  #privDlg h2{margin:0;font:800 26px/1.1 var(--f-body);letter-spacing:-.03em} #privDlg h3{margin:28px 0 6px;font:750 19px/1.25 var(--f-body)}
+  #privDlg p{margin:8px 0;max-width:65ch} #privDlg ul{margin:6px 0;padding-left:22px} #privDlg a{color:var(--accent)}
+  #privDlg dl{margin:0} #privDlg dl>div{padding:12px 0} #privDlg dl>div+div{border-top:1px solid var(--line)}
+  #privDlg dt{font-weight:700} #privDlg dd{margin:2px 0 0;color:var(--muted)} #privDlg dd+dd{color:var(--text)}
+  #privDlg .pvx{flex:0 0 44px;height:44px;padding:0;border:0;background:none;color:inherit;display:grid;place-items:center} #privDlg .pvx svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  @media (min-width:700px){ #privDlg{height:auto;max-height:86dvh;margin:auto;border-radius:18px;padding-inline:32px} #privDlg header{margin-inline:-32px;padding-inline:32px 20px} }
   #instDlg::backdrop{background:rgba(5,20,13,.6)}
   #instDlg .igrab{height:24px;margin:-10px -20px 0;padding-top:10px;touch-action:none}
   #instDlg .igrab::before{content:"";display:block;width:36px;height:4px;margin:0 auto;border-radius:2px;background:var(--line)}
@@ -8166,6 +8175,7 @@ const GATE_FORMS = {
       <button class="gbtn" type="submit" ${blocked ? 'disabled' : ''}>Влез с ebfu.net</button>
       <p class="gnote">Паролата отива веднъж до ebfu.net и не се пази.</p>
       <a class="glink" href="https://ebfu.net/" target="_blank" rel="noopener">Забравена парола? Сменете я в ebfu.net</a>
+      <button type="button" class="glink" data-priv>Какво пазим за вас</button>
     </form>`,
   login: () => `<form class="form" id="loginForm" novalidate>
       <label>Имейл<input type="email" name="email" required autocomplete="email" value="${esc(GATE_MAIL)}"></label>
@@ -8181,6 +8191,7 @@ const GATE_FORMS = {
       ${gatePass('password', 'Парола (поне 8 знака)', 'minlength="8" autocomplete="new-password"')}
       <div id="accMsg" class="msg" role="status"></div>
       <button class="gbtn" type="submit">Създай профил</button>
+      <button type="button" class="glink" data-priv>Какво пазим за вас</button>
     </form>`,
 };
 // the steps after a form: the letter to confirm the address, the wait for approval, a new password (from the letter's link)
@@ -9093,7 +9104,7 @@ function setHtml(){
     <div class="card"><h2>Бележки, които съм споделил</h2>${out.length ? `<ul class="sharedin">${out.map(x => `<li><a href="${matchHref(x.m)}"><b data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</b></a><span class="muted" data-noi18n>${esc(x.to.join(', '))}</span></li>`).join('')}</ul>` : '<p class="muted">Още не сте споделяли бележки. Споделят се от страницата на мача.</p>'}</div>
     ${sharedInCard()}
     <div class="card"><h2>Профил</h2>${avCard()}<p>${viaEbfuAddr(USER.email) ? 'Влизате с профила си в ebfu.net' : `<span data-noi18n>${esc(USER.email)}</span>`}</p><p><b>Статус:</b> <span>${status}</span></p>
-      <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p><div class="bar">${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button id="btnLogout">Изход</button></div></div>
+      <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p><div class="bar">${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button type="button" data-priv>Лични данни</button><button id="btnLogout">Изход</button></div></div>
     ${isAdmin() && EBFU ? '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Началата на полувремената от часовника горе вляво на записите (безплатно, в браузъра).</p><div class="bar"><button class="primary" data-au="open">Отбележи автоматично</button><button data-ht="open">Тест</button></div></div>' : ''}</div>`;
 }
 function histScreen(s){ HIST.scr = s; HIST.open = ''; renderAccount(true); scrollTo(0, 0); const b = $('#histBox .pf-b[data-hscr]'); if (b) b.focus({ preventScroll: true }); }
@@ -13791,6 +13802,61 @@ function artUpload(s){
       go('videos');
   }
 }
+
+/* ======================= WHAT THE SITE KEEPS ABOUT A MEMBER ======================= */
+// „Лични данни“, over whatever is open (a form being filled stays as it is): from registration, the ebfu.net form and
+// Профил → Настройки. When what is stored changes, change it here too. Each: what, what for, who sees it.
+const PRIV = EN ? {
+  title: 'Personal data', close: 'Close',
+  lead: 'eRefBG keeps only the data your profile needs to work. We do not sell it and we show no ads.',
+  kept: [['Name and email', 'To sign in and to have the profile approved', 'You and the administrators see them. Your name also stands next to what you publish.'],
+    ['Profile photo, if there is one', 'For your profile', 'The site shows it only to you, but the file opens for anyone who has its exact address.'],
+    ['Posts, comments and uploaded videos', 'It is the content you share', 'Approved members see it.'],
+    ['Your matches and busy days', 'For your calendar', 'Only you see them.'],
+    ['Personal notes', 'For your own analysis', 'You see them, and the colleagues you share match notes with.'],
+    ['Quiz results, news you have read, moments you have watched', 'So you can see your progress', 'Only you see them.'],
+    ['Technical error reports', 'So we can fix the site: which screen and browser, and what did not work', 'The administrators see them.']],
+  pw: 'Your password for the site is kept only encrypted and nobody can read it.',
+  parts: [['Signing in with ebfu.net', ['Your ebfu.net password goes to ebfu.net once and is not kept. The connection with ebfu.net stays only on your device. The site keeps an encrypted fingerprint of your username, to recognise you next time. If you signed in with an email before, that is kept too.']],
+    ['Where the data is', ['The database is with Supabase, on servers in Frankfurt, Germany. The site is served through Cloudflare. When someone registers, the administrators get an email through Resend. YouTube videos load from YouTube, which has its own rules.', 'We use no advertising cookies. Your browser keeps your sign-in, your settings and your matches from ebfu.net.']],
+    ['How long it is kept', ['For as long as you have a profile. When it is deleted, your email, photo, matches, busy days, notes on videos, quizzes, comments and uploaded videos are deleted too. Your posts stay with your name, and what you added to matches stays without a name. Ask, and we remove those as well.']]],
+  rights: 'Your rights', ask: 'The administrator of eRefBG answers for the data. Ask them to:',
+  can: ['send you a copy of your data', 'correct a mistake in it', 'delete your profile', 'stop a use you object to'],
+  end: ['We answer within a month. If you think your data is used wrongly, you can complain to the ', 'Commission for Personal Data Protection'],
+} : {
+  title: 'Лични данни', close: 'Затвори',
+  lead: 'eRefBG пази само данните, които са нужни, за да работи профилът ви. Не ги продаваме и не показваме реклами.',
+  kept: [['Име и имейл', 'За вход и за одобрение на профила', 'Виждат ги вие и администраторите. Името ви стои и до това, което публикувате.'],
+    ['Снимка на профила, ако има', 'За профила ви', 'Сайтът я показва само на вас, но файлът се отваря от всеки, който има точния му адрес.'],
+    ['Публикации, коментари и качени видеа', 'Това е съдържанието, което споделяте', 'Виждат ги одобрените членове.'],
+    ['Вашите мачове и заети дни', 'За вашия календар', 'Виждате ги само вие.'],
+    ['Лични бележки', 'За вашия анализ', 'Виждате ги вие и колегите, с които споделите бележки от мач.'],
+    ['Резултати от тестове, прочетени новини, гледани моменти', 'За да виждате напредъка си', 'Виждате ги само вие.'],
+    ['Технически отчети за грешки', 'За да поправяме сайта: екран, браузър и какво не е проработило', 'Виждат ги администраторите.']],
+  pw: 'Паролата за сайта се пази само в шифрован вид и никой не може да я прочете.',
+  parts: [['Вход с ebfu.net', ['Паролата ви за ebfu.net отива веднъж до ebfu.net и не се пази. Връзката с ebfu.net остава само на вашето устройство. В сайта се пази шифрован отпечатък на потребителското ви име, за да ви познаем при следващия вход. Ако преди това сте влизали с имейл, пази се и той.']],
+    ['Къде са данните', ['Базата данни е при Supabase, на сървъри във Франкфурт, Германия. Сайтът се зарежда през Cloudflare. Когато някой се регистрира, администраторите получават имейл през Resend. Видеата от YouTube се зареждат от YouTube, който има свои правила.', 'Не използваме рекламни бисквитки. Браузърът ви пази входа, настройките и мачовете ви от ebfu.net.']],
+    ['Колко време се пазят', ['Докато имате профил. Когато той бъде изтрит, изтриват се и имейлът, снимката, вашите мачове, заетите дни, бележките към видеа, тестовете, коментарите и качените видеа. Публикациите ви остават с името ви, а добавеното към мачове остава без име. Ако поискате, махаме и тях.']]],
+  rights: 'Вашите права', ask: 'За данните отговаря администраторът на eRefBG. Обърнете се към него, за да:',
+  can: ['получите копие от данните си', 'поправите грешка в тях', 'изтриете профила си', 'възразите срещу използването им'],
+  end: ['Отговаряме до един месец. Ако смятате, че данните ви се използват неправилно, можете да подадете жалба в ', 'Комисията за защита на личните данни'],
+};
+function privOpen(){
+  let d = $('#privDlg');
+  if (!d) {
+    const P = PRIV;
+    d = document.createElement('dialog'); d.id = 'privDlg'; d.dataset.noi18n = ''; d.setAttribute('aria-labelledby', 'privT');
+    d.innerHTML = `<header><h2 id="privT">${P.title}</h2><button type="button" class="pvx" aria-label="${P.close}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <p>${P.lead}</p><dl>${P.kept.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}</dd><dd>${c}</dd></div>`).join('')}</dl><p>${P.pw}</p>
+      ${P.parts.map(([h, ps]) => `<h3>${h}</h3>${ps.map(x => `<p>${x}</p>`).join('')}`).join('')}
+      <h3>${P.rights}</h3><p>${P.ask}</p><ul>${P.can.map(x => `<li>${x}</li>`).join('')}</ul>
+      <p>${P.end[0]}<a href="https://cpdp.bg" target="_blank" rel="noopener">${P.end[1]}</a>.</p>`;
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('.pvx')) d.close(); });
+    document.body.appendChild(d);
+  }
+  d.showModal(); d.scrollTop = 0;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-priv]')) privOpen(); });
 
 /* ======================= SIGN-IN FORMS: WHAT IS WRONG, UNDER ITS FIELD ======================= */
 // the forms are novalidate: the browser's own bubbles come in the browser's language. Runs before the forms' own submit

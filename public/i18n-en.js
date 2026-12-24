@@ -494,6 +494,8 @@ window.BGRW_EN = {
     'Съдийството на едно място.': 'Refereeing in one place.',
     'Въведете името и фамилията си.': 'Enter your first and last name.',
     'Въведете парола.': 'Enter a password.',
+    'Какво пазим за вас': 'What we keep about you',
+    'Лични данни': 'Personal data',
     'Въведете имейла си.': 'Enter your email.',
     'Въведете потребителското си име.': 'Enter your username.',
     'Въведете паролата си.': 'Enter your password.',
