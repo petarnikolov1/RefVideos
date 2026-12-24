@@ -1991,6 +1991,7 @@
   /* (the screen has the dark site's own colour, and so has everything behind it: an iPhone paints the area round its
      address bar in the colour the page opened with and keeps it, whatever the page changes later. A phone in light mode
      that opens the site straight here gets it before the first paint: .gate0, set in <head>) */
+  html.gate0 header.top{display:none}   /* never on screen there, not even for a moment: Safari takes the colour of the strip behind the clock from it and keeps it */
   html.gate0{--bg:#0b2a1e;--text:#eef3ec;--muted:#a9bcb1;--rule:#eef3ec;background:#0b2a1e}
   html:has(#view-account:not([hidden]) .gate),html:has(#ebfuGate){--bg:#0b2a1e;background:#0b2a1e}
   body:has(#view-account:not([hidden]) .gate),body:has(#ebfuGate){overflow:hidden}
@@ -14150,7 +14151,8 @@ function initUI(){
       b.disabled = false; return;
     }
     if (e.target.closest('[data-avrm]')) { avRemove(); return; }
-    if (e.target.id === 'btnLogout') { await SB.auth.signOut({ scope: 'local' }); return; }   // (this device only: the phone's app, Safari and the computer each keep their own login)
+    if (e.target.id === 'btnLogout') { await SB.auth.signOut({ scope: 'local' }); if (GATE_IPHONE) location.reload(); return; }   // (an iPhone starts the page anew, else the strip behind the clock keeps the old header's colour)
+      // (this device only: the phone's app, Safari and the computer each keep their own login)
     if (e.target.id === 'btnEbfuOff') { EBFU = null; ebfuForget(); saveJSON(EBFU_KEY, null); return ebfuSay('Връзката с ebfu.net на това устройство е прекъсната.', 'ok'); }
     if (e.target.id === 'btnForgot') {
       const mail = $('#accountBox input[name=email]'), email = mail.value.trim();
