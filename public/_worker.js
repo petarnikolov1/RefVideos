@@ -670,7 +670,7 @@ async function handleEbfu(request, url, env) {
     if (url.pathname === '/ebfu/week') return json({ ...(await ebfuWeekVideos(String(body.session || ''), body, diag)), diag });
     if (url.pathname === '/ebfu/history') return json({ ...(await ebfuHistoryRead(String(body.session || ''), body, diag)), diag });
     if (url.pathname === '/ebfu/photo') return json({ ...(await ebfuPhotoRead(String(body.session || ''), diag)), diag });
-    if (url.pathname === '/ebfu/main') return json({ ...(await ebfuMainRead(String(body.session || ''), diag)), diag });
+    if (url.pathname === '/ebfu/main') return json({ ...(await ebfuMainRead(String(body.session || ''), diag, body.how === true)), diag });
     if (url.pathname === '/ebfu/doc') return json({ ...(await ebfuDocRead(String(body.session || ''), body, diag)), diag });
     if (url.pathname === '/ebfu/probe') return json(await ebfuProbe(String(body.url || ''), Number(body.at) || 0));
   } catch (e) { return json({ ok: false, error: 'ebfu.net: ' + (e.name === 'TimeoutError' ? 'no answer in time' : e.message), diag }); }
@@ -1271,6 +1271,21 @@ export function ebfuShape(html, max = 6000) {
     .replace(/\s(?:style|alt|title|value|onclick|data-[\w-]+)="[^"]*"/gi, '').replace(/\s(href|src)="([^"]*)"/gi, (m, a, v) => ` ${a}="${/^(tel|mailto):/i.test(v) ? v.slice(0, v.indexOf(':') + 1) + '…' : v.replace(/[?#].*$/, '').replace(/\d{3,}/g, 'N')}"`)
     .replace(/\s+/g, ' ').slice(0, max);
 }
+// how the page's buttons work, to learn how an appointment is confirmed there: the handlers, the forms' fields, the pages it
+// links to and the addresses its scripts call. No text, value, name or number of the page is in it.
+export function ebfuHow(html) {
+  const h = String(html), uniq = (re, f) => [...new Set([...h.matchAll(re)].map(f))].slice(0, 80);
+  const safe = t => decodeEntities(String(t)).replace(/(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g, (m, q, v) => /^[\w#.\/&?=:-]{1,80}$/.test(v) && !/@/.test(v) ? q + v.replace(/\d+/g, 'N') + q : q + '…' + q)
+    .replace(/\p{Script=Cyrillic}+/gu, '·').replace(/[\w.+-]+@[\w.-]+/g, '·').replace(/\d{2,}/g, 'N').replace(/\s+/g, ' ').trim();
+  return {
+    on: uniq(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, m => safe(m[1].slice(1, -1)).slice(0, 160)),
+    links: uniq(/\shref\s*=\s*["']([^"'?#]+\.php)/gi, m => safe(m[1]).slice(0, 120)),
+    scripts: uniq(/<script[^>]*\ssrc\s*=\s*["']([^"'?]+)/gi, m => m[1].slice(0, 120)),
+    forms: uniq(/<form\b[^>]*>/gi, m => safe((m[0].match(/action\s*=\s*["']([^"'?]*)/i) || [])[1] || '-')),
+    fields: uniq(/<(?:input|select|textarea|button)\b[^>]*>/gi, m => ['name', 'type', 'id', 'class'].map(a => (m[0].match(new RegExp('\\s' + a + '\\s*=\\s*["\']([\\w -]*)', 'i')) || [])[1] || '').join('|').replace(/\d{2,}/g, 'N')),
+    code: [...h.matchAll(/<script\b(?![^>]*\ssrc)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => safe(m[1].replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''))).filter(t => /\.php|ajax|post/i.test(t)).join(' ¶ ').slice(0, 14000),
+  };
+}
 export function ebfuMain(html) {
   const h = String(html), up = h.split(/Предстоящи събития/)[1];
   if (up == null) return { ok: false, coming: [] };
@@ -1310,14 +1325,14 @@ function ebfuSeasonOf(s) {
   const mo = EBFU_MONTHS.indexOf(m[2].toLowerCase()), y = +m[3];
   return mo >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
 }
-async function ebfuMainRead(session, diag) {
+async function ebfuMainRead(session, diag, how) {
   if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
   const jar = jarFrom(session);
   const pg = await ebfuFetch(EBFU_MAIN, jar, { keepSession: true }, diag);
   if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
   const r = ebfuMain(pg.text);
   if (!r.ok) return { ok: false, error: "ebfu.net's page of coming matches could not be read.", shape: ebfuShape(pg.text, 3000) };
-  return { ...r, session: jarStr(jar) };
+  return { ...r, how: how ? ebfuHow(pg.text) : undefined, session: jarStr(jar) };
 }
 
 /* ---------------- /ebfu/photo: the member's own profile photo in ebfu.net ----------------

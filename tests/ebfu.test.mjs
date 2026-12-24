@@ -1,6 +1,6 @@
 // Tests for reading ebfu.net's video archive (public/_worker.js: ebfuTiles, ebfuWeek). Run: node tests/ebfu.test.mjs
 // The pages are cut-down copies of the real ones (November 2026); the video tokens are made up.
-import { ebfuTiles, ebfuWeek, EBFU_LABEL } from '../public/_worker.js';
+import { ebfuTiles, ebfuWeek, ebfuHow, EBFU_LABEL } from '../public/_worker.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -20,6 +20,13 @@ const menu = `<html><body><form id="form" name="form" method="post"><div>Вид�
   ok(t.tiles.length === 62 && t.tiles.find(x => x.label === 'efbet Лига' && x.round === 15)?.comp === '1149' && t.tiles.find(x => x.label === 'В ЮЗ' && x.round === 18)?.comp === '1141',
     'every round tile with its competition: ' + t.tiles.length);
   ok(Object.values(EBFU_LABEL).join(',') === 'efbet Лига,ВПФЛ,Купа на България,В ЮЗ,В СЗ,В СИ,В ЮИ,U18,U17,U16,U15', 'the tiles\' names for the ten leagues and the cup');
+}
+
+{ // how the start page's buttons work, without anything of the member's in it
+  const j = JSON.stringify(ebfuHow(`<b>Иван Петров</b><a href="calendar.php?id=77123" onclick="confirmNar(123456,'Иван Петров')">0888123456</a><input name="q" type="text" value="Иван">
+    <script>function confirmNar(id){ $.post("ajax/conf.php", { id: id, n: "Петров", m: "ime@example.bg", t: "0888123456" }); }</script>`));
+  ok(/confirmNar\(N,/.test(j) && /ajax\/conf\.php/.test(j) && /q\|text/.test(j) && /calendar\.php/.test(j), 'the handlers, the fields and the addresses: ' + j.slice(0, 80));
+  ok(!/[а-я]|\d{3}|example/i.test(j), 'no name, number or address of a person');
 }
 
 const play = (home, away, comp, by, tok) => `onclick="startPlayer('<span class=##robotoBlack16## style=##display: inline-block; color: #000; font-weight: 500;##>${home} - ${away}<span style=##color: #666; font-weight: 300;##>, ${comp} - </span>12 Кръг<span style=##color: #666;##>, Сезон: </span>2026-2027</span><br><span class=##robotoBlack13## style=##color: #666;##>Видеото е качено от ${by}</span>','https://ebfu.net/videoFile.php?stream_token=${tok}');"`;
