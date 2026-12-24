@@ -94,6 +94,8 @@
   .vp-shield{position:absolute;inset:0}
   .vp-shield.off{pointer-events:none}
   .vp-btn{appearance:none;border:0;background:transparent;color:inherit;width:42px;height:42px;border-radius:50%;display:inline-grid;place-items:center;cursor:pointer;padding:0;flex:0 0 auto;font:inherit}
+  .vp-btn::after,.vp-tabs button::after,.vp-a::after{content:"";position:absolute;inset:-3px} .vp-tabs button::after{inset:-6px 0}
+  .vp-btn,.vp-tabs button,.vp-a{position:relative}
   .vp-btn:hover{background:rgba(255,255,255,.14)}
   .vp-btn:focus-visible{outline:2px solid var(--vpa);outline-offset:-2px}
   .vp-btn svg{width:24px;height:24px;fill:currentColor}
