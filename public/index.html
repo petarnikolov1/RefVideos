@@ -8817,7 +8817,7 @@ function histHtml(){
 // ── the statistics: every season; a tap on a season, a role, a level or a team narrows everything else, the matches under it too
 const ST_LOGO = [[/^Първа/, 'efbet'], [/^Купа на България/, 'cup'], [/^Втора/, 'mrbit'], [/^Трета/, 'third'], [/^(Юноши|Девойки)( |$)/, 'youth'],
   [/^Шампионска лига$/, 'uefa.champions'], [/^Лига Европа$/, 'uefa.europa'], [/^Лига на конференциите$/, 'uefa.europa.conf'], [/^Младежка лига на УЕФА$/, 'uefa.youth'], [/^Купа на регионите$/, 'uefa.regions'],
-  [/национални отбори$/i, 'uefa'], [/^(Суперкупа|Купа на АФЛ|Областна група|Жени|Футзал|Контролн)/, 'bfu'], [/^(Чужди първенства|Приятелски|Международни)$/, '']];   // (several competitions in one: the organiser's logo, or a globe)
+  [/^Национални отбори$/, 'fifa'], [/^Юношески национални отбори$/, 'uefa'], [/^(Суперкупа|Купа на АФЛ|Областна група|Жени|Футзал|Контролн)/, 'bfu'], [/^(Чужди първенства|Приятелски|Международни)$/, '']];   // (several competitions in one: the organiser's logo, or a globe)
 const stTeam = n => String(n || '').replace(/\s*\(([^()]+)\)$/, ' $1');
 function statHtml(){
   const S = HIST.st, all = histAll();
