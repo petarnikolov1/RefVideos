@@ -4386,7 +4386,17 @@ const CAT_BOOK = '<svg class="vcchalk" viewBox="0 0 100 100" fill="none" stroke=
 // the chalk of the pitch, as on the news cards: the halfway line and the centre circle, cut by the right edge
 const CAT_LINE = '<svg class="vcline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M84 0V100" vector-effect="non-scaling-stroke"/><circle cx="84" cy="40" r="26" vector-effect="non-scaling-stroke"/><circle cx="84" cy="40" r="1.6" class="spot"/></svg>';
 const catPicStyle = (z, x, y) => `width:${(z * 100).toFixed(2)}%;height:${(z * 100).toFixed(2)}%;left:calc(50% + ${(+x).toFixed(2)}%);top:calc(50% + ${(+y).toFixed(2)}%)`;
-const catPic = c => c.photo_url ? `<img class="vcpic" src="${esc(c.photo_url)}" alt="" loading="lazy" decoding="async" style="${catPicStyle(c.photo_zoom || 1, c.photo_x || 0, c.photo_y || 0)}">` : CAT_BOOK;
+// the photo is as big as it takes to cover its tile, by its own shape (not squeezed into the tile's); a bigger size zooms
+// it in. So at 100% the part of it outside the tile can still be dragged in, and nothing green shows.
+function fitPic(img){
+  const box = img.parentElement, W = box && box.clientWidth, H = box && box.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+  if (!W || !H || !nw || !nh) return null;
+  const k = Math.max(W / nw, H / nh) * (Number(img.dataset.z) || 1), w = nw * k / W * 100, h = nh * k / H * 100;
+  img.style.width = w.toFixed(2) + '%'; img.style.height = h.toFixed(2) + '%';
+  return { w, h };
+}
+document.addEventListener('load', e => { const t = e.target; if (t && t.classList && t.classList.contains('vcpic')) fitPic(t); }, true);
+const catPic = c => c.photo_url ? `<img class="vcpic" data-z="${c.photo_zoom || 1}" src="${esc(c.photo_url)}" alt="" loading="lazy" decoding="async" style="${catPicStyle(c.photo_zoom || 1, c.photo_x || 0, c.photo_y || 0)}">` : CAT_BOOK;
 function catTile(c, k){
   const on = VSEL.cat === String(c.id);
   return `<div class="vct${on ? ' on' : ''}${k ? '' : ' zero'}">
@@ -4412,7 +4422,7 @@ function catEditPaint(){
   const s = CATED, src = s.blobUrl || s.url;
   d.innerHTML = `<div class="catedbox" role="dialog" aria-modal="true" aria-labelledby="catEdT">
     <h2 id="catEdT">Снимка: <span data-noi18n>${esc(s.name)}</span></h2>
-    <div class="catedsq vctb${s.all ? ' wide' : ''}">${src ? `<img class="vcpic" src="${esc(src)}" alt="" draggable="false" style="${catPicStyle(s.z, s.x, s.y)}">` : CAT_BOOK}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
+    <div class="catedsq vctb${s.all ? ' wide' : ''}">${src ? `<img class="vcpic" data-z="${s.z}" src="${esc(src)}" alt="" draggable="false" style="${catPicStyle(s.z, s.x, s.y)}">` : CAT_BOOK}<span class="vctint"></span>${CAT_LINE}<span class="vcframe"></span>
       <span class="vctx"><b data-noi18n>${esc(s.name)}</b></span></div>
     <p class="muted">${src ? 'Плъзнете снимката, за да я преместите. Колелото на мишката или плъзгачът я приближават и отдалечават.' : 'Изберете снимка.'}</p>
     <label class="catedz">Размер<input type="range" id="catEdZ" min="0.5" max="4" step="0.01" value="${s.z}" ${src ? '' : 'disabled'}><output id="catEdZo">${Math.round(s.z * 100)}%</output></label>
@@ -4424,15 +4434,26 @@ function catEditPaint(){
 }
 function catEditWire(d){
   const sq = d.querySelector('.catedsq'), img = sq.querySelector('.vcpic'), z = d.querySelector('#catEdZ'), zo = d.querySelector('#catEdZo');
-  const put = () => { if (img) img.style.cssText = catPicStyle(CATED.z, CATED.x, CATED.y); if (zo) zo.textContent = Math.round(CATED.z * 100) + '%'; if (z) z.value = CATED.z; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // the photo may be moved only as far as it still covers the tile (a photo made smaller than the tile stays inside it)
+  const put = () => {
+    if (img) {
+      img.dataset.z = CATED.z;
+      img.style.cssText = catPicStyle(CATED.z, CATED.x, CATED.y);
+      const f = fitPic(img);
+      if (f) { const lx = Math.abs(f.w - 100) / 2, ly = Math.abs(f.h - 100) / 2; CATED.x = clamp(CATED.x, -lx, lx); CATED.y = clamp(CATED.y, -ly, ly); img.style.left = `calc(50% + ${CATED.x.toFixed(2)}%)`; img.style.top = `calc(50% + ${CATED.y.toFixed(2)}%)`; }
+    }
+    if (zo) zo.textContent = Math.round(CATED.z * 100) + '%'; if (z) z.value = CATED.z;
+  };
+  if (img) { if (img.complete) put(); else img.addEventListener('load', put, { once: true }); }
   if (z) z.addEventListener('input', () => { CATED.z = Number(z.value); put(); });
   if (img) {
     let drag = null;
-    sq.addEventListener('pointerdown', e => { drag = { px: e.clientX, py: e.clientY, x: CATED.x, y: CATED.y, w: sq.clientWidth }; sq.setPointerCapture(e.pointerId); e.preventDefault(); });
-    sq.addEventListener('pointermove', e => { if (!drag) return; CATED.x = clamp(drag.x + (e.clientX - drag.px) / drag.w * 100, -150, 150); CATED.y = clamp(drag.y + (e.clientY - drag.py) / drag.w * 100, -150, 150); put(); });
+    sq.addEventListener('pointerdown', e => { drag = { px: e.clientX, py: e.clientY, x: CATED.x, y: CATED.y, w: sq.clientWidth, h: sq.clientHeight }; sq.setPointerCapture(e.pointerId); e.preventDefault(); });
+    sq.addEventListener('pointermove', e => { if (!drag) return; e.preventDefault(); CATED.x = drag.x + (e.clientX - drag.px) / drag.w * 100; CATED.y = drag.y + (e.clientY - drag.py) / drag.h * 100; put(); });
     const end = () => { drag = null; };
     sq.addEventListener('pointerup', end); sq.addEventListener('pointercancel', end);
+    sq.addEventListener('touchmove', e => e.preventDefault(), { passive: false });   // (iOS: the dialog stays still while the photo moves)
     sq.addEventListener('wheel', e => { e.preventDefault(); CATED.z = clamp(Math.round(CATED.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06) * 100) / 100, 0.5, 4); put(); }, { passive: false });
   }
   d.querySelector('#catEdF').addEventListener('change', e => {
