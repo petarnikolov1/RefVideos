@@ -774,9 +774,6 @@
   #nav button:hover,#nav button.on{color:var(--text)}
   #nav button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;border-radius:2px 2px 0 0;background:var(--rule);z-index:1}
   .tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-  .langbtn{display:inline-flex;align-items:center;padding:3px;border:0;border-radius:999px;background:var(--chip);color:var(--muted);font:700 13px/1 var(--f-body)}
-  .langbtn span{padding:7px 9px;border-radius:999px}
-  .langbtn span.on{background:var(--accent);color:var(--accent-ink)}
   #acct{display:flex;align-items:center;gap:6px}
   .acbtn{position:relative;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px 0 5px;border:0;border-radius:999px;background:var(--chip);color:var(--text);font:600 14.5px/1 var(--f-body);white-space:nowrap}
   .acbtn .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 14px/1 var(--f-head)}
@@ -805,7 +802,6 @@
     #vBulk{bottom:calc(70px + env(safe-area-inset-bottom))}
     .acbtn{padding:0 5px}
     .acbtn .nm{display:none}
-    .langbtn span{padding:7px 8px}
   }
   @media (max-width:340px){ .bname{font-size:17px} .mark{width:26px;height:26px} }
 
@@ -1876,7 +1872,6 @@ try { const t = JSON.parse(localStorage.getItem('bgRefWatch.theme')); if (t === 
     </a>
     <nav id="nav" aria-label="Раздели"></nav>
     <div class="tools">
-      <button id="langBtn" class="langbtn" type="button" data-noi18n></button>
       <span id="acct"></span>
     </div>
   </div>
@@ -8129,7 +8124,7 @@ function histClick(e){
   if (b('[data-hstx]')) { Object.assign(HIST.st, { role: '', lvl: '', team: '', sea: '', q: '', lim: 10 }); const q = $('#stQ'); if (q) q.value = ''; histPaint(); return true; }
   if (b('[data-hmore]')) { HIST.st.lim += 20; histPaint(); return true; }
   const th = b('[data-htheme]'); if (th) { saveJSON('bgRefWatch.theme', th.dataset.htheme || null); BGRW_THEME(th.dataset.htheme); gateVideo(); renderAccount(true); return true; }
-  const la = b('[data-hlang]'); if (la) { if ((la.dataset.hlang === 'en') !== EN) $('#langBtn').click(); return true; }
+  const la = b('[data-hlang]'); if (la) { setLang(la.dataset.hlang); return true; }
   if (b('[data-hagain]')) { HIST.err = ''; histLoad(HIST.season, true); return true; }
   const v = b('[data-hvid]');
   if (v) {
@@ -12951,19 +12946,13 @@ function initUI(){
 }
 function autoCheck(){ if (locked()) return; loadNews(false); loadMatchIndex(); }
 
-// the language switch: Bulgarian ⇄ English, remembered on this device (the page starts again in the other language)
-function drawLangBtn(){
-  const b = $('#langBtn');
-  b.innerHTML = `<span${EN ? '' : ' class="on"'} lang="bg">БГ</span><span${EN ? ' class="on"' : ''} lang="en">EN</span>`;
-  b.setAttribute('aria-label', EN ? 'Превключи на български' : 'Switch to English');
-  b.title = EN ? 'Български' : 'English';
-}
-$('#langBtn').addEventListener('click', () => {
+// the language (Профил → Настройки → Език), remembered on this device: the page starts again in the other one
+function setLang(l){
+  if ((l === 'en') === EN) return;
   if (pageBusy() && !confirmT('Ако смените езика сега, въведеното ще се загуби. Да продължа ли?')) return;
-  saveJSON('bgRefWatch.lang', EN ? 'bg' : 'en');
+  saveJSON('bgRefWatch.lang', l);
   location.reload();
-});
-drawLangBtn();
+}
 I18N.start();
 initUI();
 initFootballUI();
