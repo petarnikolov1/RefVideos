@@ -1991,6 +1991,16 @@
   .gate .msg{margin:0;font-size:15px;line-height:1.4} .gate .msg:empty{display:none} .gate .msg.err{color:#ffb3b5} .gate .msg.ok{color:#9fe0b8}
   .gnote{margin:0;font-size:14px;line-height:1.4;color:#b7c8be}
   .gate :is(button,input):focus-visible{outline:3px solid #ffd426;outline-offset:2px}
+  /* an iPhone, upright: the montage goes on behind the clock. Safari keeps that strip for itself: a fixed screen gives it one
+     flat colour, only what the page has scrolled under it shows there. So here the screen is the page itself, --over taller, and
+     opens scrolled by as much (gateOver); nothing fixed may touch the top edge */
+  html.gover{--over:64px;overscroll-behavior-y:none}
+  html.gover body{position:static;min-height:0;overflow:visible!important} html.gover body::before{content:none}
+  html.gover main>section:not(#view-account){display:none}
+  html.gover #accountBox .gate{position:absolute;inset:0 0 auto;overflow:visible}
+  html.gover #accountBox .gin{min-height:calc(100dvh + var(--over))}
+  html.gover #accountBox .gtop{margin-top:var(--over)}
+  html.gover #accountBox .gvid{height:calc(min(133.4vw,68vh) + var(--over))}
   @media (min-aspect-ratio:1/1){
     .gvid{position:fixed;inset:0;height:auto}
     .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.55),rgb(11 42 30/0) 22%),linear-gradient(90deg,rgb(11 42 30/.94),rgb(11 42 30/.78) 32%,rgb(11 42 30/.12) 68%,rgb(11 42 30/.12))}
@@ -3695,6 +3705,7 @@ function applyView(){
   shown = PAGE_SIZE;
   renderAll();
   gateVideo();
+  gateOver();
   if (VIEW === 'admin') loadUsers();
   if (SCROLL_TO) { const el = document.getElementById(SCROLL_TO); if (el) el.scrollIntoView({ block: 'start' }); }
 }
@@ -3733,7 +3744,7 @@ function splashCheck(force){
   const v = document.querySelector('main > section:not([hidden])');
   if (!force && (!v || v.querySelector('.loadmark:not(.sub)'))) return;
   SPLASH.classList.add('gone');
-  setTimeout(() => SPLASH.remove(), 400);
+  setTimeout(() => { SPLASH.remove(); gateTop(); }, 400);
 }
 setTimeout(() => splashCheck(true), 15000);
 // (also between redraws, from the first one on: a section can fill itself when its data comes)
@@ -7987,6 +7998,7 @@ function renderAccount(force){
   ACC_KEY = key;
   preserveForm(box, () => drawAccount(box));
   if (AUTH !== 'loading') document.documentElement.classList.remove('gate0');
+  gateOver();
 }
 function drawAccount(box){
   if (AUTH === 'off') { box.innerHTML = `<div class="card"><h2>Профили</h2><p class="muted">Входът още не е настроен на този сайт.</p></div>`; return; }
@@ -8071,7 +8083,25 @@ const gateShell = (close, attrs = '') => `<div class="gate" ${attrs}><div class=
       <header class="gtop"><span class="gbrand" data-noi18n><svg viewBox="0 0 32 32" aria-hidden="true"><line x1="16" y1="1" x2="16" y2="31"/><circle cx="16" cy="16" r="12"/><circle class="spot" cx="16" cy="16" r="2.4"/></svg>eRefBG</span>
         ${close ? `<button type="button" class="gclose" ${close} aria-label="Затвори">${GATE_X}</button>` : ''}</header>
       <div class="gbody"></div></div></div>`;
-const gateTop = () => { const g = $('#accountBox .gate'); if (g) g.scrollTop = 0; };
+const gateTop = () => { const g = $('#accountBox .gate'); if (g) g.scrollTop = 0; if (GATE_OVER) scrollTo(0, GATE_OVER); };
+// an iPhone, upright: the screen is the page itself, scrolled a little, so that the montage shows behind the clock (html.gover)
+let GATE_OVER = 0;
+const GATE_IPHONE = /iP(?:hone|od)/.test(navigator.userAgent);
+function gateOver(){
+  const on = GATE_IPHONE && !GATE_WIDE.matches && VIEW === 'account' && !!$('#accountBox .gate'), was = GATE_OVER;
+  if (!on && !was) return;
+  document.documentElement.classList.toggle('gover', on);
+  GATE_OVER = on ? 64 : 0;
+  if (on !== !!was) scrollTo(0, GATE_OVER);
+}
+// pulled down to its very top, it goes back by itself (not while something is typed: the keyboard moves the page)
+let GATE_BACK = 0;
+window.addEventListener('scroll', () => {
+  if (!GATE_OVER) return;
+  clearTimeout(GATE_BACK);
+  GATE_BACK = setTimeout(() => { if (GATE_OVER && scrollY < GATE_OVER && !document.activeElement.matches('input')) scrollTo({ top: GATE_OVER, behavior: 'smooth' }); }, 160);
+}, { passive: true });
+window.addEventListener('pageshow', () => setTimeout(() => { if (GATE_OVER && scrollY < GATE_OVER) scrollTo(0, GATE_OVER); }, 0));
 function drawGate(box, after){
   const step = after || ACC_TAB, link = gateLink;
   let g = box.querySelector('.gate');
@@ -8122,7 +8152,7 @@ document.addEventListener('click', e => {
   const i = show.parentElement.querySelector('input'), on = i.type === 'password';
   i.type = on ? 'text' : 'password'; show.textContent = on ? 'Скрий' : 'Покажи'; show.setAttribute('aria-pressed', on); i.focus();
 });
-GATE_WIDE.addEventListener('change', gateVideo); GATE_STILL.addEventListener('change', gateVideo);
+GATE_WIDE.addEventListener('change', () => { gateVideo(); gateOver(); }); GATE_STILL.addEventListener('change', gateVideo);
 // closed: back to the section one came from (the match, when it sent here to connect ebfu.net), else the news
 // the sign-in service's errors, in words for the member
 const AUTH_ERR = {
