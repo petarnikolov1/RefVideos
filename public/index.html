@@ -8015,7 +8015,6 @@ function setHtml(){
     ${sharedInCard()}
     <div class="card"><h2>Профил</h2>${avCard()}<p>${viaEbfuAddr(USER.email) ? 'Влизате с профила си в ebfu.net' : `<span data-noi18n>${esc(USER.email)}</span>`}</p><p><b>Статус:</b> <span>${status}</span></p>
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p><div class="bar">${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button id="btnLogout">Изход</button></div></div>
-    ${ebfuCard()}
     ${isAdmin() && EBFU ? '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Началата на полувремената от часовника горе вляво на записите (безплатно, в браузъра).</p><div class="bar"><button class="primary" data-au="open">Отбележи автоматично</button><button data-ht="open">Тест</button></div></div>' : ''}</div>`;
 }
 function histScreen(s){ HIST.scr = s; HIST.open = ''; renderAccount(true); scrollTo(0, 0); const b = $('#histBox .pf-b[data-hscr]'); if (b) b.focus({ preventScroll: true }); }
