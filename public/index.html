@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=8b41ae3d"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=9ecf293c"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1179,14 +1179,20 @@
   .pt-l{position:relative;display:block;background:linear-gradient(var(--line),var(--line)) center/3px 100% no-repeat}
   .pt-l::after{content:"";position:absolute;left:50%;top:14px;width:13px;height:13px;margin-left:-6.5px;box-sizing:border-box;border:3px solid var(--accent);border-radius:50%;background:var(--bg)}
   .pt.up .pt-l::after{width:18px;height:18px;margin-left:-9px;top:12px;background:var(--accent)} .pt.today .pt-d i{color:var(--hot);font-weight:600}
-  .pt-r{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)} .pt.open .pt-r{border-bottom-color:transparent}
+  .pt-r{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
   .pt button{border-radius:10px} .pt-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:9px 0;border:0;background:none;text-align:left;font:500 16px/1.25 var(--f-body)}
   .pt-t{display:flex;align-items:center;gap:7px;min-width:0} .pt-t>span{min-width:0} .pt-t small{font-size:14px;font-weight:400;color:var(--muted)}
   .pt-t img,.pt-t .hlg{width:20px;height:20px;object-fit:contain;flex:none}
   .pt-g{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:18px;cursor:pointer} .pt-g b{font:700 18px/1 var(--f-head);font-variant-numeric:tabular-nums} .pt-g.t{font-size:13px;color:var(--muted)} .pt-g.t b{color:var(--text)}
   .pt-mark{flex:none;min-height:44px;padding:0 10px;border:0;background:#c62f3b;color:#fff;font-weight:600}
-  .pt-x{padding:0 0 12px;border-bottom:1px solid var(--line)} .pt-x p{margin:0 0 8px;font-size:14px;line-height:1.4;color:var(--muted)} .pt-x p b{color:var(--text)} .pt-x .pt-w{color:var(--hot);font-weight:600}
-  .pt-a{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:6px;padding:6px 12px;box-sizing:border-box;border:0;border-radius:10px;background:var(--chip);color:var(--text);font:600 15px/1.25 var(--f-body);text-align:left;text-decoration:none} .pt-a svg{flex:none;color:var(--accent)}
+  /* a match's sheet */
+  .ms-g{display:block;width:40px;height:4px;margin:-10px auto 14px;border-radius:9px;background:var(--line)} .ms-x{position:absolute;right:8px;top:8px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--muted);font-size:17px}
+  .ms-t{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;text-align:center} .ms-t>div{display:flex;flex-direction:column;align-items:center;align-self:start} .ms-t strong{font:700 46px/1 var(--f-head);font-variant-numeric:tabular-nums}
+  .ms-t img,.ms-t .hlg{width:58px;height:58px;object-fit:contain;margin-bottom:8px} .ms-t b{font:700 18px/1.12 var(--f-head);overflow-wrap:anywhere} .ms-t small{font-size:14px;color:var(--muted)}
+  #pfSheet .ms-i{margin-top:12px;text-align:center;line-height:1.4} #pfSheet .ms-i+.ms-i{margin-top:0} .ms-i span+span::before{content:" · "} .ms-i span:nth-child(2)::before{content:" "} #pfSheet .ms-r{margin-top:3px;text-align:center;font-size:15px;font-weight:600;color:var(--text)}
+  .ms-b{display:block;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:12px;background:#c62f3b;color:#fff;font-weight:600;font-size:17px}
+  .ms-l{list-style:none;margin:14px 0 0;padding:0} .ms-l li{border-top:1px solid var(--line)} .ms-l button,.ms-l a{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:8px 2px;border:0;border-radius:0;background:none;color:var(--text);text-align:left;text-decoration:none;font-size:17px} .ms-l svg{flex:none;color:var(--accent)} .ms-l .pfi:last-child{color:var(--muted)}
+  .ms-l span{flex:1;min-width:0} .ms-l b{display:block;font-weight:500;line-height:1.25} .ms-l small{display:block;font-size:14px;color:var(--muted)}
   .pt-busy{display:flex;align-items:center;gap:7px;width:100%;height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font-size:16px;text-align:left} .pt .pt-busy{border-radius:0}
   .pt-busy b{flex:1;font-weight:600} .pt-busy span{font-size:14px;color:var(--muted)} .pt-busy .pfi:first-child{color:var(--accent)} .pt-busy .pfi:last-child{color:var(--muted);margin-right:-5px}
   /* the appointment on its pitch */
@@ -7673,7 +7679,7 @@ async function ebfuConnect(form){
 // reports open from ebfu.net the same way (/ebfu/doc). Nothing goes to the site's database: the seasons read are kept in
 // this tab only (sessionStorage), the current one is read again each time.
 const HIST = { season: '', seasons: [], by: {}, busy: '', err: '', all: null, doc: null, main: null,
-  scr: 'main', open: '', up: null, sheet: '',   // the screen (main, stats, set), the match opened on the line, the appointment opened, the sheet („cal“ or „who:<appointment>:<person>“)
+  scr: 'main', up: null, sheet: '',   // the screen (main, stats, set), the appointment opened, the sheet („cal“, „match:<the match's ref>“ or „who:<appointment>:<person>“)
   st: { per: 0, sea: '', role: '', lvl: '', team: '', q: '', grp: 0, lim: 10 } };
 const HIST_EBFU = 'https://ebfu.net/interfaceReferees/showHistory.php';
 const HIST_LS = s => 'bgRefWatch.hist2.' + (USER ? USER.id : '-') + '.' + s;
@@ -7789,25 +7795,37 @@ const pfStop = (d, sub, body, cls = '') => `<li class="pt ${cls}"><span class="p
 // "Локомотив 1926 (Пловдив)": the town smaller after the name
 const pfTeam = (n, logo) => { const m = String(n || '').match(/^(.*\S)\s*\(([^()]+)\)$/); return `<span class="pt-t">${histLogo(logo)}<span data-noi18n>${esc(m ? m[1] : n)}${m ? ` <small>${esc(m[2])}</small>` : ''}</span></span>`; };
 // a match on the line: the teams and the score; a tap opens the rest (role, competition, stadium, recording, reports)
+// my match of this season on the site (its page), and whether both halves' starts are still to be marked on its recording
+function histMine(m, ref){
+  const mo = ref.startsWith(histSeasonNow() + '~') ? mineOfRow(m) : null;
+  return { mo, bang: !!(mo && (m.videos || []).length && MINE.missing.has(String(mo.m.id))) };
+}
 function histRowHtml(m, ref, years){
-  const rk = histRole(m.role), now = ref.startsWith(histSeasonNow() + '~'), d = histDate(m), on = HIST.open === ref;
-  const act = (k, label, attrs, tag = 'button') => `<${tag} class="pt-a" ${attrs}>${histSvg(k, 22)}<span>${esc(label)}</span></${tag}>`;
-  const ext = (k, label) => act(k, label + ' ↗', `href="${HIST_EBFU}" target="_blank" rel="noopener noreferrer"`, 'a');
-  // my match of this season on the site, without both halves' starts marked: „Отбележи“ on its row
-  const vids = m.videos || [], mo = now && vids.length ? mineOfRow(m) : null, bang = !!(mo && MINE.missing.has(String(mo.m.id)));
-  const other = k => (k === 'addr' && m.add === 'done' ? ext('addr', HIST_KIND_NAME.addr) : '')
-    + (m.other || []).filter(o => histOtherKind(o.fn) === k).map(() => ext(k, HIST_KIND_NAME[k])).join('');
-  const g = String(m.score || '').match(/^(\d+)-(\d+)$/) || [];
-  // always in this order: recording, the referee's report, his additional report, the fourth official's, the observer's, his additional one
-  const more = on ? `<div class="pt-x"><p><b>${esc(histRoleName(rk, m.role))}</b><br>${esc(m.comp)}${m.round ? ` · ${m.round} кръг` : ''}${d && m.day.length > 10 ? ' · ' + esc(m.day.slice(11, 16)) : ''}${m.venue ? `<br><span data-noi18n>${esc(m.venue)}</span>` : ''}</p>
-      ${bang ? '<p class="pt-w">Моля, отбележете началото на първото и второто полувреме, за да се синхронизират събитията от рапорта ви.</p>' : ''}
-      ${vids.map((v, j) => act('video', vids.length > 1 ? (v.by === 'away' ? 'Запис на госта' : v.by === 'home' ? 'Запис на домакина' : 'Запис ' + (j + 1)) : 'Гледай записа', `data-hvid="${ref}:${j}"`)).join('')}
-      ${m.ref ? act('ref', 'Рапорт на съдията', `data-hdoc="ref:${esc(m.ref)}:${ref}"`) : ''}${other('addr')}${other('add4')}
-      ${m.ro ? act('ro', 'Доклад на съдийския наблюдател', `data-hdoc="ro:${esc(m.ro)}:${ref}"`) : ''}${other('addro')}</div>` : '';
+  const d = histDate(m), { bang } = histMine(m, ref), g = String(m.score || '').match(/^(\d+)-(\d+)$/) || [];
   return pfStop(d ? d.getDate() : '–', d ? HIST_MOS[d.getMonth()] + (years ? ` <span>${String(d.getFullYear()).slice(2)}</span>` : '') : '', `<div class="pt-r">
-      <button class="pt-m" data-hopen="${ref}" aria-expanded="${on}">${pfTeam(m.home, m.hlogo)}${pfTeam(m.away, m.alogo)}</button>
+      <button class="pt-m" data-hopen="${ref}" aria-haspopup="dialog">${pfTeam(m.home, m.hlogo)}${pfTeam(m.away, m.alogo)}</button>
       ${bang ? `<button class="pt-mark" data-hvid="${ref}:0" data-hsolo="1" aria-label="Отбележете полувремената на записа">Отбележи</button>` : ''}
-      <span class="pt-g" data-hopen="${ref}">${g.length ? `<b>${g[1]}</b><b>${g[2]}</b>` : `<b>${esc(m.score || '–')}</b>`}</span></div>${more}`, on ? 'open' : '');
+      <span class="pt-g" data-hopen="${ref}">${g.length ? `<b>${g[1]}</b><b>${g[2]}</b>` : `<b>${esc(m.score || '–')}</b>`}</span></div>`, '');
+}
+// a tap on a match: the sheet with its result and everything there is for it (proposal 11 on the canvas). Always in this order:
+// the recording, the referee's report, his additional one, the fourth official's, the observer's, his additional one, the match's page
+function matchHtml(){
+  const ref = HIST.sheet.slice(6), m = histAt(ref); if (!m) return '';
+  const { mo, bang } = histMine(m, ref), d = histDate(m), vids = m.videos || [];
+  const row = (svg, label, sub, attrs, tag = 'button') => `<li><${tag} ${attrs}>${svg}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>${pfIc('next')}</${tag}></li>`;
+  const ext = k => row(histSvg(k, 28), HIST_KIND_NAME[k], 'Отваря се в ebfu.net', `href="${HIST_EBFU}" target="_blank" rel="noopener noreferrer"`, 'a');
+  const other = k => (k === 'addr' && m.add === 'done' ? ext(k) : '') + (m.other || []).filter(o => histOtherKind(o.fn) === k).map(() => ext(k)).join('');
+  const team = (n, logo) => { const t = String(n).match(/^(.+?) \(([^)]+)\)$/); return `<div>${histLogo(logo)}<b data-noi18n>${esc(t ? t[1] : n)}</b>${t ? `<small data-noi18n>${esc(t[2])}</small>` : ''}</div>`; };
+  return `<i class="ms-g" aria-hidden="true"></i><button class="ms-x" data-hsheetx data-k="done" aria-label="Затвори">✕</button>
+    <h2 class="vh" id="shH" data-noi18n>${esc(m.home)} – ${esc(m.away)}</h2>
+    <div class="ms-t">${team(m.home, m.hlogo)}<strong>${esc(String(m.score || '–').replace('-', ':'))}</strong>${team(m.away, m.alogo)}</div>
+    <p class="ms-i">${d ? `<span>${d.getDate()} ${HIST_MOL[d.getMonth()]}</span><span>${d.getFullYear()}${m.day.length > 10 ? ', ' + esc(m.day.slice(11, 16)) : ''}</span>` : ''}<span>${esc(m.comp)}</span>${m.round ? `<span>${m.round} кръг</span>` : ''}</p>
+    ${m.venue ? `<p class="ms-i" data-noi18n>${esc(m.venue)}</p>` : ''}<p class="ms-r">${esc(histRoleName(histRole(m.role), m.role))}</p>
+    ${bang ? `<button class="ms-b" data-hvid="${ref}:0" data-hsolo="1">Отбележи полувремената</button>` : ''}
+    <ul class="ms-l">${vids.map((v, j) => row(histSvg('video', 28), 'Гледай записа', v.by === 'away' ? 'От камерата на госта' : v.by === 'home' ? 'От камерата на домакина' : vids.length > 1 ? 'Запис ' + (j + 1) : '', `data-hvid="${ref}:${j}"`)).join('')}
+      ${m.ref ? row(histSvg('ref', 28), 'Рапорт на съдията', '', `data-hdoc="ref:${esc(m.ref)}:${ref}"`) : ''}${other('addr')}${other('add4')}
+      ${m.ro ? row(histSvg('ro', 28), 'Доклад на съдийския наблюдател', '', `data-hdoc="ro:${esc(m.ro)}:${ref}"`) : ''}${other('addro')}
+      ${mo ? row(`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_IC.results}</svg>`, 'Страница на мача', 'Състави, събития, статии', `href="${matchHref(mo.m)}" data-hgo`, 'a') : ''}</ul>`;
 }
 // ── the coming matches (ebfu.net's start page for referees): the appointment and the referees' team, read each time the page opens
 async function histMainLoad(){
@@ -7915,10 +7933,10 @@ function whoHtml(){
     ${p.mail ? `<a class="pf-go soft" href="mailto:${esc(p.mail)}">${pfIc('mail')}<span data-noi18n>${esc(p.mail)}</span></a>` : ''}
     ${p.tel || p.mail ? '' : '<p class="muted">Няма телефон и имейл в ebfu.net.</p>'}<button class="pf-go soft" data-hsheetx data-k="done">Затвори</button>`;
 }
-// the sheet from the bottom of the screen: the calendar, or one official's contacts
+// the sheet from the bottom of the screen: the calendar, a match, or one official's contacts
 function sheetPaint(){
   let w = $('#pfSheet');
-  const html = HIST.sheet === 'cal' ? calHtml() : HIST.sheet ? whoHtml() : '';
+  const html = HIST.sheet === 'cal' ? calHtml() : HIST.sheet.startsWith('match:') ? matchHtml() : HIST.sheet ? whoHtml() : '';
   if (!html) { HIST.sheet = ''; if (w) w.remove(); document.body.classList.remove('hdoc-open'); return; }
   const fresh = !w, k = !fresh && document.activeElement && w.contains(document.activeElement) ? document.activeElement.dataset.k : '';
   if (fresh) {
@@ -7926,12 +7944,18 @@ function sheetPaint(){
     w.addEventListener('close', () => { HIST.sheet = ''; sheetPaint(); });
     w.addEventListener('click', e => {
       if (e.target === w || e.target.closest('[data-hsheetx]')) return w.close();
+      if (e.target.closest('[data-hvid],[data-hdoc],[data-hgo]')) { HIST.sheet = ''; sheetPaint(); histClick(e); return; }   // (first closed: the player and the report open over the page)
       const m = e.target.closest('[data-hmon]'); if (m) { BUSY.k = Math.max(0, Math.min(11, BUSY.k + +m.dataset.hmon)); return sheetPaint(); }
       const d = e.target.closest('[data-hbusy]'); if (d) busyToggle(d.dataset.hbusy);
     });
   }
   w.innerHTML = `<div>${html}</div>`;
-  if (fresh) { w.showModal(); document.body.classList.add('hdoc-open'); const b = w.querySelector('[data-k="done"]'); if (b) b.focus({ preventScroll: true }); }
+  if (fresh) {
+    // pulled down by the finger, it closes
+    let y0 = null, dy = 0; const box = w;
+    w.addEventListener('touchstart', e => { y0 = box.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    w.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); box.style.transform = dy > 8 ? `translateY(${dy}px)` : ''; }, { passive: true });
+    w.addEventListener('touchend', () => { if (y0 !== null && dy > 90) box.close(); else box.style.transform = ''; y0 = null; }); w.showModal(); document.body.classList.add('hdoc-open'); const b = w.querySelector('[data-k="done"]'); if (b) b.focus({ preventScroll: true }); }
   else if (k) { const b = w.querySelector(`[data-k="${k}"]`); if (b) (b.disabled ? w.querySelector('[data-k="done"]') : b).focus({ preventScroll: true }); }
 }
 // ── the screens
@@ -8141,7 +8165,7 @@ function histClick(e){
     return true;
   }
   const d = b('[data-hdoc]'); if (d) { const [k, id, ref] = d.dataset.hdoc.split(':'); histDoc(k, id, ref); return true; }
-  const o = b('[data-hopen]'); if (o) { HIST.open = HIST.open === o.dataset.hopen ? '' : o.dataset.hopen; histPaint(); return true; }
+  const o = b('[data-hopen]'); if (o) { HIST.sheet = 'match:' + o.dataset.hopen; sheetPaint(); return true; }
   return false;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-hdocx]') || e.target.id === 'histDoc') { HIST.doc = null; histDocPaint(); } });
