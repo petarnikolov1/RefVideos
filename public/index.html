@@ -2196,7 +2196,7 @@ try { const t = JSON.parse(localStorage.getItem('bgRefWatch.theme')); if (t === 
 </main>
 
 <script src="/table.js?v=ddc7283c"></script>
-<script src="/vplayer.js?v=100a458c"></script>
+<script src="/vplayer.js?v=d2ce13f7"></script>
 <script>
 (() => {
 'use strict';
@@ -2262,6 +2262,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_sElFdQnVmyqIZMRqBV5dAg_VrstG7T8';     
 const SUPABASE_JS       = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
 const MATCHFILE_V       = 'c3ad16ae';   // public/matchfile.js's version (tools/stamp.py)
 const PROTOCOL_V        = '3c64fa5d';   // public/protocol.js's version (tools/stamp.py sets it, as for vplayer.js), so phones load the new one
+const SHRINK_MB         = 10;   // an uploaded clip above this is compressed first: every viewing is paid from the free plan's 5 GB of traffic a month
 const MAX_UPLOAD_MB     = 50;   // Supabase free plan upload limit; bigger recordings are compressed in the browser first
 const MEDIABUNNY        = 'https://cdn.jsdelivr.net/npm/mediabunny@1.61.6/dist/bundles/mediabunny.min.mjs';   // in-browser video compressor
 
@@ -3194,7 +3195,15 @@ let CATS_V = [], VCAT = {}, CATV_VER = 0;   // video categories (in order) and v
 // „Всички клипове“ keeps its photo in a row of its own among the categories, by this name; it is never a category
 const ALL_CAT = '__all__';
 let ALLCAT = null;
-let SIGNED = {};     // storage path -> { url, at }: uploaded files play through short-lived signed links (members only)
+let SIGNED = {};     // storage path -> { url, at }: uploaded files play through signed links (members only)
+// The links are kept on the device and last a week: the same link each visit is what lets the browser play a clip it has
+// already downloaded, instead of downloading it again. They go when the person logs out.
+const SIGN_DAYS = 7, SIGN_NEW = (SIGN_DAYS - 1) * 86400e3, SIGN_KEY = 'bgRefWatch.vsigned';
+function signedKeep(){ try { localStorage.setItem(SIGN_KEY, JSON.stringify({ u: USER.id, s: SIGNED })); } catch (e) {} }
+function signedLoad(){
+  try { const k = JSON.parse(localStorage.getItem(SIGN_KEY)); if (k && USER && k.u === USER.id) SIGNED = { ...k.s, ...SIGNED }; } catch (e) {}
+}
+function signedDrop(){ SIGNED = {}; try { localStorage.removeItem(SIGN_KEY); } catch (e) {} }
 let SB_CONF = { url: '', key: '' };
 const approved = () => !!(PROFILE && (PROFILE.approved || PROFILE.role === 'admin'));
 // The site is for referees with a profile: without one, or before it is approved, there is only the sign-in screen (or
@@ -3255,8 +3264,8 @@ async function initSupabase(){
   });
   const { data } = await SB.auth.getSession();
   await handleSession(data.session);
-  // signed links last 6 hours: renew them before they run out
-  setInterval(() => { if (approved() && VIDEOS.some(v => v.storage_path && (!SIGNED[v.storage_path] || Date.now() - SIGNED[v.storage_path].at > 5 * 3600e3))) loadVideos(); }, 20 * 60e3);
+  // signed links last a week: renew them before they run out
+  setInterval(() => { if (approved() && VIDEOS.some(v => v.storage_path && (!SIGNED[v.storage_path] || Date.now() - SIGNED[v.storage_path].at > SIGN_NEW))) loadVideos(); }, 20 * 60e3);
 }
 async function handleSession(session){
   const uid = session && session.user ? session.user.id : null;
@@ -3282,7 +3291,7 @@ async function handleSession(session){
 // the members' videos, their categories and comments — approved members only (the database enforces it too)
 async function loadVideos(){
   if (!SB) return;
-  if (!approved()) { VIDEOS = []; CATS_V = []; VCAT = {}; COMMENTS = {}; NOTES = {}; CUTS = {}; VID_VER++; CATV_VER++; CUT_VER++; renderAll(); return; }
+  if (!approved()) { if (AUTH === 'ready') signedDrop(); VIDEOS = []; CATS_V = []; VCAT = {}; COMMENTS = {}; NOTES = {}; CUTS = {}; VID_VER++; CATV_VER++; CUT_VER++; renderAll(); return; }
   const [v, c, i] = await Promise.all([
     SB.from('videos').select('*').order('created_at', { ascending: false }).limit(1000),
     SB.from('video_categories').select('id,name,sort,photo_url,photo_zoom,photo_x,photo_y').order('sort', { ascending: true }).order('name', { ascending: true }),
@@ -3303,12 +3312,15 @@ async function loadVideos(){
   renderAll();
 }
 async function signVideos(){
-  const now = Date.now();
-  const need = [...new Set(VIDEOS.flatMap(v => [v.storage_path, v.thumb_path]).filter(Boolean))].filter(p => !SIGNED[p] || now - SIGNED[p].at > 5 * 3600e3);
+  const now = Date.now(), all = new Set(VIDEOS.flatMap(v => [v.storage_path, v.thumb_path]).filter(Boolean));
+  signedLoad();
+  for (const p of Object.keys(SIGNED)) if (!all.has(p)) delete SIGNED[p];
+  const need = [...all].filter(p => !SIGNED[p] || now - SIGNED[p].at > SIGN_NEW);
   if (!need.length) return;
-  const { data, error } = await SB.storage.from('videos').createSignedUrls(need, 6 * 3600);
+  const { data, error } = await SB.storage.from('videos').createSignedUrls(need, SIGN_DAYS * 86400);
   if (error) { log('Could not open the uploaded files: ' + error.message); return; }
   for (const r of data || []) if (r.signedUrl && r.path) SIGNED[r.path] = { url: r.signedUrl, at: now };
+  signedKeep();
 }
 async function loadComments(){
   if (!SB || !VIDEOS.length) { COMMENTS = {}; return; }
@@ -4850,7 +4862,7 @@ function vItem(v){
   if (isMoment(v)) return momItem(v, base);
   if (v.storage_path) {
     const s = SIGNED[v.storage_path];
-    return s ? { ...base, kind: 'file', src: s.url, cors: true, thumbKey: 'up:' + v.storage_path }
+    return s ? { ...base, kind: 'file', stored: true, src: s.url, cors: true, thumbKey: 'up:' + v.storage_path, ...(upPic(v) ? { poster: upPic(v) } : {}) }
       : { ...base, kind: 'link', msg: 'Файлът не може да се отвори в момента. Опитайте пак след малко.' };
   }
   const u = v.video_url || '', gd = driveId(u);
@@ -4868,12 +4880,32 @@ function vItem(v){
   if (f && !f.hls) return { ...base, kind: 'file', src: f.src };
   return { ...base, kind: 'link', host: hostOf(u) };
 }
-// a tile: the picture (a muted preview plays in it) and the title — nothing else
+// An uploaded clip's picture is kept in the bucket, as a moment's is (thumb_path: thumbs/up-<clip>-<its file's time>-<its seconds>-….jpg),
+// so nobody downloads the clip to see it. Made from the frame the browser of the clip's owner or an admin draws.
+const upThumbName = v => `/thumbs/up-${v.id}-${(String(v.storage_path).split('/').pop().match(/^\d+/) || ['0'])[0]}-`;   // (made for this file)
+const upPic = v => (v.thumb_path && v.thumb_path.includes(upThumbName(v)) && SIGNED[v.thumb_path] ? SIGNED[v.thumb_path].url : '');
+const upLen = v => { const n = upThumbName(v), t = v.thumb_path || '', i = t.indexOf(n); return i < 0 ? 0 : parseInt(t.slice(i + n.length), 10) || 0; };
+const UP_THUMB = new Set();
+async function keepUpThumb(v, dataUrl){
+  if (!v.storage_path || !canEditVideo(v) || (v.thumb_path || '').includes(upThumbName(v)) || UP_THUMB.has(v.storage_path)) return;
+  UP_THUMB.add(v.storage_path);
+  try {
+    const blob = await (await fetch(dataUrl)).blob(), old = v.thumb_path;
+    const path = `${USER.id}${upThumbName(v)}${VPlayer.duration(v.id) || 0}-${Date.now().toString(36)}.jpg`;
+    const up = await SB.storage.from('videos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (up.error) throw up.error;
+    const { error } = await SB.from('videos').update({ thumb_path: path }).eq('id', v.id).eq('storage_path', v.storage_path);
+    if (error) { SB.storage.from('videos').remove([path]); throw error; }
+    v.thumb_path = path;
+    if (old) SB.storage.from('videos').remove([old]);
+  } catch (e) { log('A clip\'s picture could not be kept: ' + (e.message || e)); }
+}
+// a tile: the picture (a muted preview of a Google Drive clip plays in it) and the title — nothing else
 function videoTile(v, q, pick, short){
   if (isMoment(v)) return momTile(v, q, pick, short);
-  const x = vItem(v), d = VPlayer.duration(v.id);
+  const x = vItem(v), d = VPlayer.duration(v.id) || upLen(v);
   return `<article class="vtile${VPICK.has(v.id) ? ' picked' : ''}" id="v-${esc(v.id)}">
-    <button class="vthumb" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}"${x.kind === 'file' ? ` data-vprev="${esc(v.id)}"` : ''} aria-label="${esc(v.title)}">
+    <button class="vthumb" data-vplay="${esc(v.id)}" data-vq="${esc(q || '')}"${x.kind === 'file' && !x.stored ? ` data-vprev="${esc(v.id)}"` : ''} aria-label="${esc(v.title)}">
       ${x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-vimg="${esc(v.id)}">`
         : `<span class="vph" data-vthumb="${esc(v.id)}">${x.kind === 'link' ? '↗' : ''}</span>`}
       <span class="vplay">${PLAY_ICON}</span>
@@ -4893,6 +4925,7 @@ function fillThumbs(root){
     const v = VIDEOS.find(x => String(x.id) === el.dataset.vthumb); if (!v) return;
     const x = vItem(v); if (x.kind === 'link') return;
     VPlayer.thumb({ ...x, poster: null }).then(u => {
+      if (u && x.stored) keepUpThumb(v, u);
       if (!u || !el.isConnected) return;
       const img = new Image(); img.alt = ''; img.src = u; el.replaceWith(img);
       const t = img.closest('.vtile'), dur = VPlayer.duration(v.id);
@@ -5051,7 +5084,7 @@ async function momThumbNext(){
       const start = Math.round(Number(v.clip_start)), blob = await grabFrame(same ? rec.url : '/ebfu/file?u=' + encodeURIComponent(rec.url), momThumbT(v));
       if (blob && blob.size > 2000) {
         const path = `${USER.id}/thumbs/mom-${v.id}-${start}-${Date.now().toString(36)}.jpg`, old = v.thumb_path;
-        const up = await SB.storage.from('videos').upload(path, blob, { contentType: 'image/jpeg' });
+        const up = await SB.storage.from('videos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
         if (up.error) log('A moment\'s picture could not be kept: ' + up.error.message);
         else if (Math.round(Number(v.clip_start)) !== start) SB.storage.from('videos').remove([path]);   // (its start moved meanwhile)
         else {
@@ -6828,7 +6861,7 @@ function uploadForm(){
       </div>
       <label>Минути<input type="text" name="minutes" placeholder="23, 67, 90+2" value="${esc(p.minutes || '')}"></label>
       <fieldset class="catpick"><legend>Категории (Правила на играта)</legend>${catChecks('cats', new Set())}</fieldset>
-      <label>Видеофайл — запис на екрана до около 5 минути е наред: всичко над ${MAX_UPLOAD_MB} MB се компресира в браузъра преди качване
+      <label>Видеофайл — запис на екрана до около 5 минути е наред: всичко над ${SHRINK_MB} MB се компресира в браузъра преди качване
         <input type="file" name="file" accept="video/*"></label>
       <label>…или линкове, по един на ред: файлове или цели папки в Google Drive, YouTube, Facebook, Vimeo, Vbox7, Instagram, TikTok
         <textarea name="links" rows="3" placeholder="https://drive.google.com/drive/folders/…&#10;https://drive.google.com/file/d/…/view"></textarea></label>
@@ -6906,11 +6939,15 @@ async function submitUpload(form){
       say('Проверяваме клипа…');
       if ((await hasSound(file)) === false && !confirmT('Този запис е БЕЗ ЗВУК — файлът няма аудио (програмата за запис на екрана вероятно не е била настроена да записва звук).\n\nДа го кача ли въпреки това, без звук?'))
         return say('Не е качено: записът е без звук. Запишете го отново със звук (в Windows Game Bar: Настройки → Заснемания → „Записвай звук“) и го качете.', 'err');
-      if (file.size > MAX_UPLOAD_MB * 1048576 || !/^video\/(mp4|webm|quicktime)$/.test(file.type)) {
+      const must = file.size > MAX_UPLOAD_MB * 1048576 || !/^video\/(mp4|webm|quicktime)$/.test(file.type);
+      if (must || file.size > SHRINK_MB * 1048576) {
         say('Компресираме клипа в браузъра… 0%');
         bar(0);
-        blob = await compressVideo(file, p => { bar(p); say(`Компресираме клипа в браузъра… ${Math.round(p * 100)}%`); });
-        say(`Компресиран до ${(blob.size / 1048576).toFixed(1)} MB.`);
+        try {
+          blob = await compressVideo(file, p => { bar(p); say(`Компресираме клипа в браузъра… ${Math.round(p * 100)}%`); }, !must);
+          if (!must && blob.size > file.size * 0.85) blob = file;     // (it was small for its length already)
+        } catch (e) { if (must) throw e; log('Not compressed, uploaded as it is: ' + (e.message || e)); }   // (it fits as it is)
+        if (blob !== file) say(`Компресиран до ${(blob.size / 1048576).toFixed(1)} MB.`);
       }
       path = `${USER.id}/${Date.now()}-${(stripExt(file.name) || 'video').replace(/[^\w.-]+/g, '_').slice(-70)}.${blob === file ? (file.name.split('.').pop() || 'mp4').toLowerCase() : 'mp4'}`;
       bar(0);
@@ -6955,6 +6992,7 @@ async function putFile(path, blob, onProgress, bucket = 'videos', type = ''){
     x.setRequestHeader('apikey', SB_CONF.key);
     x.setRequestHeader('Content-Type', type || blob.type || 'video/mp4');
     x.setRequestHeader('x-upsert', 'false');
+    x.setRequestHeader('cache-control', 'max-age=31536000');   // (a file never changes at its address: without this it is downloaded at every viewing)
     x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     x.onload = () => { if (x.status < 300) resolve(); else { let m = 'HTTP ' + x.status; try { const j = JSON.parse(x.responseText); m = j.message || j.error || m; } catch (e) {} reject(new Error(m)); } };
     x.onerror = () => reject(new Error('връзката прекъсна'));
@@ -6974,7 +7012,7 @@ async function hasSound(file){
     return !!(await input.getPrimaryAudioTrack());
   } catch (e) { return null; }
 }
-async function compressVideo(file, onProgress){
+async function compressVideo(file, onProgress, optional){
   if (typeof VideoEncoder === 'undefined') throw new Error('Този браузър не може да компресира видео. Използвайте Chrome, Edge или Safari или добавете клипа от Google Drive.');
   const M = await (MB_LIB || (MB_LIB = import(MEDIABUNNY).catch(e => { MB_LIB = null; throw new Error('Компресорът за видео не се зареди: ' + e.message); })));
   const open = () => new M.Input({ formats: M.ALL_FORMATS, source: new M.BlobSource(file) });
@@ -7002,6 +7040,7 @@ async function compressVideo(file, onProgress){
     if (!conv.isValid) throw new Error('Браузърът не може да прочете този клип (' + conv.discardedTracks.map(t => t.reason.replace(/_/g, ' ')).join(', ') + '). Добавете го от Google Drive.');
     // the sound can't be kept (a sound format this browser can't read or write): ask, don't drop it without a word
     const lost = conv.discardedTracks.find(t => t.track && t.track.type === 'audio');
+    if (lost && optional) throw new Error('the sound would be lost');
     if (lost && factor === 1 && !confirmT(`Този браузър не може да запази звука при компресиране (${String(lost.reason).replace(/_/g, ' ')}).\n\nДа го кача ли БЕЗ звук? (Или натиснете „Отказ“ и го добавете от Google Drive, където звукът се запазва.)`))
       throw new Error('Не е качено: звукът не можа да се запази. Добавете клипа от Google Drive.');
     conv.onProgress = p => onProgress(Math.min(1, p));

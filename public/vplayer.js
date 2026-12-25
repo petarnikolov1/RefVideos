@@ -624,7 +624,7 @@
     o.crossOrigin = x.cors ? 'anonymous' : null;
     if (!x.cors) o.removeAttribute('crossorigin');
     o.dataset.src = x.src; o.dataset.id = x.id;
-    o.preload = 'auto'; o.muted = true;
+    o.preload = x.stored ? 'metadata' : 'auto'; o.muted = true;   // (an uploaded clip: only its beginning, its traffic is counted)
     o.src = x.src;
     o.load();
   }
@@ -1389,7 +1389,7 @@
   let PREV = null, prevT = 0, io = null, watched = null, ioTimer = 0;
   const vis = new Map();
   function startPreview(tile, x){
-    if (!x || x.kind !== 'file' || !x.src || reduced()) return;
+    if (!x || x.kind !== 'file' || !x.src || x.stored || reduced()) return;   // (an uploaded clip is downloaded only when it's played)
     if (x.heavy && !hoverable() && !wifi()) return;
     if (PREV && PREV.tile === tile) return;
     stopPreview();
