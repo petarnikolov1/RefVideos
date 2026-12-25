@@ -3198,7 +3198,9 @@ let ALLCAT = null;
 let SIGNED = {};     // storage path -> { url, at }: uploaded files play through signed links (members only)
 // The links are kept on the device and last a week: the same link each visit is what lets the browser play a clip it has
 // already downloaded, instead of downloading it again. They go when the person logs out.
-const SIGN_DAYS = 7, SIGN_NEW = (SIGN_DAYS - 1) * 86400e3, SIGN_KEY = 'bgRefWatch.vsigned';
+const SIGN_DAYS = 7, SIGN_NEW = (SIGN_DAYS - 1) * 86400e3, SIGN_KEY = 'bgRefWatch.vsigned2';
+// (through the site's worker, /clip: Supabase itself doesn't tell the browser to keep the file)
+const clipUrl = u => { const p = SB_CONF.url + '/storage/v1/object/sign/videos/'; return HOSTED && u.startsWith(p) ? '/clip/' + u.slice(p.length) : u; };
 function signedKeep(){ try { localStorage.setItem(SIGN_KEY, JSON.stringify({ u: USER.id, s: SIGNED })); } catch (e) {} }
 function signedLoad(){
   try { const k = JSON.parse(localStorage.getItem(SIGN_KEY)); if (k && USER && k.u === USER.id) SIGNED = { ...k.s, ...SIGNED }; } catch (e) {}
@@ -3319,7 +3321,7 @@ async function signVideos(){
   if (!need.length) return;
   const { data, error } = await SB.storage.from('videos').createSignedUrls(need, SIGN_DAYS * 86400);
   if (error) { log('Could not open the uploaded files: ' + error.message); return; }
-  for (const r of data || []) if (r.signedUrl && r.path) SIGNED[r.path] = { url: r.signedUrl, at: now };
+  for (const r of data || []) if (r.signedUrl && r.path) SIGNED[r.path] = { url: clipUrl(r.signedUrl), at: now };
   signedKeep();
 }
 async function loadComments(){

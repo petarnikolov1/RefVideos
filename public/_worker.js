@@ -9,6 +9,7 @@
 //                                 SUPABASE_URL and SUPABASE_ANON_KEY (public by design; data is protected by RLS).
 //   POST /drive/list {url}        the videos in a Google Drive folder shared "anyone with the link" (approved
 //                                 members only), including its subfolders, so a whole folder can be added at once.
+//   /clip/<file>?token=...       an uploaded clip through the member's signed link, kept by the browser and by Cloudflare
 //   /drive/video?id=...           a Google Drive clip of the site's own videos, streamed (with seeking) to the page's
 //                                 own player: Google gives the file to a server but refuses it to another site's page.
 //   /ebfu/clip?u=...&a=...&b=...  one moment of a club's full-match recording, as a small MP4 of its own (Кадри)
@@ -48,6 +49,7 @@ async function route(request, env, ctx) {
   if (url.pathname === '/ebfu/clip') return handleEbfuClip(request, url, ctx);
   if (url.pathname.startsWith('/ebfu/')) return handleEbfu(request, url, env);
   if (url.pathname === '/drive/list') return handleDrive(request, env);
+  if (url.pathname.startsWith('/clip/')) return handleClip(request, url, ctx);
   if (url.pathname === '/drive/video') return handleDriveVideo(request, url, env, ctx);
   if (url.pathname === '/config.json') {
     return json({ supabaseUrl: env.SUPABASE_URL || '', supabaseKey: env.SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '' }, 200, 300);
@@ -1721,6 +1723,60 @@ async function ebfuProbe(u, at) {
     tries.push(await one(`bytes=${off}-`), await one(`bytes=${off}-${off + 262143}`), await one(`bytes=${Math.max(0, total - 262144)}-`));
   }
   return { ok: true, total, tries };
+}
+
+/* ---------------- /clip/<member>/<file>?token=...: an uploaded clip or a clip's picture ----------------
+   The file of the private `videos` bucket, opened with the signed link Supabase gave the member. Supabase answers a signed
+   link without telling the browser to keep the file, so every viewing was downloaded from there again; from here the
+   browser keeps it for a year (a file never changes at its address), and Cloudflare keeps a copy, so the next member's
+   viewing isn't read from Supabase either. The link itself is checked with Supabase each time (one byte). */
+const CLIP_FILE = /^\/clip\/([0-9a-f-]{36}\/(?:thumbs\/)?[A-Za-z0-9._-]{1,200}\.(?:mp4|webm|mov|jpg|webp))$/;
+const FILE_FILL = new Map();   // the files being copied to the cache now
+export async function handleClip(request, url, ctx) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
+  const path = (url.pathname.match(CLIP_FILE) || [])[1], token = url.searchParams.get('token') || '';
+  if (!path || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return text('Not a clip', 400);
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site && site !== 'same-origin' && site !== 'none') return text('Only from this site', 403);
+  const src = `${SB_URL}/storage/v1/object/sign/videos/${path}?token=${token}`;
+  const ask = range => fetch(src, { headers: range ? { Range: range } : {} });
+  const asked = request.headers.get('Range'), range = asked && /^bytes=(\d+-\d*|-\d+)$/.test(asked) ? asked : '';
+  const answer = r => {
+    const h = new Headers({ 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    for (const k of ['Content-Type', 'Content-Length', 'Content-Range', 'ETag', 'Last-Modified']) { const v = r.headers.get(k); if (v) h.set(k, v); }
+    if (r.status !== 200 && r.status !== 206) h.set('Cache-Control', 'no-store');
+    if (request.method === 'HEAD' && r.body) r.body.cancel().catch(() => {});
+    return new Response(request.method === 'HEAD' ? null : r.body, { status: r.status, headers: h });
+  };
+  let ok;
+  try { ok = await ask('bytes=0-0'); } catch (e) { return text('The clip could not be read: ' + e.message, 502); }
+  if (ok.body) ok.body.cancel().catch(() => {});
+  if (ok.status !== 206 && ok.status !== 200) return text('The link is not valid any more', ok.status >= 500 ? 502 : 403);
+  const cache = clipCache(), key = 'https://refvideos.pages.dev/__clip/1/' + path;
+  const kept = () => cache.match(new Request(key, { headers: range ? { Range: range } : {} }));
+  if (cache) {
+    try {
+      let hit = await kept();
+      if (!hit) {
+        let fill = FILE_FILL.get(path);
+        if (!fill) {
+          fill = (async () => {
+            const r = await ask('');
+            if (r.status !== 200) { if (r.body) r.body.cancel().catch(() => {}); return; }
+            const h = new Headers({ 'Cache-Control': 'public, max-age=2592000' });
+            for (const k of ['Content-Type', 'Content-Length', 'ETag', 'Last-Modified']) { const v = r.headers.get(k); if (v) h.set(k, v); }
+            await cache.put(key, new Response(r.body, { headers: h }));
+          })().finally(() => FILE_FILL.delete(path));
+          FILE_FILL.set(path, fill);
+          if (ctx && ctx.waitUntil) ctx.waitUntil(fill.catch(() => {}));
+        }
+        await fill;
+        hit = await kept();
+      }
+      if (hit) return answer(hit);
+    } catch (e) {}   // (no copy: straight from Supabase)
+  }
+  try { return answer(await ask(range)); } catch (e) { return text('The clip could not be read: ' + e.message, 502); }
 }
 
 async function handleDriveVideo(request, url, env, ctx) {
