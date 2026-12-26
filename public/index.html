@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=21cdbe23"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=b1967824"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -671,6 +671,7 @@
   .qzhist{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
   .qzhist>div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13.5px;font-variant-numeric:tabular-nums}
   .qzfold{display:flex;align-items:center;gap:10px;width:100%;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-align:left}
+  a.fqgo{margin-top:12px;text-decoration:none}
   .qzfold.on{border-bottom-left-radius:0;border-bottom-right-radius:0}
   .qzfold-ic{font-size:20px}
   .qzfold-l{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -3756,7 +3757,11 @@ async function loadUsers(){
 /* ======================= UI: NAVIGATION ======================= */
 let VIEW = 'bg';
 const VIEWS = ['bg', 'world', 'results', 'videos', 'forum', 'account', 'admin'];
-function go(v){ if (location.hash !== '#' + v) location.hash = v; else applyView(); }
+function go(v){ v = hashOf(v); if (location.hash !== '#' + v) location.hash = v; else applyView(); }
+// the address of a section: its own name, except Подготовка, which the code calls forum
+const hashOf = v => v === 'forum' ? 'podgotovka' : v;
+// #podgotovka, #podgotovka/vaprosi…; #forum is its address from before 26 December 2026 and still opens it
+const F_HASH = /^(?:podgotovka|forum)(?:\/([a-z]+))?$/;
 let SCROLL_TO = null;
 function applyView(){
   const lock = locked(), v = lock ? 'account' : (location.hash || '#bg').slice(1);   // (the address stays: signed in, it opens what it points to)
@@ -3778,7 +3783,9 @@ function applyView(){
   FB.match = mp ? { lg: decodeURIComponent(mp[1]), id: decodeURIComponent(mp[2]) } : null;
   if (FB.match) { FB.league = FB.match.lg; FB.last[sectOf(FB.league)] = FB.league; }
   const vv = V_HASH.exec(v), inVids = VIEW === 'videos', vNew = vv ? vRoute(vv) : false;
-  VIEW = v.startsWith('video-') || vv ? 'videos' : v === 'table' || mp ? 'results' : v === 'forum-play' || v.startsWith('post-') ? 'forum'
+  const fv = F_HASH.exec(v);
+  if (fv) { Forum.route(fv[1]); if (v.startsWith('forum')) history.replaceState(null, '', '#podgotovka' + (fv[1] ? '/' + fv[1] : '')); }
+  VIEW = v.startsWith('video-') || vv ? 'videos' : v === 'table' || mp ? 'results' : fv || v === 'forum-play' || v.startsWith('post-') ? 'forum'
     : VIEWS.includes(v) ? v : 'bg';   // the table now sits under the results
   FB.backFrom = was && !FB.match && VIEW === 'results' ? was.id : null;
   if (!FB.backFrom && !FB.match) FB.listY = null;   // kept while on the match page, for the way back
@@ -4956,7 +4963,7 @@ function openVideo(id, ids, fromHash){
       VP_Q = []; CUT_ON = 0; CUT_FORM = null; MOM_FORM = null;
       if (silent) return;
       if (VP_PUSHED) { VP_PUSHED = false; history.back(); }
-      else history.replaceState(null, '', '#' + (VIEW === 'videos' ? vHash() : VIEW));
+      else history.replaceState(null, '', '#' + (VIEW === 'videos' ? vHash() : hashOf(VIEW)));
     } });
   momFindAround(id);
 }
@@ -7159,7 +7166,7 @@ function initVideosUI(){
 // the Game, regulations, presentations), Документални и филми, and Тренировки. Members post a text, files (documents,
 // pictures, short videos — 50 MB each) and links (YouTube, Google Drive, Vimeo…); the author edits or deletes a post, an
 // admin pins it, moves it to another section or deletes it. Comments as on the videos: no one edits them, the author or
-// an admin deletes them. Forum = { load, render, init, want, playing, count }.
+// an admin deletes them. Forum = { load, render, init, route, want, playing, count }.
 const Forum = (() => {
   const CATS = [
     { k: 'docs', label: 'Документи', icon: '📄', hint: 'Правилата на играта, наредби, указания, презентации — PDF, Word, PowerPoint.' },
@@ -7170,6 +7177,9 @@ const Forum = (() => {
   // the tabs: the three sections of posts, and the tests (Quiz, below)
   const TABS = [{ k: 'all', label: 'Всички', icon: '🗂️', hint: 'Най-новото от всички раздели.' }, ...CATS, { k: 'tests', label: 'Тестове', icon: '📝', hint: 'Тестове за подготовка: 20 случайни въпроса за 15 минути. Резултатите си виждате само вие; с ⚑ под всеки въпрос сигнализирате грешка.' }];
   const TAB = Object.fromEntries(TABS.map(c => [c.k, c]));
+  // each tab has its own address: #podgotovka/vaprosi opens the tests
+  const SLUG = { docs: 'dokumenti', films: 'filmi', training: 'trenirovki', tests: 'vaprosi' };
+  const hash = () => '#podgotovka' + (SLUG[cat] ? '/' + SLUG[cat] : '');
   const BUCKET = 'forum', MAX_MB = 50, MAX_FILES = 30;
   // what can be uploaded, by the file's extension (a browser often gives no type for .docx or .pptx)
   const TYPES = {
@@ -7447,6 +7457,7 @@ const Forum = (() => {
           <button class="primary${formOpen ? ' on' : ''}" data-fnew aria-expanded="${formOpen}">${formOpen ? '✕ Затвори' : drafts().new ? '✎ Продължи черновата' : '＋ Нова публикация'}</button></div>
         ${formOpen ? `<div class="card fnewbox" data-key="fnewbox">${form(null)}</div>` : ''}
         ${S.err ? `<div class="warn">Материалите не се заредиха: ${esc(S.err)}</div>` : ''}
+        ${cat === 'all' && !q && counts.tests ? `<a class="qzfold fqgo" data-key="fqgo" href="#podgotovka/vaprosi"><span class="qzfold-ic" aria-hidden="true">📝</span><span class="qzfold-l"><b>Въпроси по правилата</b><span>Тест с 20 случайни въпроса за 15 минути</span></span><span class="qzpill">${counts.tests} в.</span><span aria-hidden="true">›</span></a>` : ''}
         <div id="fList" data-key="fList">${!S.loaded && !S.err ? LOADING()
           : list.length ? listHtml(list)
           : `<div class="empty">${!q ? cat === 'all' ? 'Още няма публикации.' : `Още няма публикации в „${esc(c.label)}“.` : cat === 'all' ? 'Нищо не е намерено.' : `Нищо не е намерено в този раздел.${found ? `<br><button data-fcat="all">Виж намереното в другите раздели (${found})</button>` : ''}`}</div>`}</div>`}`);
@@ -7474,12 +7485,12 @@ const Forum = (() => {
     const p = S.posts.find(x => x.id === pid), items = p ? videos(p) : [];
     if (!items.length) return;
     isPlaying = true;
-    if (location.hash !== '#forum-play') { history.pushState({ vp: 1 }, '', '#forum-play'); pushed = true; } else pushed = false;
+    if (location.hash !== '#podgotovka/video') { history.pushState({ vp: 1 }, '', '#podgotovka/video'); pushed = true; } else pushed = false;
     VPlayer.open({ items, index: Math.min(i, items.length - 1), details: (x, box) => { box.innerHTML = infoHtml(p); },
       onClose: silent => {
         isPlaying = false;
         if (silent) { pushed = false; return; }
-        if (pushed) { pushed = false; history.back(); } else history.replaceState(null, '', '#forum');
+        if (pushed) { pushed = false; history.back(); } else history.replaceState(null, '', hash());
       } });
   }
   function infoHtml(p){
@@ -7588,11 +7599,19 @@ const Forum = (() => {
   }
 
   /* ───────────── events ───────────── */
+  let before = '';     // the tab that was open when an address asked for another; Back returns to it
+  function pick(k){ before = ''; cat = k; picked = true; back = ''; save_('bgRefWatch.fcat', cat); editing = 0; }
+  // the tab an address asks for; #podgotovka alone goes back to the one before it, or opens the one from last time
+  function route(slug){
+    const k = Object.keys(SLUG).find(x => SLUG[x] === slug);
+    if (k && k !== cat) { const was = cat; query = ''; pick(k); before = was; }
+    else if (!slug && before) pick(before);
+  }
   function init(){
     const view = $('#view-forum');
     view.addEventListener('click', e => {
       const t = e.target;
-      const c = t.closest('[data-fcat]'); if (c) { cat = c.dataset.fcat; picked = true; back = ''; save_('bgRefWatch.fcat', cat); editing = 0;
+      const c = t.closest('[data-fcat]'); if (c) { pick(c.dataset.fcat); history.replaceState(null, '', hash());
         const sel = view.querySelector('#fnew select[name=category]'); if (sel && !sel.dataset.touched && CAT[cat] && !(drafts().new || {}).category) sel.value = cat; render(); return; }
       if (t.closest('[data-fwipe]')) { setDraft('new'); formOpen = false; render(); formOpen = true; render(); const i = view.querySelector('#fnew input[name=title]'); if (i) i.focus(); return; }
       if (t.closest('[data-fnew]')) { formOpen = !formOpen; render(); if (formOpen) { const i = view.querySelector('#fnew input[name=title]'); if (i) i.focus(); } return; }
@@ -7600,7 +7619,7 @@ const Forum = (() => {
       const cm = t.closest('[data-fcm]'); if (cm) { const id = Number(cm.dataset.fcm); open.has(id) ? open.delete(id) : open.add(id); render();
         if (open.has(id)) { const ta = view.querySelector(`#fc-${id} textarea`); if (ta) ta.focus({ preventScroll: true }); } return; }
       const cp = t.closest('[data-fcopy]');
-      if (cp) { const url = location.origin + location.pathname + '#post-' + cp.dataset.fcopy, ok = () => toast('Линкът е копиран.');
+      if (cp) { const url = location.origin + location.pathname + (cp.dataset.fcopy ? '#post-' + cp.dataset.fcopy : hash()), ok = () => toast('Линкът е копиран.');
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => prompt('Линк към публикацията:', url)); else prompt('Линк към публикацията:', url); return; }
       const ed = t.closest('[data-fedit]'); if (ed) { editing = Number(ed.dataset.fedit); render(); const i = view.querySelector(`#fe-${editing} input[name=title]`); if (i) i.focus(); return; }
       if (t.closest('[data-fcancel]')) { const id = editing; editing = 0; setDraft('e' + id); render(); const el = document.getElementById('post-' + id); if (el) el.scrollIntoView({ block: 'nearest' }); return; }
@@ -7641,12 +7660,12 @@ const Forum = (() => {
       const g = e.target.closest('.vp [data-fgo]'); if (!g) return;
       const id = Number(g.dataset.fgo);
       VPlayer.close(true); pushed = false; open.add(id); pending = id;
-      history.replaceState(null, '', '#forum'); applyView();
+      history.replaceState(null, '', hash()); applyView();
     });
   }
 
   return {
-    load, render, init,
+    load, render, init, route,
     want: id => { pending = Number(id) || 0; },
     playing: () => isPlaying && VPlayer.isOpen(),
     count: () => S.posts.length,
@@ -7795,6 +7814,7 @@ const Quiz = (() => {
         <div class="bar qzgo">${qs.length ? '<button class="primary qzbig" data-qstart>▶ Започни теста</button>' : '<span class="muted">В този тест още няма въпроси.</span>'}
           ${weak.length ? `<button data-qstart="weak" title="Въпросите, на които последния път сте сгрешили или не сте отговорили">🎯 Само моите грешки <span class="n">${weak.length}</span></button>` : ''}</div>
         ${rep ? `<p class="vhint">⚑ ${rep === 1 ? '1 сигнал за грешка се преглежда' : rep + ' сигнала за грешки се преглеждат'} от администратор.</p>` : ''}
+        <button class="small link" data-fcopy="">🔗 Линк към въпросите</button>
       </div>
       ${mine.length ? `<h3 class="qzh">Последни опити</h3><div class="qzhist">${mine.slice(0, 10).map(a => { const p = Math.round(a.correct / a.total * 100);
         return `<div><span class="muted">${esc(when(a.created_at))}</span><b style="color:${pctColor(p)}">${p}% — ${a.correct}/${a.total} · ${fmt(a.time_sec)}</b></div>`; }).join('')}</div>` : ''}
