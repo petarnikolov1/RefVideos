@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=d0f70abe"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=f74796b2"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -2047,11 +2047,11 @@
   .ghead{--h:min(46px,11.8vw);margin:0;font:800 var(--h)/1.02 var(--f-body);letter-spacing:-.035em}
   .gl{display:block;white-space:nowrap} .gl.lt{font-weight:400}
   .gw{display:inline-block}
-  .gtext{margin:6px 0 0;font-size:17px;line-height:1.4;color:#d5e0d8} .gtext b{font-weight:600;color:#fff}
+  .gtext{text-wrap:balance;margin:6px 0 0;font-size:17px;line-height:1.4;color:#d5e0d8} .gtext b{font-weight:600;color:#fff}
   .gate .gbtn{width:100%;min-height:52px;padding:0 18px;border:0;border-radius:12px;background:#eef3ec;color:#0b2a1e;font:700 17px/1.2 var(--f-body)}
   .gate .glink{min-height:44px;padding:0;border:0;background:none;font:600 16px/1.3 var(--f-body);text-decoration:underline;text-underline-offset:3px;justify-self:start}
-  .gways{display:flex;justify-content:space-between;gap:12px}
-  .gwhy{display:flex;flex-direction:column;gap:10px;padding-bottom:6px} .gate .gbtn.line{background:none;border:1.5px solid #7d978a;color:#fff} .gwhy p{margin:0;font-size:15px;line-height:1.4;color:#d5e0d8}
+  .gways{display:flex;justify-content:space-between;gap:12px} .gate .gpriv{margin-top:-8px;font-size:14.5px;font-weight:500;color:#d5e0d8}
+  .gwhy{display:flex;flex-direction:column;gap:10px;padding-bottom:6px} .gate .gbtn.line{background:none;border:1.5px solid #7d978a;color:#fff} .gwhy p{text-wrap:balance;margin:0;font-size:15px;line-height:1.4;color:#d5e0d8}
   .gate a.glink{display:inline-flex;align-items:center;color:#fff} .gsteps{margin:0;padding:0 0 0 24px;font-size:16px;line-height:1.4;color:#eef3ec} .gsteps li{padding:3px 0 3px 4px} .gsteps li::marker{font-weight:700;color:#fff}
   .gmail{overflow-wrap:anywhere} .gwho{margin:0;padding-top:12px;border-top:1px solid #28473a;font-size:15px;line-height:1.4;color:#b7c8be;overflow-wrap:anywhere} .gwho b{display:block;font-size:17px;color:#fff} .gtitle.bare{margin-left:0}
   .ghead:focus{outline:none} .gate .ghead.mid{--h:min(42px,10.8vw)} .ghead.mid+.gtext{margin:0}
@@ -2085,14 +2085,16 @@
     .ghead{--h:clamp(36px,min(5.2vw,10vh),74px)}
     .gtext{font-size:clamp(17px,min(1.5vw,2.6vh),21px)} .gnote,.gwhy p{font-size:clamp(14px,min(1.15vw,2vh),16px)} .gate .gbtn{font-size:clamp(17px,min(1.3vw,2.2vh),19px)}
   }
-  /* a form on an upright screen: the montage fills all of it, dark enough for the words to be read over its lightest frame */
+  /* a form on an upright screen: the montage fills all of it, as light as at the start above the form and dark only behind
+     its words, enough for them to be read over its lightest frame */
   @media not all and (min-aspect-ratio:1/1){
     .gate:not([data-step="start"]) .gvid,html.gover #accountBox .gate:not([data-step="start"]) .gvid{height:100%}
-    .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/.45) 18%,rgb(11 42 30/.7) 42%,rgb(11 42 30/.76))}
-    .gate:not([data-step="start"]) .form input,.gate .gbtn.line{background:rgb(11 42 30/.62)}
-    html.gover #accountBox .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 170px,rgb(11 42 30/.7) 44%,rgb(11 42 30/.76))}
-    html.gover #accountBox .gate[data-step="register"] .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.7) 170px,rgb(11 42 30/.76))}
-    .gate[data-step="register"] .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/.7) 14%,rgb(11 42 30/.76))}   /* (its words start higher) */
+    .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/.5) 58px,rgb(11 42 30/.08) 140px)}
+    html.gover #accountBox .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 122px,rgb(11 42 30/.08) 200px)}
+    .gate:not([data-step="start"]) .gin{padding-bottom:0}
+    .gate:not([data-step="start"]) .gbody{padding-bottom:max(4px,env(safe-area-inset-bottom) - 14px);background:rgb(11 42 30/.72)}
+    .gate:not([data-step="start"]) .gbody::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:150px;background:linear-gradient(180deg,rgb(11 42 30/0),rgb(11 42 30/.2) 35%,rgb(11 42 30/.56) 75%,rgb(11 42 30/.72));pointer-events:none}
+    .gate:not([data-step="start"]) .form input,.gate .gbtn.line{background:rgb(11 42 30/.5)}
     .gate:not([data-step="start"]) :is(.gwhy p,.gnote,.gtext,.gwho){color:#eef3ec} .gate:not([data-step="start"]) :is(.gerr,.msg.err){color:#ffd2d3}
   }
   @media (min-width:600px) and (max-aspect-ratio:1/1){ .gbody{padding-right:calc(100% - 540px)} .ghead{--h:66px} }
@@ -8339,14 +8341,14 @@ const GATE_FORMS = {
       <button class="gbtn" type="submit">Влез</button>
       <button class="glink" type="button" id="btnForgot">Забравена парола?</button>
     </form>`,
-  register: () => `<div class="gwhy"><p>Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате.</p><button type="button" class="gbtn line" data-tab="ebfu">Вход с ebfu.net</button></div>
+  register: () => `<div class="gwhy"><p>Сайтът е само за съдии. Профил с имейл чака одобрение от администратор, а с ebfu.net не чакате.</p><button type="button" class="gbtn line" data-tab="ebfu">Продължи с ebfu.net</button></div>
     <form class="form" id="regForm" novalidate>
       <label>Име и фамилия<input type="text" name="name" required maxlength="60" autocomplete="name"></label>
       <label>Имейл<input type="email" name="email" required autocomplete="email" value="${esc(GATE_MAIL)}"></label>
       ${gatePass('password', 'Парола (поне 8 знака)', 'minlength="8" autocomplete="new-password"')}
       <div id="accMsg" class="msg" role="status"></div>
       <button class="gbtn" type="submit">Създай профил</button>
-      <button type="button" class="glink" data-priv>Какво пазим за вас</button>
+      <button type="button" class="glink gpriv" data-priv>Какво пазим за вас</button>
     </form>`,
 };
 // the steps after a form: the letter to confirm the address, the wait for approval, a new password (from the letter's link)
@@ -8363,7 +8365,7 @@ const GATE_AFTER = {
     return `${gateTitle('Профилът ви', 'чака одобрение')}
     <p class="gtext">Сайтът е само за съдии и се отваря, щом администраторът одобри профила ви.</p>
     <p class="gwho">${uav(USER.id, (PROFILE && PROFILE.display_name) || (via ? '' : USER.email))}<b data-noi18n>${esc((PROFILE && PROFILE.display_name) || (via ? '' : USER.email))}</b><span${via ? '' : ' data-noi18n'}>${via ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</span></p>
-    ${taken ? '<p class="gnote">Този профил в ebfu.net вече е свързан с друг профил в сайта. Излезте и изберете „Вход с ebfu.net“.</p>' : ''}
+    ${taken ? '<p class="gnote">Този профил в ebfu.net вече е свързан с друг профил в сайта. Излезте и изберете „Продължи с ebfu.net“.</p>' : ''}
     ${via || taken ? '' : '<button type="button" class="gbtn" data-gconnect>Свържи ebfu.net и влез веднага</button>'}
     <div class="gways"><button type="button" class="glink" data-gcheck>Провери пак</button><button type="button" class="glink" id="btnLogout">Изход</button></div>
     <div id="accMsg" class="msg" role="status"></div>`;
@@ -8375,10 +8377,18 @@ const GATE_AFTER = {
       <button class="gbtn" type="submit">Запази паролата</button>
     </form><div class="gways"><button type="button" class="glink" data-gkeep>Продължи без смяна</button></div>`,
 };
+// a form is one step into the site: the phone's Back returns to the start instead of leaving (from any form, once)
+const gatePushed = () => !!(history.state && history.state.gate);
+window.addEventListener('popstate', () => {
+  if (USER || RECOVERY || gatePushed() || ACC_TAB === 'start' || !$('#accountBox .gate')) return;
+  const m = $('#accountBox input[name=email]'); if (m) GATE_MAIL = m.value.trim();
+  $('#privDlg')?.close();
+  ACC_TAB = 'start'; renderAccount(true); gateTop();
+});
 let GATE_MAIL = '', GATE_SAID = false;   // the email typed, kept from one form to the next; whether the headline has come in already
 const gateTitle = (light, strong) => `<h2 class="ghead mid"><span class="gl lt">${light}</span> <span class="gl">${strong}</span></h2>`;
 const gateLink = ([k, l]) => `<button type="button" class="glink" data-tab="${k}">${l}</button>`;
-const GATE_WAYS = [['ebfu', 'Вход с ebfu.net'], ['login', 'Вход с имейл'], ['register', 'Регистрация']];
+const GATE_WAYS = [['ebfu', 'Продължи с ebfu.net'], ['login', 'Вход с имейл'], ['register', 'Регистрация']];
 const gatePass = (name, label, attrs) => `<div class="gpass"><label>${label}<input type="password" name="${name}" required ${attrs}></label><button type="button" data-gshow aria-pressed="false">Покажи</button></div>`;
 // the headline, a line each: its words and whether it is the light one
 const GATE_HEAD = EN ? [['Every match'], ['starts before', 'lt'], ['the first whistle']] : [['Всеки мач'], ['започва преди', 'lt'], ['първия сигнал']];
@@ -8430,8 +8440,8 @@ function drawGate(box, after){
   g.dataset.step = step;
   g.querySelector('.gbody').innerHTML = GATE_AFTER[step] ? GATE_AFTER[step]() : step === 'start'
     ? `${gateHead()}<p class="gtext"><b>Преди мача, по време на мача и след него.</b><br>Съдийството на едно място.</p>
-      <button type="button" class="gbtn" data-tab="ebfu">Вход с ebfu.net</button><div class="gways">${GATE_WAYS.slice(1).map(link).join('')}</div>`
-    : `<div class="gtitle"><button type="button" class="gback" data-tab="start" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${GATE_WAYS.find(w => w[0] === step)[1]}</h2></div>
+      <button type="button" class="gbtn" data-tab="ebfu">Продължи с ebfu.net</button><div class="gways">${GATE_WAYS.slice(1).map(link).join('')}</div>`
+    : `<div class="gtitle"><button type="button" class="gback" data-tab="start" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${step === 'ebfu' ? 'Вход с ebfu.net' : GATE_WAYS.find(w => w[0] === step)[1]}</h2></div>
       ${GATE_FORMS[step](step === 'ebfu' && recentFails().length >= 2)}<div class="gways">${GATE_WAYS.filter(w => w[0] !== step && !(step === 'register' && w[0] === 'ebfu')).map(link).join('')}</div>`;
   if (step !== 'start') GATE_SAID = true;
 }
@@ -10028,6 +10038,8 @@ const mineOfRow = r => [...MINE.ids.values()].find(x => x.r.day === r.day && x.r
 window.addEventListener('focus', () => { if (MINE.ids.size && Date.now() - MINE.counted > 60e3) mineCount(); });
 setInterval(() => { if (MINE.ids.size && document.visibilityState === 'visible') mineCount(); }, 4 * 60e3);
 // signing in with ebfu.net: the function finds or makes the member, the browser turns its token into a session
+// after a refused password: the cursor in it, with what was typed selected, to type over
+function gateAgainPass(form){ const i = form && form.querySelector('.gpass input'); if (i) { i.focus({ preventScroll: true }); i.select(); } }
 async function ebfuSignIn(form){
   if (recentFails().length >= 2) return renderAccount(true);
   const f = new FormData(form), username = String(f.get('ebfu_user') || '').trim(), password = String(f.get('ebfu_pass') || '');
@@ -10036,7 +10048,7 @@ async function ebfuSignIn(form){
   btn.disabled = true; btn.textContent = 'Влизане…'; accSay('');
   try {
     const j = await ebfuAuth(username, password, false);
-    if (!j.ok) { const t = await ebfuWhy(j); renderAccount(true); if (recentFails().length < 2) accSay(t, 'err'); return; }   // (two refused: the form says it stops)
+    if (!j.ok) { const t = await ebfuWhy(j); renderAccount(true); if (recentFails().length < 2) { accSay(t, 'err'); gateAgainPass($('#ebfuLoginForm')); } return; }   // (two refused: the form says it stops)
     ebfuSession(j);
     const { error } = await SB.auth.verifyOtp({ token_hash: j.token_hash, type: 'magiclink' });
     if (error) throw error;
@@ -11821,6 +11833,9 @@ function ebfuPlay(m, i, at){
     } });
 }
 const redirectTo = () => location.origin + location.pathname;
+// a person's name as it is written: a capital in each word and small letters after it, however it was typed
+// (the database does the same to every name, supabase/member-names.sql)
+const personName = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 async function onAccountSubmit(form){
   if (form.id === 'ebfuForm') return ebfuConnect(form);
   if (form.id === 'ebfuLoginForm') return ebfuSignIn(form);
@@ -11834,7 +11849,7 @@ async function onAccountSubmit(form){
       stay = true;   // (the site opens by itself)
     } else if (form.id === 'regForm') {
       const { data, error } = await SB.auth.signUp({ email: f.get('email'), password: f.get('password'),
-        options: { data: { display_name: String(f.get('name')).trim() }, emailRedirectTo: redirectTo() } });
+        options: { data: { display_name: personName(f.get('name')) }, emailRedirectTo: redirectTo() } });
       if (error) throw error;
       if (!data.session) { GATE_MAIL = String(f.get('email')).trim(); ACC_TAB = 'sent'; renderAccount(true); gateTop(); const h = $('#accountBox .ghead'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }   // (with a session the screen that waits for approval comes by itself)
     } else if (form.id === 'pwForm') {
@@ -11842,7 +11857,7 @@ async function onAccountSubmit(form){
       if (error) throw error;
       RECOVERY = false; toast('Паролата е сменена.'); lockCheck(); renderAccount(true);
     }
-  } catch (e) { stay = false; accSay(authErr(e), 'err'); }
+  } catch (e) { stay = false; accSay(authErr(e), 'err'); if (form.id === 'loginForm') gateAgainPass(form); }
   finally { if (!stay) { btn.disabled = false; btn.textContent = say; } }
 }
 
@@ -14326,6 +14341,8 @@ function initUI(){
     const tab = e.target.closest('[data-tab]');
     if (tab) {
       const m = $('#accountBox input[name=email]'); if (m) GATE_MAIL = m.value.trim();
+      if (tab.dataset.tab === 'start' && gatePushed()) { history.back(); return; }   // (popstate shows the start)
+      if (tab.dataset.tab !== 'start' && !gatePushed()) history.pushState({ gate: 1 }, '');
       ACC_TAB = tab.dataset.tab; renderAccount(true); gateTop();
       const f = [...document.querySelectorAll('#accountBox .gbody input')].find(x => !x.value);
       if (f && (ACC_TAB !== 'register' || matchMedia('(hover: hover)').matches)) f.focus({ preventScroll: true });   // (registering on a phone: the keyboard would cover what is said first)

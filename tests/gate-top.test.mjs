@@ -17,6 +17,6 @@ ok(rule('html.gover #accountBox .gtop').includes('margin-top:var(--over)'), 'the
 ok(/display:none/.test(rule('html.gate0 header.top')), "the site's header is not on screen before it");
 ok(!/html\.gover[^{}]*\{[^}]*position:(fixed|sticky)/.test(css), 'nothing in it is fixed');
 const top = [...css.matchAll(/html\.gover [^{}]*\.gvid::after\{background:linear-gradient\(180deg,rgb\(11 42 30\/(\.\d+)\)/g)].map(m => Number(m[1]));
-ok(top.length === 3 && top.every(a => a <= .3), 'the montage is light enough to be seen there: ' + top.join(', '));
+ok(top.length === 2 && top.every(a => a <= .3), 'the montage is light enough to be seen there: ' + top.join(', '));
 ok(/history\.scrollRestoration = on \? 'manual'/.test(s) && /'pageshow', 'load', 'resize', 'focus'/.test(s) && /'visibilitychange', 'focusout'/.test(s), 'and it is kept after a reload, on coming back and after the keyboard');
 if (fails) process.exit(1);

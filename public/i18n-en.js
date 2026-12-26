@@ -481,7 +481,7 @@ window.BGRW_EN = {
     'Изпрати пак': 'Send again', 'Друг имейл': 'Another email', 'Изпратихме писмото пак.': 'We sent the email again.',
     'Профилът ви': 'Your account', 'чака одобрение': 'awaits approval', 'Свържи ebfu.net и влез веднага': 'Connect ebfu.net and enter now',
     'Проверяваме…': 'Checking…', 'Още не е одобрен. Опитайте по-късно.': 'Not approved yet. Try again later.',
-    'Този профил в ebfu.net вече е свързан с друг профил в сайта. Излезте и изберете „Вход с ebfu.net“.': 'This ebfu.net account is already connected to another account here. Log out and choose “Log in with ebfu.net”.',
+    'Този профил в ebfu.net вече е свързан с друг профил в сайта. Излезте и изберете „Продължи с ebfu.net“.': 'This ebfu.net account is already connected to another account here. Log out and choose “Continue with ebfu.net”.',
     'Нова парола (поне 8 знака)': 'New password (at least 8 characters)', 'Продължи без смяна': 'Continue without changing it', 'Паролата е сменена.': 'The password is changed.',
     'Линкът е изтекъл. Поискайте нов.': 'The link has expired. Ask for a new one.', 'Този профил е спрян.': 'This account is suspended.', 'Регистрацията в момента е спряна.': 'Registration is off at the moment.',
     'Писмото не можа да се изпрати. Опитайте по-късно.': 'The email could not be sent. Try again later.', 'Нещо се обърка. Опитайте пак след малко.': 'Something went wrong. Try again in a moment.',
@@ -506,7 +506,6 @@ window.BGRW_EN = {
     'Паролата трябва да е поне 6 знака.': 'The password needs at least 6 characters.',
     'Паролата трябва да е поне 8 знака.': 'The password needs at least 8 characters.',
     'Покажи': 'Show',
-    'Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате.': 'An email account waits for an admin’s approval. With an ebfu.net account you don’t wait.',
     'Грешно потребителско име или парола.': 'Wrong username or password.',
     'Остава ви 1 опит. После входът спира за 30 минути, за да не се заключи профилът ви в ebfu.net.': 'You have 1 try left. After that logging in stops for 30 minutes, so that ebfu.net doesn’t lock your account.',
     'Грешен имейл или парола. Ако сте свързали ebfu.net, влезте с него.': 'Wrong email or password. If you connected ebfu.net, sign in with it.', 'Грешен имейл или парола.': 'Wrong email or password.',
@@ -517,12 +516,13 @@ window.BGRW_EN = {
     'Имейлът не изглежда верен.': 'The email doesn’t look right.',
     'Изпратихме твърде много имейли. Опитайте след малко.': 'We have sent too many emails. Try again in a while.',
     'Твърде много опити. Опитайте след малко.': 'Too many tries. Try again in a while.',
+    'Сайтът е само за съдии. Профил с имейл чака одобрение от администратор, а с ebfu.net не чакате.': 'The site is only for referees. An email account waits for an admin’s approval; with ebfu.net you don’t wait.',
+    'Продължи с ebfu.net': 'Continue with ebfu.net',
     'Вход с ebfu.net': 'Log in with ebfu.net', 'Вход с имейл': 'Log in with email', 'Влез с ebfu.net': 'Log in with ebfu.net', 'Влизане…': 'Logging in…',
     'Влезте със същото потребителско име и парола като в ebfu.net. Не е нужно одобрение: профилът ви в сайта се създава при първия вход, а целият мач от видеоархива се отваря веднага.':
       'Log in with the same username and password as on ebfu.net. No approval needed: your account on this site is created the first time, and full matches from the video archive open straight away.',
     'Паролата отива веднъж до ebfu.net за входа и не се пази никъде. ebfu.net заключва профил след 5 грешни пароли, затова сайтът спира за 30 минути след 2 неуспешни опита.':
       'The password goes to ebfu.net once, for the login, and is not stored anywhere. ebfu.net locks an account after 5 wrong passwords, so the site stops for 30 minutes after 2 failed attempts.',
-    'Профил с имейл чака одобрение от администратор. С профил в ebfu.net не чакате: „Вход с ebfu.net“.': 'An email account waits for an admin’s approval. With an ebfu.net account you don’t wait: “Log in with ebfu.net”.',
     'За новините не ви трябва профил. Профилите са за клиповете на членовете — гледане, качване и коментари — за целия мач от видеоархива на ebfu.net и за да пазите прочетеното на всичките си устройства.':
       'You don’t need an account for the news. Accounts are for the members’ clips — watching, uploading and commenting — for full matches from the ebfu.net video archive, and to keep what you’ve read on all your devices.',
     'Влизате с профила си в ebfu.net': 'You log in with your ebfu.net account', 'вход с ebfu.net': 'logs in with ebfu.net',
