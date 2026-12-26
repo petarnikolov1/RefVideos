@@ -551,7 +551,7 @@ window.BGRW_EN = {
     'Избраните членове виждат личните ви бележки от мача — и тези, които добавите после — с моментите в записа. Могат само да ги гледат.':
       'The members you choose see your private notes on the match — and the ones you add later — with their moments in the recording. They can only view them.',
     'Търсете член по име': 'Search for a member by name', 'Няма член с такова име.': 'No member with that name.', 'Няма други одобрени членове.': 'No other approved members.',
-    'вече споделено': 'already shared', 'Избрани:': 'Chosen:', 'Споделено с': 'Shared with', 'Спри споделянето': 'Stop sharing',
+    'вече споделено': 'already shared', 'Избрани:': 'Chosen:', 'Качено от': 'Uploaded by', 'Добавено от': 'Added by', 'Споделено с': 'Shared with', 'Спри споделянето': 'Stop sharing',
     'Скрий бележките на този член': 'Hide this member’s notes', 'Споделени с вас бележки от': 'Notes shared with you by',
     'Споделени с вас бележки': 'Notes shared with you',
     'Личните бележки на други членове за тези мачове — със споделените моменти от записа — са в „Събития в мача“ на страницата на мача.':

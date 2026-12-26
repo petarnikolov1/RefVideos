@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=b1967824"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=d0f70abe"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -826,6 +826,19 @@
   .vbtn.full{position:relative} .vbang{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:var(--rc);color:#fff;font:800 14px/22px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--card)}
   .msrc.mwarn{color:var(--rc);font-weight:600}
   .acbtn .av{overflow:hidden} .acbtn .av .avimg{width:100%;height:100%;object-fit:cover;display:block}
+  /* a member's photo by their name (their initials until it loads, or when they have none) */
+  .uav{position:relative;display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;background:var(--accent);color:var(--accent-ink)}
+  .uav i{font:800 9.5px/1 var(--f-head);letter-spacing:0} .uav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .uwho{display:inline-flex;align-items:center;gap:6px;max-width:100%;vertical-align:middle} .uwho>:last-child{min-width:0;overflow-wrap:anywhere}
+  .cm .uav,.qzrep-m .uav,.evshare-res .uav{width:28px;height:28px} .cm .uav i,.qzrep-m .uav i,.evshare-res .uav i{font-size:11.5px}
+  .evtag .uwho,.evchip .uwho{gap:4px} .evtag .uav,.evchip .uav{width:18px;height:18px} .evtag .uav i,.evchip .uav i{font-size:8px}
+  .evtag .uwho{margin-right:-4px} .evchip:has(.uav){padding-left:3px}
+  .users .uwho{gap:10px;align-items:flex-start} .users .uav{width:40px;height:40px} .users .uav i{font-size:15px}
+  @media (max-width:560px){   /* a phone: the status and the button one under the other, the rest of the row for the member */
+    .users thead{display:none} .users tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--line);padding:4px 0}
+    table.users td{border:0;padding:6px 0 6px 10px;text-align:right} table.users td:first-child{grid-row:1 / span 2;padding-left:0;text-align:left} .users td:empty{display:none}
+  }
+  .gwho .uav{width:56px;height:56px;margin:0 auto 8px} .gwho .uav i{font-size:21px}
   .avup{cursor:pointer}
   .avrow{display:flex;gap:14px;align-items:center;margin:6px 0 10px} .avrow .muted{margin:4px 0}
   .avbig{width:72px;height:72px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:800 28px/1 var(--f-head)}
@@ -3748,9 +3761,9 @@ function setVtab(t, box){
 }
 async function loadUsers(){
   if (!SB || !isAdmin()) return;
-  const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at').order('created_at', { ascending: false });
+  const { data, error } = await SB.from('profiles').select('id,email,display_name,role,approved,created_at,avatar_url').order('created_at', { ascending: false });
   if (error) { log('Could not load users: ' + error.message); return; }
-  USERS = data || [];
+  USERS = data || []; memberSeen(USERS);
   renderAdmin(); renderNav();
 }
 
@@ -6633,11 +6646,11 @@ function videoInfoHtml(v, adminOpen){
   const canDelete = USER && (v.uploaded_by === USER.id || isAdmin());
   const cs = COMMENTS[v.id] || [], cats = [...vCats(v)].filter(catName);
   const where = vRegion(v) === 'world' ? 'Свят' : 'България';
-  const meta = [`${isMoment(v) ? 'Добавено' : 'Качено'} от ${esc(v.uploader_name || 'член')}`, esc(bgDay(Date.parse(v.created_at))), where, v.division && vRegion(v) === 'bg' ? esc(DIVS[v.division] || v.division) : ''].filter(Boolean);
+  const meta = [`<span>${isMoment(v) ? 'Добавено' : 'Качено'} от</span> ${uwho(v.uploaded_by, v.uploader_name)}`, esc(bgDay(Date.parse(v.created_at))), where, v.division && vRegion(v) === 'bg' ? esc(DIVS[v.division] || v.division) : ''].filter(Boolean);
   const match = [v.match, v.match_date && bgDay(Date.parse(v.match_date)), v.minutes && 'минута ' + v.minutes].filter(Boolean).map(esc).join(' · ');
   const when = s => new Date(Date.parse(s)).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   // comments: every member sees them; no one edits them; the author or an admin deletes them
-  const comments = cs.map(c => `<div class="cm"><div class="m"><b>${esc(c.author_name || 'член')}</b> · ${esc(when(c.created_at))}
+  const comments = cs.map(c => `<div class="cm"><div class="m">${uwho(c.user_id, c.author_name, 'b')} · ${esc(when(c.created_at))}
       ${USER && (c.user_id === USER.id || isAdmin()) ? `<button class="small link" data-cdel="${esc(c.id)}">изтрий</button>` : ''}</div><div>${esc(c.body)}</div></div>`).join('');
   const form = `<form class="cform" data-vid="${esc(v.id)}"><textarea name="body" maxlength="2000" required placeholder="Напишете коментар…"></textarea><div class="bar"><button class="small primary" type="submit">Публикувай</button></div><div class="msg"></div></form>`;
   // notes: mine only — I add, edit and delete them
@@ -7300,7 +7313,7 @@ const Forum = (() => {
     const cs = S.comments[p.id] || [];
     return `<div class="fcomments">
       <p class="vhint">Виждат ги всички одобрени членове. Коментарът не се редактира — авторът или администратор може да го изтрие.</p>
-      ${cs.map(c => `<div class="cm"><div class="m"><b>${esc(c.author_name || 'член')}</b> · ${esc(when(c.created_at))}
+      ${cs.map(c => `<div class="cm"><div class="m">${uwho(c.user_id, c.author_name, 'b')} · ${esc(when(c.created_at))}
         ${USER && (c.user_id === USER.id || isAdmin()) ? `<button class="small link" data-fcdel="${esc(c.id)}">изтрий</button>` : ''}</div><div>${linkify(c.body)}</div></div>`).join('')}
       <form class="cform fcform" id="fc-${esc(p.id)}" data-post="${esc(p.id)}"><textarea name="body" maxlength="4000" required placeholder="Напишете коментар…">${esc((drafts()['c' + p.id] || {}).body || '')}</textarea>
         <div class="bar"><button class="small primary" type="submit">Публикувай</button></div><div class="msg" role="status"></div></form>
@@ -7321,7 +7334,7 @@ const Forum = (() => {
         ${more.trim() ? `<details class="fmore"><summary aria-label="Още действия">⋯</summary><div>${more}</div></details>` : ''}
       </div>`;
   }
-  const meta = p => `${cat === 'all' ? esc(CAT[p.category].short || CAT[p.category].label) + ' · ' : ''}${esc(p.author_name || 'член')} · ${esc(day(p.created_at))}${Date.parse(p.updated_at) - Date.parse(p.created_at) > 60e3 ? ' · редактирано' : ''}`;
+  const meta = p => `${cat === 'all' ? esc(CAT[p.category].short || CAT[p.category].label) + ' · ' : ''}${uwho(p.user_id, p.author_name)} · ${esc(day(p.created_at))}${Date.parse(p.updated_at) - Date.parse(p.created_at) > 60e3 ? ' · редактирано' : ''}`;
   const pin = p => p.pinned ? '<span class="fpin" title="Закачено най-горе">📌</span>' : '';
   // a post that is one video and nothing else to open
   const oneVideo = p => !(p.files || []).some(f => !isVideoFile(f)) && !plainLinks(p).length && videos(p).length === 1;
@@ -7496,7 +7509,7 @@ const Forum = (() => {
   function infoHtml(p){
     const docs = (p.files || []).filter(f => !isVideoFile(f) && !isImage(f));
     return `<div class="vinfo">
-      <div class="vmeta"><span>${esc(CAT[p.category].icon + ' ' + CAT[p.category].label)}</span><span>·</span><span>${esc(p.author_name || 'член')}</span><span>·</span><span>${esc(day(p.created_at))}</span></div>
+      <div class="vmeta"><span>${esc(CAT[p.category].icon + ' ' + CAT[p.category].label)}</span><span>·</span>${uwho(p.user_id, p.author_name)}<span>·</span><span>${esc(day(p.created_at))}</span></div>
       <h3 class="finfo-t">${esc(p.title)}</h3>
       ${p.body ? `<p class="desc">${linkify(p.body)}</p>` : ''}
       ${docs.length ? `<ul class="ffiles">${docs.map(fileRow).join('')}</ul>` : ''}
@@ -7873,7 +7886,7 @@ const Quiz = (() => {
   }
   function reportsHtml(q, key){
     const rs = D.reports.filter(r => r.question_id === q.id);
-    return `<div class="qzreps">${rs.map(r => `<div class="qzrep ${r.status}"><div class="qzrep-m"><span class="qzst">${STATUS[r.status]}</span> <b>${esc(r.author_name || 'член')}</b> · ${esc(when(r.created_at))} · ${esc(KIND[r.kind] || '')}${r.suggested_correct != null ? ` · предлага ${L[r.suggested_correct]}` : ''}
+    return `<div class="qzreps">${rs.map(r => `<div class="qzrep ${r.status}"><div class="qzrep-m"><span class="qzst">${STATUS[r.status]}</span> ${uwho(r.user_id, r.author_name, 'b')} · ${esc(when(r.created_at))} · ${esc(KIND[r.kind] || '')}${r.suggested_correct != null ? ` · предлага ${L[r.suggested_correct]}` : ''}
         ${USER && ((r.user_id === USER.id && r.status === 'open') || isAdmin()) ? `<button class="small link" data-qrdel="${r.id}">изтрий</button>` : ''}</div>
         <div>${linkify(r.body)}</div>${r.admin_note ? `<div class="qznote">Администратор: ${linkify(r.admin_note)}</div>` : ''}</div>`).join('')}
       ${reportFor === key ? reportForm(q, key) : `<button class="small qzflag" data-qrep="${key}">⚑ Сигнализирай грешка / предложи корекция</button>`}</div>`;
@@ -8169,7 +8182,7 @@ const Quiz = (() => {
     return `<label class="ck qzshow"><input type="checkbox" data-qshowdone${A.showDone ? ' checked' : ''}> Покажи и решените</label>
       ${list.length ? list.map(r => { const q = byId(r.question_id), set = q && D.sets.find(s => s.id === q.set_id);
         return `<div class="qzrrow ${r.status}" data-key="qrr ${r.id}">
-          <div class="qzrep-m"><span class="qzst">${STATUS[r.status]}</span> <b>${esc(r.author_name || 'член')}</b> · ${esc(when(r.created_at))} · ${esc(KIND[r.kind] || '')}${r.suggested_correct != null ? ` · предлага <b>${L[r.suggested_correct]}</b>` : ''}${set ? ` · ${esc(set.title)}` : ''}</div>
+          <div class="qzrep-m"><span class="qzst">${STATUS[r.status]}</span> ${uwho(r.user_id, r.author_name, 'b')} · ${esc(when(r.created_at))} · ${esc(KIND[r.kind] || '')}${r.suggested_correct != null ? ` · предлага <b>${L[r.suggested_correct]}</b>` : ''}${set ? ` · ${esc(set.title)}` : ''}</div>
           ${q ? `<div class="qzrq">${esc(q.question)} <small class="muted">(верен сега: ${L[q.correct]}. ${esc((q.options[q.correct] || '').slice(0, 80))})</small></div>` : ''}
           <div class="qzrb">${linkify(r.body)}</div>
           ${r.admin_note ? `<div class="qznote">Бележка: ${linkify(r.admin_note)}</div>` : ''}
@@ -8349,7 +8362,7 @@ const GATE_AFTER = {
     const via = viaEbfuAddr(USER.email), taken = !via && !!(EBFU && EBFU.session);   // (connected, but that ebfu.net account belongs to another profile here)
     return `${gateTitle('Профилът ви', 'чака одобрение')}
     <p class="gtext">Сайтът е само за съдии и се отваря, щом администраторът одобри профила ви.</p>
-    <p class="gwho"><b data-noi18n>${esc((PROFILE && PROFILE.display_name) || (via ? '' : USER.email))}</b><span${via ? '' : ' data-noi18n'}>${via ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</span></p>
+    <p class="gwho">${uav(USER.id, (PROFILE && PROFILE.display_name) || (via ? '' : USER.email))}<b data-noi18n>${esc((PROFILE && PROFILE.display_name) || (via ? '' : USER.email))}</b><span${via ? '' : ' data-noi18n'}>${via ? 'Влизате с профила си в ebfu.net' : esc(USER.email)}</span></p>
     ${taken ? '<p class="gnote">Този профил в ebfu.net вече е свързан с друг профил в сайта. Излезте и изберете „Вход с ebfu.net“.</p>' : ''}
     ${via || taken ? '' : '<button type="button" class="gbtn" data-gconnect>Свържи ebfu.net и влез веднага</button>'}
     <div class="gways"><button type="button" class="glink" data-gcheck>Провери пак</button><button type="button" class="glink" id="btnLogout">Изход</button></div>
@@ -8503,7 +8516,7 @@ function sharedInCard(){
   if (SHARED_IN === 'loading' || !SHARED_IN.length) return '';
   return `<div class="card"><h2>Споделени с вас бележки</h2>
     <ul class="sharedin">${SHARED_IN.map(x => `<li><a href="${matchHref(x.m)}"><b data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</b></a>
-      <span class="muted">${esc(LEAGUES[x.m.league] || '')} · от <span data-noi18n>${esc(MEMBER_NAMES[x.owner] || 'член')}</span> · ${esc(fmtDay(Date.parse(x.at)))}</span></li>`).join('')}</ul>
+      <span class="muted">${esc(LEAGUES[x.m.league] || '')} · от ${nm(x.owner)} · ${esc(fmtDay(Date.parse(x.at)))}</span></li>`).join('')}</ul>
     <p class="muted">Личните бележки на други членове за тези мачове — със споделените моменти от записа — са в „Събития в мача“ на страницата на мача.</p></div>`;
 }
 function accSay(t, cls){ const m = $('#accMsg'); if (m) { m.textContent = t; m.className = 'msg ' + (cls || ''); } }
@@ -9241,7 +9254,7 @@ async function loadSharedOut(){
     const ms = ids.length ? (await SB.from('football_matches').select('id,league,round,home_name,away_name,kickoff,status,home_score,away_score').in('id', ids)).data || [] : [];
     await memberNames((data || []).map(x => x.to_user));
     if (!USER || USER.id !== uid) return;
-    SHARED_OUT = ids.map(id => ({ m: ms.find(x => String(x.id) === String(id)), to: data.filter(x => x.match_id === id).map(x => MEMBER_NAMES[x.to_user] || 'член') })).filter(x => x.m);
+    SHARED_OUT = ids.map(id => ({ m: ms.find(x => String(x.id) === String(id)), to: data.filter(x => x.match_id === id).map(x => x.to_user) })).filter(x => x.m);
   } catch (e) { log('my shared notes: ' + (e.message || e)); SHARED_OUT = []; }
   if (HIST.scr === 'set') renderAccount(true);
 }
@@ -9255,7 +9268,7 @@ function setHtml(){
     ${hasAdmin() ? `<div class="card"><button class="pf-sw" role="switch" aria-checked="${isAdmin()}" data-hadmin><span><b>Админски режим</b><span class="muted">Показва бутоните и страниците за администратори на това устройство.</span></span><i aria-hidden="true"></i></button></div>` : ''}
     <div class="card"><h2>Моите клипове</h2>${clips.length ? `<ul class="sharedin">${clips.slice(0, 5).map(v => `<li><a href="#video-${esc(v.id)}"><b data-noi18n>${esc(v.title)}</b></a>${v.match ? `<span class="muted" data-noi18n>${esc(v.match)}</span>` : ''}</li>`).join('')}</ul>${clips.length > 5 ? `<p class="muted">Общо: ${clips.length}</p>` : ''}` : '<p class="muted">Още нямате качени клипове.</p>'}
       <div class="bar"><a class="btn primary" href="#videos">Качи клип</a></div></div>
-    <div class="card"><h2>Бележки, които съм споделил</h2>${out.length ? `<ul class="sharedin">${out.map(x => `<li><a href="${matchHref(x.m)}"><b data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</b></a><span class="muted" data-noi18n>${esc(x.to.join(', '))}</span></li>`).join('')}</ul>` : '<p class="muted">Още не сте споделяли бележки. Споделят се от страницата на мача.</p>'}</div>
+    <div class="card"><h2>Бележки, които съм споделил</h2>${out.length ? `<ul class="sharedin">${out.map(x => `<li><a href="${matchHref(x.m)}"><b data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</b></a><span class="muted">${x.to.map(nm).join(', ')}</span></li>`).join('')}</ul>` : '<p class="muted">Още не сте споделяли бележки. Споделят се от страницата на мача.</p>'}</div>
     ${sharedInCard()}
     <div class="card"><h2>Профил</h2>${avCard()}<p>${viaEbfuAddr(USER.email) ? 'Влизате с профила си в ebfu.net' : `<span data-noi18n>${esc(USER.email)}</span>`}</p><p><b>Статус:</b> <span>${status}</span></p>
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p><div class="bar">${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button type="button" data-priv>Лични данни</button><button id="btnLogout">Изход</button></div></div>
@@ -9810,7 +9823,8 @@ async function avRemove(){
   if (PROFILE) Object.assign(PROFILE, { avatar_url: null, avatar_src: null });
   renderNav(); ACC_KEY = ''; renderAccount(true);
 }
-const avImg = (cls = '') => PROFILE && /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\//.test(PROFILE.avatar_url || '')
+const AV_RX = /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\//;
+const avImg = (cls = '') => PROFILE && AV_RX.test(PROFILE.avatar_url || '')
   ? `<img class="avimg ${cls}" src="${esc(PROFILE.avatar_url)}" alt="" onerror="this.remove()">` : '';
 function avCard(){
   return `<div class="avrow"><span class="avbig">${avImg() || `<span>${esc((((PROFILE && PROFILE.display_name) || '?').trim()[0] || '?').toUpperCase())}</span>`}</span>
@@ -10426,7 +10440,7 @@ const EVENT_LG = new Set([...STATS_LG, ...USER_LG]);
 const NOTE_LG = new Set(['efbet', 'mrbit', 'cup', 'sw3', 'nw3', 'ne3', 'se3', 'u18', 'u17', 'u16', 'u15']);
 const canNote = m => approved() && NOTE_LG.has(m.league);
 const EV_PRIV_K = new Set(['dispute', 'warn']);   // kinds that are private unless chosen otherwise
-let MEMBER_NAMES = {};    // members' names by id: whose notes were shared with me, whom I shared with
+let MEMBER_NAMES = {}, MEMBER_PICS = {};    // members' names and photos by id ('' : no photo)
 let SHARE = null;  // the share panel: { mid, where, q, res: [{ id, display_name }], sel: Map(id → name), busy, msg }
 const EVENTS = {}, MARKS = {}, MARKS_ASKED = new Set(), MARKS_ERR = new Set();   // (MARKS_ERR: the marks could not be read, so none known is not none marked) match id → { row, user, at } | 'loading' | { err }; match id → { rec → { k1, k2 } }
 const MARKLOG = {};   // match id → the history of its recordings' marks, newest first: [{ id, rec, half, old, new, set_by, at, moved }]
@@ -10461,11 +10475,40 @@ async function loadEvents(m, again){
   eventsPaint();
 }
 async function memberNames(ids){
-  ids = [...new Set(ids)].filter(x => x && !(x in MEMBER_NAMES));
-  if (!ids.length || !SB || !approved()) return;
-  const { data, error } = await SB.rpc('member_names', { p_ids: ids });
-  if (!error) for (const r of data || []) MEMBER_NAMES[r.id] = r.display_name;
+  ids = [...new Set(ids)].filter(x => x && !(x in MEMBER_PICS));
+  if (!SB || !approved()) return;
+  for (let i = 0; i < ids.length; i += 200) {   // (member_names answers for 200 at a time)
+    const part = ids.slice(i, i + 200), { data, error } = await SB.rpc('member_names', { p_ids: part });
+    if (error) { log('member names: ' + error.message); return; }
+    for (const id of part) if (!(id in MEMBER_PICS)) MEMBER_PICS[id] = '';   // (a member no longer there: not asked for again)
+    memberSeen(data);
+  }
 }
+// what the database says of members ({ id, display_name, avatar_url }): kept, and their photos put where they are drawn
+function memberSeen(rows){
+  for (const r of rows || []) { MEMBER_NAMES[r.id] = r.display_name; if ('avatar_url' in r) MEMBER_PICS[r.id] = r.avatar_url || ''; }
+  const ids = new Set((rows || []).map(r => r.id));
+  document.querySelectorAll('.uav[data-uav]').forEach(el => {
+    if (!ids.has(el.dataset.uav)) return;
+    const html = uavPic(el.dataset.uav), had = el.querySelector('img');
+    if (had) had.remove();
+    if (html) el.insertAdjacentHTML('beforeend', html);
+  });
+}
+// a member's photo by their name, wherever a name is shown. One not known yet is asked for (all of the screen's together)
+// and put in its place when it comes; until then, and for a member without a photo, the name's initials
+const UAV_WANT = new Set(); let UAV_T = 0;
+const uavUrl = id => USER && id === USER.id && PROFILE ? PROFILE.avatar_url || '' : MEMBER_PICS[id] || '';
+const uavPic = id => AV_RX.test(uavUrl(id)) ? `<img src="${esc(uavUrl(id))}" alt="" onerror="this.remove()">` : '';
+function uav(id, name){
+  if (id && !(id in MEMBER_PICS) && !(USER && id === USER.id)) {
+    UAV_WANT.add(id);
+    if (!UAV_T) UAV_T = setTimeout(() => { UAV_T = 0; const ids = [...UAV_WANT]; UAV_WANT.clear(); memberNames(ids); }, 30);
+  }
+  return `<span class="uav" data-uav="${esc(id || '')}" data-noi18n aria-hidden="true"><i>${histInit(name)}</i>${uavPic(id)}</span>`;
+}
+// … and with the name
+const uwho = (id, name, tag = 'span') => `<span class="uwho">${uav(id, name)}<${tag}${name ? ' data-noi18n' : ''}>${esc(name || 'член')}</${tag}></span>`;
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
@@ -10749,7 +10792,7 @@ function evListHtml(m, where, row, rec){
     const flip = ev.uid && ev.own && !ev.gone && approved() && canPubNote(m);
     const tag = flip ? (ev.priv ? `<button class="evtag evflip" data-evflip="${esc(ev.uid)}" title="Само за вас и за тези, с които споделите. Натиснете, за да се вижда от всички" aria-label="Лично. Направи го публично">${LOCK}лично</button>`
         : `<button class="evtag evflip pub" data-evflip="${esc(ev.uid)}" title="Вижда се от всички. Натиснете, за да е само за вас" aria-label="Публично. Направи го лично">${UNLOCK}публично</button>`)
-      : ev.priv ? `<span class="evtag" title="${ev.own ? 'Вижда се само от вас и от тези, с които споделите' : 'Лична бележка, споделена с вас'}">${ev.own ? `${LOCK}лично` : `от <span data-noi18n>${esc(MEMBER_NAMES[ev.by] || 'член')}</span>`}</span>` : '';
+      : ev.priv ? `<span class="evtag" title="${ev.own ? 'Вижда се само от вас и от тези, с които споделите' : 'Лична бележка, споделена с вас'}">${ev.own ? `${LOCK}лично` : `от ${nm(ev.by)}`}</span>` : '';
     const side = ev.side === 'h' ? 'h' : ev.side === 'a' ? 'a' : 'c';
     const mom = player && rec && rec.key ? evMomBtn(m, ev, rec, stop) : '';
     const txt = ev.gone ? `<div class="evx gone"><s>${evText(ev)}</s> <button class="small" data-evback="${ev.gone}">Върни</button></div>` : `<div class="evx">${evText(ev)}${tag}${edit}${mom}</div>`;
@@ -10993,16 +11036,16 @@ function privHtml(m, where){
 }
 
 // ── sharing one's own notes of a match: chosen members see them (and the ones added later), with their moments in the recording
-const nm = id => `<span data-noi18n>${esc(MEMBER_NAMES[id] || 'член')}</span>`;
+const nm = id => uwho(id, MEMBER_NAMES[id] || (USER && id === USER.id && PROFILE && PROFILE.display_name));
 function shareResHtml(out){
   if (!SHARE) return '';
   if (SHARE.busy && !SHARE.res.length) return '<li class="muted">Търсене…</li>';
   if (!SHARE.res.length) return `<li class="muted">${SHARE.q ? 'Няма член с такова име.' : 'Няма други одобрени членове.'}</li>`;
   const done = new Set(out.map(x => x.to_user));
   return SHARE.res.map(u => `<li><label><input type="checkbox" data-evshare-pick="${esc(u.id)}" data-name="${esc(u.display_name || '')}"${SHARE.sel.has(u.id) || done.has(u.id) ? ' checked' : ''}${done.has(u.id) ? ' disabled' : ''}>
-    <span data-noi18n>${esc(u.display_name || 'член')}</span>${done.has(u.id) ? ' <span class="muted">вече споделено</span>' : ''}</label></li>`).join('');
+    ${uwho(u.id, u.display_name)}${done.has(u.id) ? ' <span class="muted">вече споделено</span>' : ''}</label></li>`).join('');
 }
-const shareSelHtml = () => SHARE && SHARE.sel.size ? `Избрани: ${[...SHARE.sel.values()].map(n => `<b data-noi18n>${esc(n)}</b>`).join(', ')}` : '';
+const shareSelHtml = () => SHARE && SHARE.sel.size ? `Избрани: ${[...SHARE.sel].map(([id, n]) => uwho(id, n, 'b')).join(', ')}` : '';
 function shareHtml(m, where){
   if (!approved() || !USER) return '';
   const id = String(m.id), st = EVENTS[id];
@@ -11030,7 +11073,7 @@ async function shareSearch(m){
   const { data, error } = await SB.rpc('member_search', { p_q: q });
   if (SHARE !== want || SHARE.q !== q) return;   // (typed on, or closed)
   SHARE.busy = false; SHARE.res = error ? [] : data || []; SHARE.msg = error ? 'Търсенето не успя: ' + error.message : '';
-  for (const u of SHARE.res) MEMBER_NAMES[u.id] = u.display_name;
+  memberSeen(SHARE.res);
   const st = EVENTS[String(m.id)], out = ((st && st.shares) || []).filter(x => USER && x.owner === USER.id);
   document.querySelectorAll('[data-evshare-res]').forEach(el => { el.innerHTML = shareResHtml(out); });
   if (SHARE.msg) document.querySelectorAll('.evshare .evf-err').forEach(el => { el.textContent = SHARE.msg; });
@@ -11807,12 +11850,12 @@ async function onAccountSubmit(form){
 let ADMIN_KEY = '';
 function renderAdmin(){
   const box = $('#adminBox');
-  const key = isAdmin() + '|' + USERS.map(u => u.id + (u.approved ? 1 : 0)).join(',');
+  const key = isAdmin() + '|' + USERS.map(u => u.id + (u.approved ? 1 : 0) + (u.avatar_url || '')).join(',');
   if (key === ADMIN_KEY && box.firstChild) return;
   ADMIN_KEY = key;
   if (!isAdmin()) { box.innerHTML = '<p class="muted">Само за администратори.</p>'; return; }
   const pending = USERS.filter(u => !u.approved && u.role !== 'admin');
-  const rows = u => `<tr><td><b>${esc(u.display_name || '—')}</b><div class="muted">${viaEbfuAddr(u.email) ? 'вход с ebfu.net' : esc(u.email || '')}</div><div class="muted">регистриран ${esc(fmtDay(Date.parse(u.created_at)))}</div></td>
+  const rows = u => `<tr><td><div class="uwho">${uav(u.id, u.display_name)}<div><b data-noi18n>${esc(u.display_name || '—')}</b><div class="muted">${viaEbfuAddr(u.email) ? 'вход с ebfu.net' : esc(u.email || '')}</div><div class="muted">регистриран ${esc(fmtDay(Date.parse(u.created_at)))}</div></div></div></td>
     <td>${u.role === 'admin' ? 'Администратор' : u.approved ? 'Одобрен' : '<b>Чака</b>'}</td>
     <td>${u.role === 'admin' ? '' : u.approved ? `<button class="small" data-approve="${esc(u.id)}" data-val="0">Отнеми</button>` : `<button class="small primary" data-approve="${esc(u.id)}" data-val="1">Одобри</button>`}</td></tr>`;
   box.innerHTML = `<div class="card"><h2>Членове</h2><p class="muted">${pending.length} чакат одобрение · общо ${USERS.length}</p>

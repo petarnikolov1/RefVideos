@@ -169,17 +169,19 @@ create policy "match user events: own or admin delete" on public.match_user_even
   using (created_by = (select auth.uid()) or (private.is_admin() and not private));
 
 -- finding members to share with: approved members only, by name (no addresses), not oneself
-create or replace function public.member_search(p_q text)
-returns table (id uuid, display_name text) language sql stable security definer set search_path = public as $$
-  select p.id, p.display_name from public.profiles p
+drop function if exists public.member_search(text);
+create function public.member_search(p_q text)
+returns table (id uuid, display_name text, avatar_url text) language sql stable security definer set search_path = public as $$
+  select p.id, p.display_name, p.avatar_url from public.profiles p
   where private.is_approved() and (p.approved or p.role = 'admin') and p.id <> auth.uid()
     and (coalesce(trim(p_q), '') = '' or p.display_name ilike '%' || replace(replace(replace(trim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%')
   order by lower(p.display_name) limit 30;
 $$;
--- members' names by id (whose notes were shared with me, whom I shared with)
-create or replace function public.member_names(p_ids uuid[])
-returns table (id uuid, display_name text) language sql stable security definer set search_path = public as $$
-  select p.id, p.display_name from public.profiles p where private.is_approved() and p.id = any(p_ids) limit 200;
+-- members' names and photos by id, for wherever a member's name is shown (migration member_photos_by_name)
+drop function if exists public.member_names(uuid[]);
+create function public.member_names(p_ids uuid[])
+returns table (id uuid, display_name text, avatar_url text) language sql stable security definer set search_path = public as $$
+  select p.id, p.display_name, p.avatar_url from public.profiles p where private.is_approved() and p.id = any(p_ids) limit 200;
 $$;
 revoke all on function public.member_search(text) from public, anon;
 revoke all on function public.member_names(uuid[]) from public, anon;
