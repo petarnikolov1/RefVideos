@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=6ccdf70a"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=1d017891"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -1936,20 +1936,20 @@
   @media (max-width:560px){ .vmanin .catrow{margin:14px 0} .vmanin .catrow input[type=text]{flex-basis:100%} .vmanin .catrow .small{min-height:44px} }
   #view-videos .intro{margin-top:8px}
   /* Кадри */
-  .vreels{position:relative;display:grid;margin-top:14px;border-radius:18px;overflow:hidden;isolation:isolate;color:#fff;
-    background:repeating-linear-gradient(90deg,var(--pitch-a) 0 56px,var(--pitch-b) 56px 112px);box-shadow:0 18px 34px -26px rgba(6,30,18,.9)}
-  .vrgo{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:112px;padding:18px 20px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
-  .vrline{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;stroke:rgba(255,255,255,.34);stroke-width:1.6;pointer-events:none}
-  .vrline .spot{fill:rgba(255,255,255,.5);stroke:none}
+  .vreels{margin-top:14px}
+  .vrgo{position:relative;display:flex;align-items:flex-end;gap:14px;width:100%;height:clamp(204px,34vw,340px);padding:16px 20px;border:0;border-radius:18px;overflow:hidden;isolation:isolate;background:#0f3a26;color:#fff;text-align:left;cursor:pointer;font:inherit;box-shadow:0 18px 34px -26px rgba(6,30,18,.9)}
+  .vrvid{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 40%;filter:saturate(.72) contrast(.9);pointer-events:none}
+  /* the green of the category tiles over it, a little lighter in the middle, so the play is still seen */
+  .vrgo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(28,102,62,.42) 0,rgba(24,92,56,.52) 48%,rgba(22,86,52,.88) 78%,rgba(22,86,52,.95) 100%)}
+  @media (prefers-color-scheme: dark){ .vrgo::before{background:linear-gradient(180deg,rgba(11,46,32,.42) 0,rgba(9,38,26,.54) 48%,rgba(8,34,24,.88) 78%,rgba(8,34,24,.95) 100%)} }
   .vrplay{flex:0 0 auto;width:56px;height:56px;border-radius:50%;background:#fff;color:#0f3a26;display:grid;place-items:center;box-shadow:0 6px 18px -6px rgba(0,0,0,.5);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
   .vrplay svg{width:24px;height:24px;margin-left:3px;fill:currentColor}
   .vrgo:hover .vrplay{transform:scale(1.07)}
-  .vrgo:focus-visible{outline:3px solid #fff;outline-offset:-6px;border-radius:18px}
-  .vrtx{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .vrgo:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .vrtx{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:56px}
   .vrtx b{font:800 34px/.95 var(--f-num);letter-spacing:.01em}
-  .vrtx span{font:500 14.5px/1.3 var(--f-body);color:rgba(255,255,255,.88)}
-  @media (max-width:560px){ .vrline{transform:translateX(32%)} }
-  @media (max-width:420px){ .vrgo{gap:12px;padding:16px} .vrplay{width:48px;height:48px} .vrtx b{font-size:30px} }
+  .vrtx span{font:600 15px/1.2 var(--f-body)}
+  @media (max-width:420px){ .vrgo{gap:12px;padding:13px 14px} .vrplay{width:44px;height:44px} .vrplay svg{width:20px;height:20px} .vrtx{min-height:44px} .vrtx b{font-size:30px} }
   /* the kinds of clips: tabs with a line under them */
   #vFilters{margin-top:6px}
   #vFilters .vsrc{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1.5px solid var(--line);margin-top:10px}
@@ -1972,7 +1972,6 @@
   /* the categories: the square photo tiles, two to a row on a phone; „Всички клипове“ first, as wide as two of them */
   #vCats .vcats{margin-top:26px}
   .vsh{margin:0 0 12px;font:800 26px/1 var(--f-num);letter-spacing:.005em}
-  #vReels .vsh{margin-top:22px}
   .vct.wide{grid-column:span 2}
   .vct.wide .vctb{aspect-ratio:2/1}
   .vct.wide .vctx b{font-size:clamp(26px,5vw,34px)}
@@ -4683,11 +4682,16 @@ function renderVideoFilters(){
   const n = k => `<span class="n">${k}</span>`;
   const cnt = {};
   inS.forEach(v => vCats(v).forEach(c => cnt[c] = (cnt[c] || 0) + 1));
-  // Моменти: one button plays the matches' moments one after another, on the grass
-  const moms = VIDEOS.filter(isAutoMom).length;
-  $('#vReels').innerHTML = approved() && !ev && !VSEL.open ? `<h2 class="vsh">Моменти</h2><div class="vreels">
-      <button class="vrgo" data-reels="all">${REEL_LINE}<span class="vrplay">${PLAY_ICON}</span>
-        <span class="vrtx"><b>${moms ? plural(moms, 'момент', 'момента') : 'Моменти'}</b><span>изберете мач и гледайте моментите му</span></span></button></div>` : '';
+  // Моменти: one button opens the rounds' moments; three situations play in it, without sound
+  // (the same element through redraws, so its video never starts over)
+  const reels = approved() && !ev && !VSEL.open;
+  if (!reels) $('#vReels').innerHTML = '';
+  else if (!$('#vReels .vrgo')) {
+    $('#vReels').innerHTML = `<div class="vreels"><button class="vrgo" data-reels="all">
+      <video class="vrvid" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true" poster="/video/moments.jpg${REEL_V}"></video>
+      <span class="vrplay">${PLAY_ICON}</span><span class="vrtx"><b>Моменти</b><span>Голове, картони и ВАР, кръг по кръг</span></span></button></div>`;
+    reelVideo($('#vReels .vrvid'));
+  }
   // (the admins only: the matches' events to make moments of)
   $('#vFilters').innerHTML = isAdmin() && ev ? `<button class="vcback" id="vEvBack" data-vsrc="" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Видео</button><h2 class="vsh vevh">Събития от мачовете</h2>` : '';
   $('#vRegion').innerHTML = '';
@@ -4712,7 +4716,24 @@ const allOpenHtml = k => `<section class="vcatopen" aria-label="Всички к�
 // the wide tile's picture: the pitch's halfway line and its penalty box, in chalk
 const CAT_PITCH = '<svg class="vcchalk" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2" aria-hidden="true"><path d="M0 18H34V82H0M0 36H12V64H0M34 38A14 14 0 0 1 34 62"/></svg>';
 const VREGION_SHORT = { bg: 'България', world: 'Свят' };
-const REEL_LINE = '<svg class="vrline" viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M318 -2V122"/><circle cx="318" cy="60" r="46"/><circle cx="318" cy="60" r="2.6" class="spot"/><path d="M402 22H376V98H402"/></svg>';
+const REEL_V = '?v=1';   // raise it when the clip changes: browsers keep it a day
+// the clip in the button „Моменти“: only while it is seen, and a still picture with reduced motion or data saving
+let REEL_IO = null;
+function reelPlay(){
+  const v = $('#vReels .vrvid'); if (!v) return;
+  const still = GATE_STILL.matches || !!(navigator.connection && navigator.connection.saveData);
+  if (still && v.getAttribute('src')) { v.removeAttribute('src'); v.load(); }   // back to the picture
+  if (still || !v._seen || document.hidden || REELS.open) { v.pause(); return; }
+  v.muted = true;
+  if (!v.getAttribute('src')) v.src = '/video/moments.mp4' + REEL_V;
+  const q = v.play(); if (q) q.catch(() => {});   // (Low Power Mode refuses: the picture stays)
+}
+function reelVideo(v){
+  if (REEL_IO) REEL_IO.disconnect();
+  REEL_IO = new IntersectionObserver(es => { v._seen = es[es.length - 1].isIntersecting; reelPlay(); }, { threshold: .15 });
+  REEL_IO.observe(v);
+}
+document.addEventListener('visibilitychange', reelPlay);
 // the clips of the gallery under their matches: a moment's match is the league's own (its score and round); an uploaded
 // clip goes by the match its member wrote (and its date); a clip with no match stands at the end
 const vMin = v => { const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(String(v.minutes || '')); return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 999; };
@@ -6457,6 +6478,7 @@ async function rlMark(key, at){
 function reelsOpen(mode, mid){
   if (!approved()) { toast('Кадрите са за одобрените членове.'); return; }
   Object.assign(REELS, { open: true, mode: mode || 'all', mid: '', page: !!mid, i: 0, n: 40, setup: null, pop: false, popNo: false, fbLoad: {} });
+  reelPlay();   // (the clip in the button waits under it)
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   seenLoad();
@@ -6494,7 +6516,7 @@ function rlView(v){
   rlPoolClear(); rlBuild(); rlPaint(); rlSheets();
 }
 const rlBack = () => REELS.page ? reelsClose() : rlList();
-function reelsClose(){ rrSay(''); REELS.solo = null; REELS.open = false; REELS.setup = null; REELS.pop = false; REELS.mid = ''; if (RL_IO) RL_IO.disconnect(); rlPoolClear(); rlPaint(); rlTell(); }
+function reelsClose(){ rrSay(''); REELS.solo = null; REELS.open = false; REELS.setup = null; REELS.pop = false; REELS.mid = ''; if (RL_IO) RL_IO.disconnect(); rlPoolClear(); rlPaint(); rlTell(); reelPlay(); }
 // a recording found by the archive's look: the slides waiting for it play
 function reelsFound(){
   if (!REELS.open) return;
@@ -8536,7 +8558,7 @@ document.addEventListener('click', e => {
   const i = show.parentElement.querySelector('input'), on = i.type === 'password';
   i.type = on ? 'text' : 'password'; show.textContent = on ? 'Скрий' : 'Покажи'; show.setAttribute('aria-pressed', on); i.focus();
 });
-GATE_WIDE.addEventListener('change', () => { gateVideo(); gateOver(); }); GATE_STILL.addEventListener('change', gateVideo);
+GATE_WIDE.addEventListener('change', () => { gateVideo(); gateOver(); }); GATE_STILL.addEventListener('change', gateVideo); GATE_STILL.addEventListener('change', reelPlay);
 // closed: back to the section one came from (the match, when it sent here to connect ebfu.net), else the news
 // the sign-in service's errors, in words for the member
 const AUTH_ERR = {
