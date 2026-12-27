@@ -2689,6 +2689,9 @@ function* clusterGen(arts){
       if (apart(F[i].rnd, F[j].rnd)) s *= 0.3;
       if (apart(F[i].divs, F[j].divs)) s *= 0.6;
       if (phase[i] && phase[j] && phase[i] !== phase[j] && F[i].pair === F[j].pair) s *= 0.3;   // a match's build-up and its result
+      // one is certainly football here, the other abroad ("Гасперини: Наказанието ми е твърде сурово", "Лудогорец обеща
+      // сурово наказание за Сон"): only nearly the same words make them one story
+      if (s > 0.08 && s < 0.5 && artSure(arts[i]) && artSure(arts[j]) && artSure(arts[i]) !== artSure(arts[j])) s *= 0.3;
       if (sameMatch) s = Math.max(s, 0.5);
       if (s > 0.08) { nb[i].set(j, s); nb[j].set(i, s); }
     }
@@ -3972,8 +3975,13 @@ const storyClubs = s => s._clubs || (s._clubs = new Set(s.arts.flatMap(a => a.cl
 // Спортинг with a Bulgarian-sounding headline, "Arda Güler" read as Арда Кърджали.) Each headline is read in turn:
 //   1. a Bulgarian club or the national team → Новини
 //   2. a foreign club, a foreign competition, or the search already put it in the World → Свят
-//   3. БФС, the Bulgarian leagues and cups, a derby, the regional football → Новини
-//   4. a foreign country, УЕФА or ФИФА → Свят;  nothing of the kind → Новини
+//   3. БФС, the Bulgarian leagues and cups, the regional football → Новини
+//   4. a foreign country, УЕФА or ФИФА → Свят
+//   5. a derby → Новини;  a foreign outlet, the outlet's own section ("football-sviat"), a name in Latin letters → Свят
+//   6. the description, by the same rules;  then a Bulgarian town, a Bulgarian name, "у нас"… → Новини
+// and what shows nothing Bulgarian is Свят: Новини is only what is certainly Bulgarian. (It used to be the other way round,
+// and "CODM Meknes vs Maghreb Fès" or "Киву избухна" was in Новини because nothing in it was known to be foreign.) A
+// Bulgarian who plays or coaches abroad ("Мардин … Здравко Димитров с жълт картон") is Свят, by the club's name;
 // and the story goes where most of its headlines go (its leading headline counts twice; a tie goes with it).
 let SIDE_RX = null;
 function sideRx(){
@@ -3996,9 +4004,15 @@ function sideRx(){
     'Ал[ -]Итихад', 'Ал[ -]Ахли', 'Ал[ -]Шабаб', 'Ал[ -]Етифак', 'Ал[ -]Кадисия', 'Фламенго', 'Палмейрас', 'Коринтианс', 'Сао Пауло', 'Флуминензе', 'Ботафого', 'Гремио',
     'Бока Хуниорс', 'Ривър Плейт', 'Индепендиенте', 'Абърдийн', 'Хибърниън', 'АЗ Алкмаар', 'Твенте', 'Утрехт', 'Башакшехир', 'Витория Гимараеш',
     'Пачука', 'Чивас', 'Гуадалахара', 'Монтерей', 'Тигрес', 'Крус Асул', 'Толука', 'Пумас', 'Сантос Лагуна', 'Клуб Америка',
-    '\\p{Lu}\\p{Ll}+ Юнайтед', '\\p{Lu}\\p{Ll}+ Таун', 'Роувърс', 'Уондърърс', 'Албиън'].map(n => n + '\\p{L}{0,3}');
+    '\\p{Lu}\\p{Ll}+ Юнайтед', '\\p{Lu}\\p{Ll}+ Таун', 'Роувърс', 'Уондърърс', 'Албиън',
+    // where Bulgarians play and coach, and more of Europe
+    '\\p{Lu}\\p{Ll}+спор', 'Мардин', 'Коджаели', 'Газиантеп', 'Касъмпаша', 'Гьозтепе', 'Истанбул', 'Динамо \\p{Lu}\\p{Ll}+', 'Арис Солун', 'Ираклис', 'Волос', 'ОФИ', 'Левадиакос',
+    'АЕЛ', 'Аполон Лимасол', 'Крайова', 'Петролул', 'Рапид Букурещ', 'Войводина', 'Висла', 'Погон', 'Шльонск', 'Гурник', 'Ягелония', 'Астана', 'Кайрат', 'Актобе', 'Мъдъруел', 'Хартс',
+    'Ещорил', 'Фамаликао', 'Неймеген', 'Цволе', 'Хееренвеен', 'Гронинген', 'Лавал', 'Дюнкерк', 'Хихон', 'Депортиво', 'Малага', 'Леганес', 'Кадис', 'Палермо', 'Сампдория', 'Бари'].map(n => n + '\\p{L}{0,3}');
   // the leagues and cups abroad by their Bulgarian names
-  const leagues = ['Висшата лига', 'Чемпиъншип', 'Ередивизи\\p{L}*', 'Примейра лига', 'Лига 1', 'Копа дел Рей', 'ФА Къп', 'Купата на (?:Англия|Испания|Италия|Германия|Франция|Лигата)',
+  const leagues = ['Висшата лига', 'Чемпиъншип', 'Ередивизи\\p{L}*', 'Примейра лига', 'Лига 1', 'Копа дел Рей', 'ФА Къп', 'Трофея на ЕФЛ', 'ШЛ(?!\\p{L})', 'Дербито на (?:Рим|Милано|Мадрид|Италия|Турция|Лондон|Манчестър|Глазгоу|Белград)',
+    'дербито на (?:Рим|Милано|Мадрид|Италия|Турция|Лондон|Манчестър|Глазгоу|Белград)', '(?:мадридск|миланск|римск|лондонск|торинск|каталунск|истанбулск|белградск|глазгоуск)\\p{L}+ дерби',
+    '(?:Първа|Втора|Трета) (?:лига|дивизия) на (?!България|БФС)\\p{Lu}\\p{L}+', 'Купата на (?:Англия|Испания|Италия|Германия|Франция|Лигата)',
     'МЛС', 'MLS', '(?:Копа )?Либертадорес', 'Саудитск\\p{L}+ (?:Про )?лига'];
   // people of the football abroad, read only when nothing in the headline is Bulgarian ("Почетино приветства…", "Рой Кийн:
   // Енцо Фернандес беше в засада", "Бруно Фернандеш изригна"), and the like ("Тръмп", "в Сицилия", "Топ 5 на Европа")
@@ -4015,21 +4029,40 @@ function sideRx(){
     'Конате', 'Кайседо', 'Кукурея', 'Жоао Педро', 'Делап', 'Мбемо', 'Шешко', 'Мейну', 'Онана', 'Мусиала', 'Олисе', 'Валверде', 'Хюсен', 'Тчуамени', 'Камавинга',
     'Тюрам', 'Барела', 'Чалханоглу', 'Леао', 'Пулишич', 'Влахович', 'Лукаку', 'Де Бройне', 'Мактоминей', 'Дибала', 'Гризман', 'Обамеянг', 'Ендрик', 'Арда Гюлер',
     'Сам Бароут', 'Джарет Джилет', 'Андрю Мадли', 'Робърт Джоунс', 'Томас Брамъл', 'Томас Франк', 'Емери', 'Ман Сити', 'Канонирите', 'Гражданите',
-    '[Чч]ервените дяволи', 'Галактиците', '[Бб]лаугранас', '[Сс]тарата госпожа'];
+    '[Чч]ервените дяволи', 'Галактиците', '[Бб]лаугранас', '[Сс]тарата госпожа',
+    'Киву', 'Де Дзерби', 'Гасп', 'Кансело', 'Чуамени', 'Кедира', 'Кимих', 'Коло Муани', 'Ериксен', 'Клинсман', 'Масимо Бусака', 'Бусака', 'Жерар Мартин', 'Ансу Фати'];
+  // …and what is certainly Bulgarian without a club, a league or БФС in it, read last of all: a town, "у нас", the short
+  // names of the clubs, a name in -ов, -ев, -ски, and the foreigners of the clubs here
+  const bgWords = ['Локо', 'Локомотив', '„?Сините“?', '"Сините"', '"Армията"', '„?Армията“?', '„?[Жж]елезничари\\p{L}*', '[Сс]мърфове\\p{L}*', 'Градския', '[„"]?Тича[“"]?', 'Лаута', 'Надежда', '[Ее]тър\\p{L}*',
+    '[Рр]од(?:ен|ни|ния|ният|ната|но|ното|ните)', '[Нн]аш(?:а|и|ият|ата|ите)?', '[Уу] нас', '[Бб]ългар\\p{L}*', 'България', '[Вв]ечното', 'Bethub', 'BETHUB', 'EFBET', 'MR BIT', 'MrBit', 'Гонзо',
+    'Русе', 'Варна', 'Бургас', 'София', '[Сс]толичн\\p{L}*', 'Пловдив', '[Пп]ловдивск\\p{L}*', '[Вв]арненск\\p{L}*', '[Бб]ургаск\\p{L}*', '[Рр]усенск\\p{L}*', '[Сс]офийск\\p{L}*',
+    '[Бб]лагоевградск\\p{L}*', 'Благоевград', 'Стара Загора', 'Нова Загора', 'Плевен', 'Сливен', 'Добрич', 'Шумен', 'Перник', 'Хасково', 'Ямбол', 'Пазарджик', 'Враца', 'Габрово', 'Асеновград', 'Видин',
+    'Казанлък', 'Кюстендил', 'Кърджали', 'Димитровград', 'Търговище', 'Ловеч', 'Силистра', 'Разград', 'Дупница', 'Смолян', 'Петрич', 'Самоков', 'Сандански', 'Лом', 'Карлово', 'Велинград', 'Троян',
+    'Свищов', 'Ботевград', 'Симитли', 'Павликени', 'Девня', 'Лясковец', 'Горна Оряховица', 'Г\\. Оряховица', 'Търново', 'Созопол', 'Поморие', 'Съединение', 'Цалапица', 'Бистрица', 'Куклен', 'Мездра',
+    'Гигант', 'Олимпик', 'Бутово', 'Плетена', 'Сатовча', 'Гоце Делчев', '(?:Юго|Северо)(?:запад|изток)\\p{L}*',
+    'Фрейташ', 'Макун', 'Веласкес', 'Йовичевич', 'Косич', 'Сангаре', 'Гиздол', 'Педро Оливейра', 'Орела', 'Йосифов', 'Карик', 'Сенси', 'Бала', 'Сон', 'Куртулуш', 'Ахмед Ахмед', 'Трефолони', 'предварителен кръг на Купата'];
+
   const latin = Object.values(BG_LATIN);
   SIDE_RX = {
     foreign: CS([...clubs, ...more, ...leagues]),
     people: CS(people),
+    bgWords: CS(bgWords),
+    // a Bulgarian family name after a first name, or alone before ":" ("Тунчев: …", "Никола Кочев", "Геро Писков")
+    bgNames: /(?<![\p{L}])\p{Lu}\p{Ll}{2,}(?:ов|ев|ова|ева|ски|ска|шки|чки|чка|лиев)(?![\p{L}])/u,
+    // the club or the referees abroad: names in Latin letters, except the words Bulgarian headlines use
+    latin: /(?<![\p{L}\p{N}.])(?!(?:VAR|Hawk|Eye|EFBET|Efbet|MrBit|MR|BIT|Mr|Bit|BETHUB|Bethub|PRO|Pro|CUP|Cup|TribunaPlovdiv|Facebook|Moreto|Fakti|Gong|Sportal|Blitz|Football|All|Winbet|WINBET|Diema|DIEMA|Max|MAX|Sport|BG|Live|LIVE|Bulgaria)(?![\p{L}]))[A-ZÀ-Þ][a-zß-ÿ]{2,}(?![\p{L}]*\.(?:bg|com|net))/u,
     nations: CS(nations),
     bgLatin: new RegExp('(?<![\\p{L}])(?:' + latin.join('|') + ')(?![\\p{L}])', 'u'),
     abroad: /(?<![\p{L}])(?:[Шш]ампионск(?:а|ата)\s+лига|[Лл]ига(?:та)?\s+Европа|[Лл]ига(?:та)?\s+на\s+конференциите|[Кк]онферентн\p{L}*\s+лига|[Лл]ига(?:та)?\s+на\s+нациите|[Сс]ветовн(?:о|ото)(?:\s+(?:клубно\s+)?първенство)?(?![\p{L}])|[Мм]ондиал\p{L}*|Евро\s?20\d\d|[Ее]вропейско(?:то)?\s+първенство|Премиър\s+лийг\p{L}*|Ла\s+Лига|Серия\s+А(?![\p{L}])|Бундеслиг\p{L}*|Копа\s+Америка|[Сс]уперкупа(?:та)?\s+на\s+(?:Европа|УЕФА)|[Кк]лубно(?:то)?\s+световно|в\s+чужбина|в\s+Европа|международн\p{L}*\s+(?:назначени|наряд)\p{L}*|(?:испанск|италианск|английск|германск|френск|португалск|турск|гръцк|румънск)\p{L}*\s+(?:(?:първ|втор|трет)\p{L}*\s+)?(?:дивизи|лига|първенств)\p{L}*)/u,
-    home: /(?<![\p{L}])(?:БФС|[Сс]ъдийск(?:ата)?\s+комисия|[Дд]исциплинарн(?:ата)?\s+комисия|СК\s+на\s+БФС|ДК\s+на\s+БФС|efbet|ЕФБЕТ|MrBit|[Пп]ърва(?:та)?\s+лига|[Вв]тора(?:та)?\s+лига|[Тт]рета(?:та)?\s+лига|(?:Супер)?[Кк]упа(?:та)?\s+на\s+България|[Оо]бластн\p{L}*|[АБ]\s+ОФГ|ОФГ|аматьорск\p{L}*|[Ее]литн\p{L}*\s+(?:юношеск\p{L}*\s+)?група|[Дд]ерби(?:то)?|Колежа|Герена|„?Васил Левски“?|[Чч]ужд\p{L}*\s+(?:съди|рефер|арбит)\p{L}*)/u,
+    home: /(?<![\p{L}])(?:БФС|[Сс]ъдийск(?:ата)?\s+комисия|[Дд]исциплинарн(?:ата)?\s+комисия|СК\s+на\s+БФС|ДК\s+на\s+БФС|efbet|ЕФБЕТ|MrBit|[Пп]ърва(?:та)?\s+лига|[Вв]тора(?:та)?\s+лига|[Тт]рета(?:та)?\s+лига|(?:Супер)?[Кк]упа(?:та)?\s+на\s+България|[Оо]бластн\p{L}*|[АБ]\s+ОФГ|ОФГ|аматьорск\p{L}*|[Ее]литн\p{L}*\s+(?:юношеск\p{L}*\s+)?група|Колежа|Герена|„?Васил Левски“?|[Чч]ужд\p{L}*\s+(?:съди|рефер|арбит)\p{L}*)/u,
     // (a foreigner on the pitch: "Кабаков изгони израелец"; not a foreign referee, who is named with the match he refs)
     weak: /(?<![\p{L}])(?:УЕФА|ФИФА|IFAB|UEFA|FIFA|[Ии]зраел(?:ец|ци|тянин)|[Аа]нгличан(?:ин|и)|[Ии]спан(?:ец|ци)|[Ии]талиан(?:ец|ци)|[Гг]ерман(?:ец|ци)|[Фф]ранцуз(?:ин|и)|[Пп]ортугал(?:ец|ци)|[Хх]оланд(?:ец|ци)|[Бб]разил(?:ец|ци)|[Аа]ржентин(?:ец|ци))(?![\p{L}])/u,
     // Bulgaria's national teams: their nicknames; "България – Исландия", "мача на България"; with the national teams' tag,
     // "България" except "в България" and "съдия номер едно на България"; and, last of all, "националния отбор"
-    nat: /(?<![\p{L}])(?:[Нн]ационалите|[Тт]рикольорите|„?[Лл]ъвовете“?|Bulgaria|[Нн]ационал\p{L}*\s+отбор\p{L}*\s+на\s+България|България\s+(?:U|до\s*)\d\d|(?:мач|срещ|двубо|победа|загуба|равен|домакинств|гостуван|квалификаци)\p{L}*\s+(?:на|за|с|срещу)\s+България)(?![\p{L}])/u,
+    nat: /(?<![\p{L}])(?:[Нн]ационалите|[Тт]рикольорите|Bulgaria|[Нн]ационал\p{L}*\s+отбор\p{L}*\s+на\s+България|България\s+(?:U|до\s*)\d\d|(?:мач|срещ|двубо|победа|загуба|равен|домакинств|гостуван|квалификаци)\p{L}*\s+(?:на|за|с|срещу)\s+България)(?![\p{L}])/u,
     natPair: new RegExp('(?<![\\p{L}])(?:България\\s*(?:[-–—:]|и|срещу|с)\\s*(?:' + nations.join('|') + ')|(?:' + nations.join('|') + ')\\s*(?:[-–—:]|и|срещу|с)\\s*България)(?![\\p{L}])', 'u'),
+    lions: /(?<![\p{L}])[Лл]ъвовете(?![\p{L}])/u,      // (Bulgaria's, or Спортинг's)
+    derby: /(?<![\p{L}])[Дд]ерби(?:то|та|тата)?(?![\p{L}])/u,
     bgName: /(?<![\p{L}])България(?![\p{L}])/u,
     notNat: /(?:(?<![\p{L}])[ВвУу]\s+България|(?:[Сс]ъди|[Рр]ефер|[Аа]рбит|[Фф]утбол|[Шш]ампионат|[Пп]ървенств)\p{L}*(?:\s+\S+){0,3}\s+на\s+България)(?![\p{L}])/u,
     natAny: /(?<![\p{L}])[Нн]ационал\p{L}*\s+отбор\p{L}*(?![\p{L}])/u,
@@ -4047,8 +4080,9 @@ function textFeed(text, a){
   if (CLUBS.some(c => c.re.test(t)) || X.bgLatin.test(t) || X.nat.test(text) || X.natPair.test(text)
     || (natTag && X.bgName.test(text) && !X.notNat.test(text))) return 'bg';
   if ((a && (a.scope === 'world' || (a.comps || []).length)) || X.foreign.test(t) || X.abroad.test(text)) return 'world';
-  if (X.home.test(text) || X.natAny.test(text)) return 'bg';
+  if (X.home.test(text) || X.natAny.test(text) || X.lions.test(text)) return 'bg';
   if (X.nations.test(t) || X.weak.test(text)) return 'world';
+  if (X.derby.test(text) && !X.people.test(t)) return 'bg';
   // "Съперникът на ЦСКА излъчен след огромен скандал": a Bulgarian club only as someone's rival is football abroad
   if (rival) return 'world';
   return '';
@@ -4056,15 +4090,34 @@ function textFeed(text, a){
 // a headline (and description) that says nothing either way: the people and places of the football abroad (the news
 // search's own division is no help here: it put "Почетино приветства…" in efbet Лига and "Ираола се ядоса" in the Cup)
 const worldHint = a => sideRx().people.test(teamText(String(a.title || '') + ' \n ' + (a.desc || a.descr || ''))) ? 'world' : '';
-// '' when neither the headline nor the description says: such an article goes where the rest of its story goes
-const artSure = a => a._sure !== undefined ? a._sure : (a._sure = textFeed(String(a.title || ''), a) || textFeed(String(a.desc || a.descr || '')) || worldHint(a));
-const artFeed = a => a._feed || (a._feed = artSure(a) || 'bg');
+// where the article comes from: an outlet that isn't Bulgarian (懂球帝 publishes machine translations of football from
+// everywhere), and the section of the outlet's own address ("gong.bg/football-sviat/ispania/…")
+const RX_SRC_ABROAD = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]|^All Football$/u;
+const RX_SEC_WORLD = /^https?:\/\/[^/]+\/(?:[^/]+\/)?(?:football-sviat|futbol-svqt|world-football|svetoven-futbol|evropeyski-futbol|bulgarians-abroad)/i;
+const RX_SEC_BG = /^https?:\/\/[^/]+\/(?:[^/]+\/)?(?:bg-football|bgfootball|futbol-bulgaria|bg-futbol|parva-liga|vtora-liga|96-footballbulgaria|294-a-grupa)\//i;
+function sourceHint(a){
+  if (RX_SRC_ABROAD.test(a.src || '') || RX_SEC_WORLD.test(a.link || '')) return 'world';
+  return RX_SEC_BG.test(a.link || '') ? 'bg' : '';
+}
+const latinHint = a => sideRx().latin.test(String(a.title || '')) ? 'world' : '';
+// (БФС's own site and the towns' papers write about the football here; "Бивш нападател на ЦСКА стана съдия" is a referee here)
+const RX_SRC_HOME = /Български Футболен Съюз|^(?:bfunion|Утро|Вестник (?:Борба|СТРУМА)|вестник Струма|Струма|Вяра|marica|Марица|Plovdiv|Пловдив|TribunaPlovdiv|Под Тепето|TrafficNews|Burgas|Varna|Moreto|Petel|Янтра|Rousse|Русе|DUNAVMOST|Кворум|Haskovo|Илинден)/iu;
+const bgHint = a => {
+  const X = sideRx(), title = String(a.title || ''), t = title + ' \n ' + (a.desc || a.descr || '');
+  return RX_SRC_HOME.test(a.src || '') || X.bgWords.test(t) || X.bgNames.test(t) || (RX_REFWORD.test(title) && CLUBS.some(c => c.re.test(title))) ? 'bg' : '';
+};
+// '' when nothing says so for certain: such an article goes where the rest of its story goes; a story with nothing certain
+// is in Новини only with something Bulgarian in it (bgHint)
+const artSure = a => a._sure !== undefined ? a._sure : (a._sure = textFeed(String(a.title || ''), a) || sourceHint(a) || latinHint(a)
+  || textFeed(String(a.desc || a.descr || '')) || worldHint(a));
+const artFeed = a => a._feed || (a._feed = artSure(a) || bgHint(a) || 'world');
 // a story: what most of its articles say ("Революция във футболa: …чалъндж картон" twice, once with the description that
 // it is the U17 World Cup in Qatar, once without one: the World tab)
 function storySide(s){
   if (s.side) return s.side;
   let bg = 0, world = 0;
   for (const a of s.arts) { const f = artSure(a), w = a === s.rep ? 2 : 1; if (f === 'bg') bg += w; else if (f) world += w; }
+  if (!bg && !world) return (s.side = s.arts.some(a => artFeed(a) === 'bg') ? 'bg' : 'world');
   return (s.side = bg > world ? 'bg' : world > bg ? 'world' : artFeed(s.rep));
 }
 function filteredStories(){
