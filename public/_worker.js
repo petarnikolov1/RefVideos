@@ -1344,9 +1344,21 @@ async function ebfuMainRead(session, diag, how) {
 const EBFU_PHOTO_SKIP = /logo|icon|\.svg|header|calendar|refereeLast|addRDoclad|Doclad|shirt|kit|playerBackground|bg\.|background|flag|teamLogo/i;
 export function ebfuPhotoSrc(html) {
   const top = String(html).split(/Предстоящи събития|Последна среща/)[0];
-  const srcs = [...top.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi)].map(m => decodeEntities(m[1])).filter(s => !EBFU_PHOTO_SKIP.test(s) && !/^data:/i.test(s));
+  const srcs = ebfuPics(top).filter(s => !EBFU_PHOTO_SKIP.test(s) && !/^data:/i.test(s));
   const best = srcs.find(s => /referee|photo|avatar|user|profile|people|person|member|ref/i.test(s)) || srcs.find(s => /\.(jpe?g|png|webp)(\?|$)/i.test(s)) || '';
-  return best ? new URL(best, EBFU_MAIN).toString() : '';
+  return best ? new URL(best, EBFU_MAIN).toString() : ebfuPhotoOfCrew(html);
+}
+// every picture's address in a piece of the page: <img> (any quotes, or put off with data-src) and CSS backgrounds
+const ebfuPics = html => [...String(html).matchAll(/<img\b[^>]*?\s(?:data-)?src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))|url\(\s*(?:&quot;|["'])?([^"')&]+)/gi)].map(m => decodeEntities(m[1] || m[2] || m[3] || m[4]).trim()).filter(Boolean);
+// no photo at the top: the one beside the member's own name in the referees' team of a coming match, when exactly one
+// name there is theirs (first and last name; the team's cards have the middle name too)
+function ebfuPhotoOfCrew(html) {
+  const ends = n => { const w = String(n || '').toLowerCase().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + ' ' + w[w.length - 1] : ''; };
+  const me = ends((String(html).split(/Предстоящи събития|Последна среща|НАРЯД/)[0].match(NAME_RE) || [])[1]);   // (above the matches: only their own name is there)
+  if (!me) return '';
+  const main = ebfuMain(html), mine = (main.coming || []).map(c => c.people.filter(p => ends(p.name) === me)).filter(l => l.length === 1).map(l => l[0]);
+  if (new Set(mine.map(p => p.name.toLowerCase())).size !== 1) return '';
+  return (mine.find(p => p.photo && !EBFU_PHOTO_SKIP.test(p.photo)) || {}).photo || '';
 }
 async function ebfuPhotoRead(session, diag) {
   if (!session) return { ok: false, error: 'Connect ebfu.net first.' };
@@ -1354,7 +1366,8 @@ async function ebfuPhotoRead(session, diag) {
   const pg = await ebfuFetch(EBFU_MAIN, jar, { keepSession: true }, diag);
   if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
   const src = ebfuPhotoSrc(pg.text);
-  if (!src) return { ok: false, none: true, error: 'No photo on ebfu.net.', shape: ebfuShape(pg.text.split(/Предстоящи събития/)[0], 3000) };
+  if (!src) return { ok: false, none: true, error: 'No photo on ebfu.net.',
+    shape: 'pictures: ' + ebfuPics(pg.text.split(/Предстоящи събития/)[0]).map(s => s.replace(/[?#].*$/, '').replace(/\d{3,}/g, 'N').slice(0, 120)).join(' ') + ' | ' + ebfuShape(pg.text.split(/Предстоящи събития/)[0].replace(/<svg\b[\s\S]*?<\/svg>/gi, ''), 2500) };
   if (!/^https:\/\/(www\.)?ebfu\.net\//i.test(src) || isStartPage(src)) return { ok: false, error: 'The photo is not on ebfu.net.' };
   const r = await fetch(src, { headers: { ...BROWSER_HEADERS, Accept: 'image/*', Cookie: jarStr(jar), Referer: EBFU_MAIN }, redirect: 'manual', signal: AbortSignal.timeout(10000) });
   const type = (r.headers.get('content-type') || '').split(';')[0].trim();
