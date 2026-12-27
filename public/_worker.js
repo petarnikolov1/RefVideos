@@ -858,7 +858,15 @@ function findFunction(name, sources) {
 
 // a login page is either a classic form or ebfu.net's script login (loginUser() → loginUser.php)
 const isLoginPage = (html, url) => !!findLoginForm(html, url) || /loginUser\s*\(|loginUser\.php/i.test(html);
-const NAME_RE = /<(?:h[1-6]|span|div|b|strong|p|td|a)[^>]*>\s*([А-Я][а-я]+ [А-Я][а-я]+)\s*</;
+const NAME_RE = /<(?:h[1-6]|span|div|b|strong|p|td|a)[^>]*>\s*([А-Я][а-я]+(?:-[А-Я][а-я]+)?\s+[А-Я][а-я]+(?:-[А-Я][а-я]+)?)\s*(?=<)/g;
+// the member's own name on ebfu.net's page: the first "Име Фамилия" above the matches that is no role or menu word
+// ("Главен Съдия", "Видео Архив"); below that line the names are other people's
+const NOT_NAME = /(?:^|\s)(?:главен|четвърти|резервен|асистент|съди[а-я]*|наблюдател[а-я]*|делегат[а-я]*|комисар|видео|архив|лига|купа|събити[ея]|срещ[аи]|история|календар|настройки|профил|изход|вход|мач(?:ове)?|начало|новини|документи?|доклади?|сезон|група|отбори?|първ[аио]|втор[аио]|трет[аио]|футбол[а-я]*|българск[а-я]+|добре)(?=\s|$)/i;
+export function ebfuName(html) {
+  const top = String(html).split(/Предстоящи събития|Последна среща|НАРЯД/)[0];
+  for (const m of top.matchAll(NAME_RE)) { const n = m[1].replace(/\s+/g, ' '); if (!NOT_NAME.test(n)) return n; }
+  return '';
+}
 
 async function ebfuLogin(username, password, diag) {
   if (!username || !password) return { ok: false, error: 'Enter your ebfu.net username and password.' };
@@ -883,7 +891,7 @@ async function ebfuLogin(username, password, diag) {
     const msg = (res.notices || [])[0] || (text.match(/[^.!?]{0,80}(?:грешн|невалид|неправил|заключ|блокир|опит)[^.!?]{0,80}/i) || [])[0];
     return { ok: false, error: msg ? 'ebfu.net says: ' + msg.trim() : 'ebfu.net did not accept the login.', inspect: summarizePage(res.text, res.url) };
   }
-  const name = (res.text.match(NAME_RE) || [])[1] || '';
+  const name = ebfuName(res.text);
   return { ok: true, session: jarStr(jar), name, landing: maskUrl(res.url) };
 }
 
@@ -999,7 +1007,7 @@ async function scriptLogin(first, jar, username, password, diag) {
   // the real test: a page of the logged-in site (where the login script sent us, else the video archive's menu)
   const check = landing || await ebfuFetch(EBFU_ARCHIVE, jar, { referer: first.url }, diag);
   if (!isLoginPage(check.text, check.url)) {
-    const name = ((landing || check).text.match(NAME_RE) || check.text.match(NAME_RE) || [])[1] || '';
+    const name = ebfuName((landing || check).text);
     return { ok: true, session: jarStr(jar), name, landing: maskUrl((landing || check).url), width: EBFU_WIDTH };
   }
   const says = [];
@@ -1354,7 +1362,7 @@ const ebfuPics = html => [...String(html).matchAll(/<img\b[^>]*?\s(?:data-)?src\
 // name there is theirs (first and last name; the team's cards have the middle name too)
 function ebfuPhotoOfCrew(html) {
   const ends = n => { const w = String(n || '').toLowerCase().split(/\s+/).filter(Boolean); return w.length > 1 ? w[0] + ' ' + w[w.length - 1] : ''; };
-  const me = ends((String(html).split(/Предстоящи събития|Последна среща|НАРЯД/)[0].match(NAME_RE) || [])[1]);   // (above the matches: only their own name is there)
+  const me = ends(ebfuName(html));
   if (!me) return '';
   const main = ebfuMain(html), mine = (main.coming || []).map(c => c.people.filter(p => ends(p.name) === me)).filter(l => l.length === 1).map(l => l[0]);
   if (new Set(mine.map(p => p.name.toLowerCase())).size !== 1) return '';
@@ -1365,8 +1373,8 @@ async function ebfuPhotoRead(session, diag) {
   const jar = jarFrom(session);
   const pg = await ebfuFetch(EBFU_MAIN, jar, { keepSession: true }, diag);
   if (pg.toIndex || isLoginPage(pg.text, pg.url)) return { ok: false, expired: true, error: 'The ebfu.net session has expired. Connect again.' };
-  const src = ebfuPhotoSrc(pg.text);
-  if (!src) return { ok: false, none: true, error: 'No photo on ebfu.net.',
+  const src = ebfuPhotoSrc(pg.text), name = ebfuName(pg.text);
+  if (!src) return { ok: false, none: true, name, error: 'No photo on ebfu.net.',
     shape: 'pictures: ' + ebfuPics(pg.text.split(/Предстоящи събития/)[0]).map(s => s.replace(/[?#].*$/, '').replace(/\d{3,}/g, 'N').slice(0, 120)).join(' ') + ' | ' + ebfuShape(pg.text.split(/Предстоящи събития/)[0].replace(/<svg\b[\s\S]*?<\/svg>/gi, ''), 2500) };
   if (!/^https:\/\/(www\.)?ebfu\.net\//i.test(src) || isStartPage(src)) return { ok: false, error: 'The photo is not on ebfu.net.' };
   const r = await fetch(src, { headers: { ...BROWSER_HEADERS, Accept: 'image/*', Cookie: jarStr(jar), Referer: EBFU_MAIN }, redirect: 'manual', signal: AbortSignal.timeout(10000) });
@@ -1375,7 +1383,7 @@ async function ebfuPhotoRead(session, diag) {
   const buf = new Uint8Array(await r.arrayBuffer());
   if (buf.length > 3 * 1024 * 1024) return { ok: false, error: 'The photo is too large.' };
   let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-  return { ok: true, type, data: btoa(bin), session: jarStr(jar) };
+  return { ok: true, name, type, data: btoa(bin), session: jarStr(jar) };
 }
 
 

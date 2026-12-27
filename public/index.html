@@ -4649,7 +4649,7 @@ function renderVideos(){
     VPlayer.stopPreview();
     if (!VSEL.open) { LAST_Q = []; $('#videoList').innerHTML = ''; renderBulk(); return; }
     const vids = VIDEOS.filter(v => vMatch(v, VSEL) && (!vq.keys.length || (cl => vq.keys.every(k => cl.has(k)))(clubsOfText([v.match, v.title].join(' \n '))))
-      && (!text || norm([v.title, v.match, v.description, v.minutes, v.uploader_name, ...(CUTS[v.id] || []).flatMap(c => [c.title, c.note]),
+      && (!text || norm([v.title, v.match, v.description, v.minutes, uname(v.uploaded_by, v.uploader_name), ...(CUTS[v.id] || []).flatMap(c => [c.title, c.note]),
       ...[...vCats(v)].map(catName)].join(' ')).includes(text)));
     // the clips stand together under their match (its score and round, how many clips), the newest match first;
     // inside a match they go by the minute, so a match plays from its kick-off on
@@ -7489,7 +7489,7 @@ const Forum = (() => {
   /* ───────────── the page ───────────── */
   function match(p, q){
     if (!q) return true;
-    return norm([p.title, p.body, p.author_name, ...(p.files || []).map(f => f.name), ...(p.links || [])].join(' ')).includes(q);
+    return norm([p.title, p.body, uname(p.user_id, p.author_name), ...(p.files || []).map(f => f.name), ...(p.links || [])].join(' ')).includes(q);
   }
   function render(){
     const box = $('#forumBox'); if (!box) return;
@@ -8727,7 +8727,7 @@ try { localStorage.removeItem('bgRefWatch.ebfuUser'); } catch (e) { /* no storag
 // just connected: the first time the member is approved, and from then on signs in only with ebfu.net (the address changed: read anew)
 async function ebfuLinked(j){
   if (j.only && !viaEbfuAddr(USER.email)) { const { data } = await SB.auth.refreshSession(); if (data && data.user) USER = data.user; }
-  if (j.approved || j.only) await reloadProfile();
+  if (j.approved || j.only || j.named) await reloadProfile();
 }
 const ebfuOnlyNote = () => USER && !viaEbfuAddr(USER.email) && !hasAdmin() ? '<p class="gnote">След свързването влизате в сайта само с ebfu.net, а снимката ви идва оттам.</p>' : '';
 async function reloadProfile(){
@@ -9855,6 +9855,16 @@ async function avSave(blob, src){
   if (PROFILE) Object.assign(PROFILE, { avatar_url: url, avatar_src: src });
   renderNav(); ACC_KEY = ''; if (VIEW === 'account') renderAccount(true);
 }
+// the name on ebfu.net is the member's name here: when they differ, the ebfu-auth function reads it from ebfu.net itself and saves it
+async function ebfuNamed(name){
+  if (!name || !EBFU || !PROFILE || PROFILE.display_name === name) return;
+  try {
+    const { data } = await SB.auth.getSession(), jwt = data.session && data.session.access_token; if (!jwt) return;
+    const r = await fetch(SB_CONF.url + '/functions/v1/ebfu-auth', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_CONF.key, Authorization: 'Bearer ' + jwt }, body: JSON.stringify({ rename: true, session: EBFU.session }) });
+    const j = await r.json();
+    if (j.ok && j.named) await reloadProfile();
+  } catch (e) { log('name from ebfu.net: ' + (e.message || e)); }
+}
 let AV_TRY = 0, EBFU_LINKED = '';   // EBFU_LINKED: the id of the member who has connected ebfu.net at some time (read when they have no photo from it)
 async function avFromEbfu(force){
   if (!EBFU || !USER || !SB || !approved()) return;
@@ -9862,6 +9872,7 @@ async function avFromEbfu(force){
   if (!force && PROFILE.avatar_src === 'ebfu' && Date.now() - (Number(localStorage.getItem(key)) || 0) < 24 * 3600e3) return;
   try {
     const j = await ebfuCall('photo', { session: EBFU.session });
+    ebfuNamed(j.name);
     if (j.session && EBFU) { EBFU.session = j.session; saveJSON(EBFU_KEY, EBFU); }
     if (!j.ok) {
       if (j.shape) ebfuReport('photo', { stage: 'photo', shape: j.shape });
@@ -10573,6 +10584,8 @@ function memberSeen(rows){
     const html = uavPic(el.dataset.uav), had = el.querySelector('img');
     if (had) had.remove();
     if (html) el.insertAdjacentHTML('beforeend', html);
+    const nm = MEMBER_NAMES[el.dataset.uav], by = el.nextElementSibling;
+    if (nm) { el.querySelector('i').innerHTML = histInit(nm); if (by && by.dataset.uname !== undefined) { by.textContent = nm; by.dataset.noi18n = ''; } }
   });
 }
 // a member's photo by their name, wherever a name is shown. One not known yet is asked for (all of the screen's together)
@@ -10587,8 +10600,10 @@ function uav(id, name){
   }
   return `<span class="uav" data-uav="${esc(id || '')}" data-noi18n aria-hidden="true"><i>${histInit(name)}</i>${uavPic(id)}</span>`;
 }
+// a member's name now (a clip or a comment keeps the one of its day: it shows only until theirs is known)
+const uname = (id, was) => (USER && id === USER.id && PROFILE && PROFILE.display_name) || MEMBER_NAMES[id] || was || '';
 // … and with the name
-const uwho = (id, name, tag = 'span') => `<span class="uwho">${uav(id, name)}<${tag}${name ? ' data-noi18n' : ''}>${esc(name || 'член')}</${tag}></span>`;
+const uwho = (id, was, tag = 'span', name = uname(id, was)) => `<span class="uwho">${uav(id, name)}<${tag} data-uname${name ? ' data-noi18n' : ''}>${esc(name || 'член')}</${tag}></span>`;
 async function loadMarks(id){
   MARKS_ASKED.add(id);
   try {
@@ -11116,7 +11131,7 @@ function privHtml(m, where){
 }
 
 // ── sharing one's own notes of a match: chosen members see them (and the ones added later), with their moments in the recording
-const nm = id => uwho(id, MEMBER_NAMES[id] || (USER && id === USER.id && PROFILE && PROFILE.display_name));
+const nm = id => uwho(id);
 function shareResHtml(out){
   if (!SHARE) return '';
   if (SHARE.busy && !SHARE.res.length) return '<li class="muted">Търсене…</li>';

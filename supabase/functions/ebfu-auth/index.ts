@@ -17,6 +17,12 @@
 // kept, in ebfu_accounts, to find the member again. A new member's address is a placeholder (ebfu-…@ebfu.invalid) that no
 // mail is ever sent to; their name on the site is the name ebfu.net shows, else the username.
 //
+// The name on ebfu.net is the member's name on the site: every sign-in and connection puts it in place of the one they had
+// (named: true when it changed).
+// POST { rename: true, session }                 → with the member's Authorization: the same for a member connected earlier,
+//                                                    whose browser still holds an ebfu.net session: the site's worker
+//                                                    reads the name from ebfu.net with it. Answers { ok, named }.
+//
 // POST { selftest: true } with the x-sync-key header: creates a placeholder user, makes its sign-in token and deletes it.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -63,6 +69,15 @@ async function ebfuOnly(user: { id: string; email?: string }, key: string) {
   return true;
 }
 
+// the member's name, as ebfu.net has it (two or more words; nothing read, or the same: left as it is)
+async function setName(id: string, name: unknown) {
+  const n = String(name ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (!/^\p{L}[\p{L}'-]+(?: \p{L}[\p{L}'-]+)+$/u.test(n)) return false;
+  const { data, error } = await db.from('profiles').update({ display_name: n }).eq('id', id).neq('display_name', n).select('id');
+  if (error) { console.error('name: ' + error.message); return false; }   // (never a reason to refuse the sign-in)
+  return !!data?.length;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return out({ ok: false, error: 'POST only' }, 405);
@@ -101,6 +116,19 @@ Deno.serve(async (req) => {
       return out({ ok: true, steps });
     } catch (e) { return out({ ok: false, steps, error: String((e as Error).message ?? e) }); }
     finally { for (const x of [id, id2]) if (x) await db.auth.admin.deleteUser(x); }
+  }
+
+  if (body.rename) {
+    const auth = req.headers.get('Authorization') ?? '', jwt = auth.replace(/^Bearer\s+/i, '');
+    const { data, error } = jwt ? await db.auth.getUser(jwt) : { data: null, error: true };
+    if (error || !data?.user) return out({ ok: false, error: 'Влезте отново в сайта.' }, 401);
+    const { data: linked } = await db.from('ebfu_accounts').select('user_id').eq('user_id', data.user.id).limit(1);
+    if (!linked?.length) return out({ ok: true, named: false });
+    try {
+      const r = await fetch(SITE + '/ebfu/photo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth },
+        body: JSON.stringify({ session: String(body.session ?? '').slice(0, 4000) }), signal: AbortSignal.timeout(30000) });
+      return out({ ok: true, named: await setName(data.user.id, (await r.json()).name) });
+    } catch (e) { return out({ ok: false, error: String((e as Error).message ?? e) }, 502); }
   }
 
   const username = String(body.username ?? '').trim(), password = String(body.password ?? '');
@@ -142,13 +170,13 @@ Deno.serve(async (req) => {
     if (caller) {
       // connecting: the first link approves a member not yet approved (an admin's later "Отнеми" stays: no second time)
       if (row && row.user_id !== caller.id) return out({ ok: true, other: true, linked: false, approved: false, ebfu });
-      if (row) { await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key); return out({ ok: true, linked: true, approved: false, only: await ebfuOnly(caller, key), ebfu }); }
+      if (row) { await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key); return out({ ok: true, linked: true, approved: false, named: await setName(caller.id, j.name), only: await ebfuOnly(caller, key), ebfu }); }
       const { data: prof } = await db.from('profiles').select('approved,role').eq('id', caller.id).maybeSingle();
       const approve = !!prof && !prof.approved && prof.role !== 'admin';
       const { error: le } = await db.from('ebfu_accounts').insert({ ebfu_key: key, user_id: caller.id, approved_by_ebfu: approve });
       if (le) throw new Error('link: ' + le.message);
       if (approve) { const { error } = await db.from('profiles').update({ approved: true }).eq('id', caller.id); if (error) throw new Error('approve: ' + error.message); }
-      return out({ ok: true, linked: true, approved: approve, only: await ebfuOnly(caller, key), ebfu });
+      return out({ ok: true, linked: true, approved: approve, named: await setName(caller.id, j.name), only: await ebfuOnly(caller, key), ebfu });
     }
 
     // signing in: the member this account belongs to, or a new one
@@ -159,6 +187,7 @@ Deno.serve(async (req) => {
       email = data.user.email;
       if (!/@ebfu\.invalid$/i.test(email) && await ebfuOnly(data.user, key)) email = placeholder(key);   // (connected before the e-mail login was closed for such members)
       await db.from('ebfu_accounts').update({ last_login_at: now }).eq('ebfu_key', key);
+      await setName(row.user_id, j.name);
     } else {
       email = placeholder(key);
       const name = String(j.name || username).trim().slice(0, 60);
