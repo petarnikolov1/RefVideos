@@ -1,4 +1,3 @@
--- NOT RUN YET (2026-12-26): waits for Petar to allow it in Supabase. Until then only a name typed at registration is put right (personName).
 -- A member's name always has a capital first letter in each word and small letters after it, however it was typed
 -- („иван петров“, „ИВАН ПЕТРОВ“ → „Иван Петров“; „петрова-иванова“ → „Петрова-Иванова“), with single spaces. Safe to run again.
 create or replace function private.person_name(p text) returns text
