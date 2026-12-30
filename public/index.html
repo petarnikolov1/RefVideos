@@ -1954,8 +1954,8 @@
   .vrtx span{font:600 15px/1.2 var(--f-body);text-wrap:balance}
   .vrgo:active .vrplay{transform:scale(.92)}
   @media (max-width:420px){ .vrgo{gap:12px;padding:13px 14px} .vrplay{width:44px;height:44px;box-shadow:inset 0 0 0 2.5px #fff,0 6px 18px -6px rgba(0,0,0,.5)} }
-  /* under Моменти: one's own kept moments and the month's ranking */
-  .vlinks{display:grid;gap:8px;margin-top:10px} @media (min-width:640px){.vlinks{grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}}
+  /* in Профил's settings: one's own kept moments and the month's ranking */
+  .vlinks{display:grid;gap:8px} @media (min-width:640px){.vlinks{grid-template-columns:1fr 1fr;gap:14px}} .pf-set>.vlinks{margin-top:16px} .pf-own{margin-top:18px}
   .vlink{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);text-align:left;font:inherit;cursor:pointer}
   .vlink:hover{border-color:var(--accent)} .vlink:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .vlink>svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)} .vlink>svg:last-child{width:20px;height:20px;color:var(--muted)}
@@ -1969,13 +1969,13 @@
   .rkp,.rkn{font:800 28px/1 var(--f-num);font-variant-numeric:tabular-nums;text-align:center} .rkp{color:var(--accent)}
   .rkt{display:grid;gap:7px} .rkt b{font-size:16px;line-height:1.15;overflow-wrap:anywhere} .rkt i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden} .rkt i::after{content:"";display:block;height:100%;width:var(--w);border-radius:3px;background:var(--accent)}
   .rkme{margin:0 0 14px;font-size:16px}
-  /* „Добави“: in every section, over the tab bar on a phone */
+  /* „Добави“: in Видео, over the tab bar on a phone */
   #fab{position:fixed;right:24px;bottom:24px;z-index:28;display:flex;align-items:center;gap:8px;height:56px;padding:0 22px 0 17px;border:0;border-radius:28px;background:#1d6b43;color:#fff;font:800 17px/1 var(--f-body);cursor:pointer;box-shadow:0 0 0 3px var(--bg),0 12px 26px -8px rgba(6,30,18,.65);transition:transform .2s ease}
   #fab[hidden]{display:none} #fab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round} #fab:hover{background:#185a38} #fab:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
   #fab.small{width:56px;padding:0;justify-content:center} #fab.small span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body:has(#vBulk:not([hidden])) #fab,html.reels-on #fab{display:none}
   @media (max-width:759px){ #fab{right:14px;bottom:calc(74px + env(safe-area-inset-bottom))} body.typing #fab{transform:translateY(220px)} body.hasfab main.wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-    body.inst[data-view="bg"] #fab{bottom:calc(136px + env(safe-area-inset-bottom))} body.hasfab #toast{bottom:calc(142px + env(safe-area-inset-bottom))} body.hasfab.inst[data-view="bg"] #toast{bottom:calc(204px + env(safe-area-inset-bottom))} }
+    body.hasfab #toast{bottom:calc(142px + env(safe-area-inset-bottom))} }
   #toast button{margin-left:12px;padding:8px 4px;border:0;background:none;color:inherit;font:700 15px/1 var(--f-body);text-decoration:underline;text-underline-offset:.2em;cursor:pointer;pointer-events:auto}
   html.reels-on #toast{z-index:1300;bottom:calc(212px + env(safe-area-inset-bottom));background:#eef3ec;color:#0b2a1e}
   #addDlg{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--text);overflow-y:auto;overscroll-behavior:contain} #addDlg::backdrop{background:rgba(6,20,14,.66)}
@@ -4625,10 +4625,9 @@ const vCats = v => VCAT[v.id] || new Set();
 const catName = id => (CATS_V.find(c => c.id === Number(id)) || {}).name || '';
 const saveVsel = () => saveJSON('bgRefWatch.vsel', VSEL);
 // what is open has an address: #videos, #videos/all, #videos/cat-5, #videos/none (no category), #videos/events (the matches' events),
-// #videos/zapazeni (one's own kept moments), #videos/klasacia (the month's ranking);
 // so Back returns to the categories, a reload stays where it was, and a category can be sent as a link
-const V_HASH = /^videos(?:\/(all|none|events|klasacia|zapazeni|cat-(\d+)))?$/;
-const V_SRC = { events: 'ev', klasacia: 'rank', zapazeni: 'mine' };   // (the pages of Видео that are not lists of clips)
+const V_HASH = /^videos(?:\/(all|none|events|cat-(\d+)))?$/;
+const V_SRC = { events: 'ev' };   // (the page of Видео that is not a list of clips)
 const vCatHash = c => 'videos/' + (!c ? 'all' : c === 'none' ? 'none' : 'cat-' + c);
 const vHash = () => VSEL.src ? 'videos/' + Object.keys(V_SRC).find(k => V_SRC[k] === VSEL.src) : VSEL.open ? vCatHash(VSEL.cat) : 'videos';
 const vWhere = () => [VSEL.open, VSEL.cat, VSEL.src].join('|');
@@ -4686,13 +4685,6 @@ function renderVideos(){
   renderVideoFilters();
   renderCatAdmin();
   const vq = parseQuery($('#vq').value), text = vq.text;
-  if (VSEL.src === 'rank' || VSEL.src === 'mine') {
-    const k = [VSEL.src, VID_VER, SAVES.ver, RANK_M, EVPOOL.at, Object.keys(MEMBER_NAMES).length].join('|');
-    if (k !== LIST_KEY) { LIST_KEY = k; VPlayer.stopPreview(); patchHtml($('#videoList'), VSEL.src === 'rank' ? rankHtml() : savedHtml()); }
-    if (VSEL.src === 'mine') loadEventPool();
-    renderBulk();
-    return;
-  }
   // the list of the matches' events, in place of the gallery
   if (VSEL.src === 'ev') {
     loadEventPool();
@@ -4751,11 +4743,11 @@ function renderVideoFilters(){
       <span class="vrplay"><svg viewBox="-21.2 -22 44 44" aria-hidden="true"><path d="M-4.85-8.4V8.4L9.7 0Z"/></svg></span><span class="vrtx"><b>Моменти</b><span>Голове, картони и ВАР, кръг по кръг</span></span></button></div>`;
     reelVideo($('#vReels .vrvid'));
   }
-  $('#vFilters').innerHTML = ev ? `<button class="vcback" id="vEvBack" data-vsrc="" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Видео</button>${VSEL.src === 'rank' ? '' : `<h2 class="vsh vevh">${VSEL.src === 'mine' ? 'Запазени моменти' : 'Събития от мачовете'}</h2>`}` : '';
+  $('#vFilters').innerHTML = ev ? `<button class="vcback" id="vEvBack" data-vsrc="" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Видео</button><h2 class="vsh vevh">Събития от мачовете</h2>` : '';
   $('#vRegion').innerHTML = '';
   // the categories: the square photo tiles, „Всички клипове“ first and as wide as two; one with no clips shows only to the admins
   const cats = CATS_V.filter(c => cnt[c.id] || isAdmin()), nocat = inS.filter(v => !vCats(v).size).length;
-  $('#vCats').innerHTML = ev ? '' : openCat ? catOpenHtml(openCat, cnt[openCat.id] || 0) : VSEL.cat === 'none' ? catOpenHtml(NOCAT, nocat) : VSEL.open ? allOpenHtml(inS.length) : `${vLinksHtml()}<section class="vcats" aria-label="Категории">
+  $('#vCats').innerHTML = ev ? '' : openCat ? catOpenHtml(openCat, cnt[openCat.id] || 0) : VSEL.cat === 'none' ? catOpenHtml(NOCAT, nocat) : VSEL.open ? allOpenHtml(inS.length) : `<section class="vcats" aria-label="Категории">
       <h2 class="vsh">Категории</h2>
       <div class="vcatgrid">${allTile(inS.length)}${cats.map(c => catTile(c, cnt[c.id] || 0)).join('')}${isAdmin() && nocat ? catTile(NOCAT, nocat) : ''}</div>
     </section>`;
@@ -5428,6 +5420,7 @@ async function savesLoad(){
 function momPaint(){
   if (REELS.open && !REELS.setup) rlPaint(true);
   if (VIEW === 'videos') renderVideos();
+  if (VIEW === 'account') renderAccount();
 }
 async function saveMoment(mo){
   if (!SB || !USER || !mo || SAVES.busy.has(mo.ref)) return false;
@@ -5439,7 +5432,7 @@ async function saveMoment(mo){
   const { error } = on ? await SB.from('moment_saves').insert(row) : await SB.from('moment_saves').delete().eq('user_id', USER.id).eq('event_ref', ref);
   SAVES.busy.delete(ref);
   if (error && error.code !== '23505') { put(was); toast('Не се запази: ' + error.message); return false; }
-  if (on) toast('Запазено само за вас.', ['Виж', () => { if (VPlayer.isOpen()) VPlayer.close(true); if (REELS.open) reelsClose(); go('videos/zapazeni'); }]);
+  if (on) toast('Запазено само за вас.', ['Виж', () => { if (VPlayer.isOpen()) VPlayer.close(true); if (REELS.open) reelsClose(); go('account'); histScreen('mine'); }]);
   else toast('Махнато от запазените.', ['Върни', () => saveMoment(mo)]);
   return true;
 }
@@ -5472,7 +5465,7 @@ async function shareMoment(mo){
 }
 const saveBtn = (attr, ref) => { const on = SAVES.set.has(ref); return `<button class="small evsv${on ? ' on' : ''}" data-${attr}="${esc(ref)}" aria-pressed="${on}" title="Пази момента само за вас">${SAVE_IC}${on ? 'Запазен' : 'Запази'}</button>`; };
 function savedHtml(){
-  if (!SAVES.list.length) return `<div class="vempty"><b>Още нямате запазени моменти.</b><span>Натиснете „Запази“ под момент и той идва тук. Виждате го само вие.</span><button class="small primary" data-vgo="videos/events">Избери моменти</button></div>`;
+  if (!SAVES.list.length) return `<div class="vempty"><b>Още нямате запазени моменти.</b><span>Натиснете „Запази“ под момент и той идва тук. Виждате го само вие.</span><a class="btn primary" href="#videos/events">Избери моменти</a></div>`;
   return `<div class="evpool"><p class="vhint">Виждате ги само вие. „Сподели“ прави момента клип за всички членове.</p><ul class="evplist">${SAVES.list.map(y => {
     const x = savedEv(y), m = x && x.m, mo = x && savedMom(y), v = mo && momShared(mo), ref = esc(y.event_ref);
     const name = m ? String(y.title).replace(` · ${teamName(m.home_name)} – ${teamName(m.away_name)}${y.minutes ? ' ' + y.minutes + "'" : ''}`, '') : y.title;
@@ -5507,13 +5500,13 @@ function rankHtml(){
       <button data-rkm="${step(1)}" aria-label="Следващ месец"${m >= now ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     ${l.length ? `${m === now ? `<p class="rkme">${esc(rankMe(l))}.</p>` : ''}<ol class="rklist">${l.map(x => `<li class="${USER && x.id === USER.id ? 'me' : ''}"><span class="rkp">${x.p}</span>${uav(x.id, uname(x.id, x.was))}<span class="rkt"><b data-uname data-noi18n>${esc(uname(x.id, x.was) || 'Член')}</b><i style="--w:${Math.round(x.n / top * 100)}%"></i></span><span class="rkn">${x.n}</span></li>`).join('')}</ol>`
       : '<div class="vempty"><b>През този месец още няма клипове.</b></div>'}
-    ${m === now ? '<button class="primary" data-add>Добави клип</button>' : ''}<p class="muted">Броят се качените клипове и споделените моменти. Запазените само за вас не се броят.</p>`;
+    <p class="muted">Броят се качените клипове и споделените моменти. Запазените само за вас не се броят.</p>`;
 }
 const vLinksHtml = () => { const go = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', now = rankNow();
-  return `<div class="vlinks"><button class="vlink" data-vgo="videos/zapazeni">${SAVE_IC}<span><b>Запазени моменти</b><small>${SAVES.list.length ? `${plural(SAVES.list.length, 'момент', 'момента')}, само за вас` : 'Виждате ги само вие'}</small></span>${go}</button>
-    <button class="vlink" data-vgo="videos/klasacia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h8M12 15.5V20M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.5 5M17 6h3c0 3-1 4.5-3.5 5"/></svg><span><b>Класация за ${esc(rankName(now))}</b><small>${esc(rankMe(rankOf(now)))}</small></span>${go}</button></div>`; };
+  return `<div class="vlinks"><button class="vlink" data-hscr="mine">${SAVE_IC}<span><b>Запазени моменти</b><small>${SAVES.list.length ? `${plural(SAVES.list.length, 'момент', 'момента')}, само за вас` : 'Виждате ги само вие'}</small></span>${go}</button>
+    <button class="vlink" data-hscr="rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h8M12 15.5V20M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.5 5M17 6h3c0 3-1 4.5-3.5 5"/></svg><span><b>Класация за ${esc(rankName(now))}</b><small>${esc(rankMe(rankOf(now)))}</small></span>${go}</button></div>`; };
 
-/* --- „Добави“: a clip, a moment or a link, from every section --- */
+/* --- „Добави“: a clip, a moment or a link --- */
 // The file is uploaded first, the questions (which match, what is seen) come while it goes up and are not required: the clip
 // is in Videos even if the member closes the sheet. One upload at a time; it goes on with the sheet closed.
 const ADD = { step: 'menu', pre: null, job: null, ms: null, f: {} };
@@ -5523,7 +5516,7 @@ const addBusy = () => !!ADD.job && ['up', 'save'].includes(ADD.job.at);
 function addFab(){
   let b = $('#fab');
   if (!b) { b = document.createElement('button'); b.id = 'fab'; b.type = 'button'; b.dataset.add = ''; b.hidden = true; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Добави</span>'; document.body.appendChild(b); }
-  b.hidden = !SB || !approved() || locked() || ['account', 'admin'].includes(VIEW);
+  b.hidden = !SB || !approved() || locked() || VIEW !== 'videos';
   document.body.classList.toggle('hasfab', !b.hidden);
 }
 { // going down the page the button is only its plus, so it covers less
@@ -7588,13 +7581,8 @@ function initVideosUI(){
     if (e.target.closest('[data-evpre]')) { loadEventPool(true); return; }
     const ea = e.target.closest('[data-evpadd]'); if (ea) { evpReview(ea.dataset.evpadd); return; }
     const eh = e.target.closest('[data-evphide],[data-evpshow]'); if (eh) { evpHide(eh.dataset.evphide || eh.dataset.evpshow, 'evphide' in eh.dataset); return; }
-    const vg = e.target.closest('[data-vgo]'); if (vg) { vLeave(vg.dataset.vgo); return; }
-    const rk = e.target.closest('[data-rkm]'); if (rk) { RANK_M = rk.dataset.rkm; renderVideos(); return; }
-    const sp = e.target.closest('[data-svplay]'); if (sp) { reelsOpen('all', 'mine', sp.dataset.svplay); return; }
     const es = e.target.closest('[data-evsave],[data-evshare]');
     if (es) { const ref = es.dataset.evsave || es.dataset.evshare, x = EVPOOL.list.find(y => y.ref === ref); if (x) { const mo = evMom(x); if ('evsave' in es.dataset) saveMoment(mo); else { EVP_JUST.add(ref); shareMoment(mo); } } return; }
-    const ss = e.target.closest('[data-svshare],[data-svdel]');
-    if (ss) { const x = SAVES.list.find(y => y.event_ref === (ss.dataset.svshare || ss.dataset.svdel)), mo = x && savedMom(x); if (mo) 'svshare' in ss.dataset ? shareMoment(mo) : saveMoment(mo); return; }
     if (e.target.closest('[data-vhome]')) { vLeave('videos'); return; }
     const ct = e.target.closest('.vctb[data-vcat]');
     if (ct && !ct.closest('.vct.go')) {
@@ -8768,7 +8756,7 @@ let ACC_TAB = 'start', ACC_KEY = '';   // the sign-in screen's step: start (the 
 function renderAccount(force){
   const box = $('#accountBox');
   const key = [AUTH, USER && USER.id, PROFILE && PROFILE.approved, PROFILE && PROFILE.role, PROFILE && PROFILE.display_name, RECOVERY, ACC_TAB,
-    EBFU ? EBFU.name + EBFU.at : '-', EBFU_BUSY, recentFails().length, HIST.scr, HIST.scr === 'set' ? VID_VER : '', isAdmin()].join('|');
+    EBFU ? EBFU.name + EBFU.at : '-', EBFU_BUSY, recentFails().length, HIST.scr, HIST.scr === 'set' || pfOwn() ? [VID_VER, SAVES.ver, RANK_M, EVPOOL.at] : '', isAdmin()].join('|');
   if (!force && key === ACC_KEY && box.firstChild) return;   // nothing changed — keep the form and what's typed in it
   ACC_KEY = key;
   preserveForm(box, () => drawAccount(box));
@@ -9652,15 +9640,17 @@ function sheetPaint(){
   else if (k) { const b = w.querySelector(`[data-k="${k}"]`); if (b) (b.disabled ? w.querySelector('[data-k="done"]') : b).focus({ preventScroll: true }); }
 }
 // ── the screens
+const pfOwn = () => HIST.scr === 'mine' || HIST.scr === 'rank';   // (the kept moments, the month's ranking: opened from the settings)
 function pfTop(){
   const now = histSeasonNow(), rows = histCached(now) || (!EBFU && MY.list && MY.list.length), set = HIST.scr === 'set', n = rows ? histAll().filter(m => m.season === now).length : 0;
   const name = (PROFILE && PROFILE.display_name) || (EBFU && EBFU.name) || (viaEbfuAddr(USER.email) ? 'Член' : USER.email);
-  const sub = set ? 'Настройки и мои неща' : HIST.scr === 'stats' ? 'Статистика' : rows ? `${n} ${n === 1 ? 'мач' : 'мача'} този сезон` : '';
+  const sub = set || pfOwn() ? 'Настройки и мои неща' : HIST.scr === 'stats' ? 'Статистика' : rows ? `${n} ${n === 1 ? 'мач' : 'мача'} този сезон` : '';
   return `<section class="pf-top"><span class="avbig">${avImg() || `<span>${histInit(name)}</span>`}</span><div class="pf-n"><h1 data-noi18n>${esc(name)}</h1>${sub && HIST.scr === 'main' ? `<button class="pf-s" data-hscr="stats" title="Статистика"><span>${sub}</span>${pfIc('next', 15)}</button>` : `<span>${sub}</span>`}</div>
-    ${HIST.scr === 'main' ? `<button class="pf-b" data-hscr="set">${pfIc('set')}Настройки</button>` : `<button class="pf-b" data-hscr="main">${pfIc('back')}Мачове</button>`}</section>`;
+    ${HIST.scr === 'main' ? `<button class="pf-b" data-hscr="set">${pfIc('set')}Настройки</button>` : pfOwn() ? `<button class="pf-b" data-hscr="set">${pfIc('back')}Настройки</button>` : `<button class="pf-b" data-hscr="main">${pfIc('back')}Мачове</button>`}</section>`;
 }
 function histHtml(){
   if (HIST.scr === 'set') return pfTop() + setHtml();
+  if (pfOwn()) return pfTop() + `<div class="pf-own">${HIST.scr === 'mine' ? '<h2 class="vsh">Запазени моменти</h2>' + savedHtml() : rankHtml()}</div>`;
   myLoad();
   if (!EBFU && HIST.scr === 'stats') return pfTop() + statHtml();
   if (!EBFU) return `${pfTop()}<p class="pf-p">Свържете профила си в ebfu.net и тук ще видите наряда си и всички мачове, в които сте участвали: записа, рапорта и доклада на наблюдателя.</p>${ebfuCard()}<div class="pf-end"><button class="pf-go soft" data-hscr="stats">${pfIc('bar')}Статистика и мачове на ръка</button></div>`;
@@ -9738,6 +9728,7 @@ function setHtml(){
   const clips = VIDEOS.filter(v => v.uploaded_by === USER.id), out = Array.isArray(SHARED_OUT) ? SHARED_OUT : [];
   const status = hasAdmin() ? 'Администратор' : 'Одобрен член';
   return `<div class="pf-set">
+    ${vLinksHtml()}
     <div class="card"><h2>Екран</h2>${seg('data-htheme', theme, [['', 'Като телефона'], ['light', 'Светъл'], ['dark', 'Тъмен']])}<h2>Език</h2>${seg('data-hlang', EN ? 'en' : 'bg', [['bg', 'Български'], ['en', 'English']])}</div>
     ${hasAdmin() ? `<div class="card"><button class="pf-sw" role="switch" aria-checked="${isAdmin()}" data-hadmin><span><b>Админски режим</b><span class="muted">Показва бутоните и страниците за администратори на това устройство.</span></span><i aria-hidden="true"></i></button></div>` : ''}
     <div class="card"><h2>Моите клипове</h2>${clips.length ? `<ul class="sharedin">${clips.slice(0, 5).map(v => `<li><a href="#video-${esc(v.id)}"><b data-noi18n>${esc(v.title)}</b></a>${v.match ? `<span class="muted" data-noi18n>${esc(v.match)}</span>` : ''}</li>`).join('')}</ul>${clips.length > 5 ? `<p class="muted">Общо: ${clips.length}</p>` : ''}` : '<p class="muted">Още нямате качени клипове.</p>'}
@@ -9748,7 +9739,7 @@ function setHtml(){
       <p class="muted">Прочетеното се пази в профила ви и ви следва на другите устройства.</p><div class="bar">${isAdmin() ? '<a class="btn" href="#admin">Админ</a>' : ''}<button type="button" data-priv>Лични данни</button><button id="btnLogout">Изход</button></div></div>
     ${isAdmin() && EBFU ? '<div class="card"><h2>Автоматични полувремена</h2><p class="muted">Началата на полувремената от часовника горе вляво на записите (безплатно, в браузъра).</p><div class="bar"><button class="primary" data-au="open">Отбележи автоматично</button><button data-ht="open">Тест</button></div></div>' : ''}</div>`;
 }
-function histScreen(s){ HIST.scr = s; HIST.open = ''; renderAccount(true); scrollTo(0, 0); const b = $('#histBox .pf-b[data-hscr]'); if (b) b.focus({ preventScroll: true }); }
+function histScreen(s){ HIST.scr = s; HIST.open = ''; if (s === 'rank') RANK_M = ''; if (s === 'mine') loadEventPool().then(() => { if (VIEW === 'account') renderAccount(); }); renderAccount(true); scrollTo(0, 0); const b = $('#histBox .pf-b[data-hscr]'); if (b) b.focus({ preventScroll: true }); }
 // Профил is drawn again after each season read from ebfu.net and more. The same page as before is left alone, and in a changed
 // one the clubs' logos and the photos already there move into the new rows: a new <img> would load again, and they would flicker
 function pfDraw(box){
@@ -9765,7 +9756,7 @@ function pfDraw(box){
 }
 function histPaint(){
   const box = $('#histBox');
-  if (!box || HIST.scr === 'set') return;   // (the settings are drawn by renderAccount: nothing there comes from ebfu.net's pages)
+  if (!box || HIST.scr === 'set' || pfOwn()) return;   // (the settings are drawn by renderAccount: nothing there comes from ebfu.net's pages)
   pfDraw(box);
   if (HIST.doc) histDocPaint();
 }
@@ -9859,6 +9850,11 @@ async function histFull(hm, j, now){   // (now: a match of this season)
 }
 function histClick(e){
   const b = sel => e.target.closest(sel);
+  // the kept moments and the ranking
+  const rk = b('[data-rkm]'); if (rk) { const next = rk.getAttribute('aria-label'); RANK_M = rk.dataset.rkm; renderAccount(true); const n = $(`#histBox [data-rkm][aria-label="${next}"]:not(:disabled)`) || $('#histBox [data-rkm]:not(:disabled)'); if (n) n.focus({ preventScroll: true }); return true; }
+  const sp = b('[data-svplay]'); if (sp) { reelsOpen('all', 'mine', sp.dataset.svplay); return true; }
+  const ss = b('[data-svshare],[data-svdel]');
+  if (ss) { const x = SAVES.list.find(y => y.event_ref === (ss.dataset.svshare || ss.dataset.svdel)), mo = x && savedMom(x); if (mo) 'svshare' in ss.dataset ? shareMoment(mo) : saveMoment(mo); return true; }
   const sc = b('[data-hscr]'); if (sc) { histScreen(sc.dataset.hscr); return true; }
   if (b('[data-hadd]')) { HIST.sheet = 'edit:new'; sheetPaint(); return true; }
   if (b('[data-hfile]')) { mfPick(); return true; }
