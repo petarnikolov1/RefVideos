@@ -3,6 +3,25 @@
    News, names, team names and articles are not translated: they stay as they were written. */
 window.BGRW_EN = {
   exact: {
+    // „Добави“, one's kept moments, the month's ranking
+    'Какво добавяте?': 'What are you adding?', 'Избирате видео от устройството си': 'Choose a video from your device', 'Запази момент': 'Save a moment', 'От записите на мачовете, без качване': 'From the match recordings, nothing to upload',
+    'Сложи линк': 'Paste a link', 'YouTube, Facebook, Google Drive и други': 'YouTube, Facebook, Google Drive and others', 'Линк към клип или папка в Google Drive': 'A link to a clip, or to a Google Drive folder', 'Файл или папка в Google Drive трябва да са споделени като „Всеки с линка“.': 'A Google Drive file or folder must be shared as “Anyone with the link”.',
+    'Четем папката…': 'Reading the folder…', 'За клипа': 'About the clip', 'Качване': 'Upload', 'Клипът е качен': 'The clip is uploaded',
+    'Вече е във „Видео“. Можете да затворите и сега.': 'It is in Videos already. You can close this now.', 'Качва се…': 'Uploading…', 'Смаляваме клипа…': 'Making the clip smaller…', 'Можете да затворите прозореца, качването продължава. Не затваряйте сайта.': 'You can close this window, the upload goes on. Keep the site open.',
+    'Не се качи': 'Not uploaded', 'Записът е без звук.': 'The recording has no sound.', 'Кой мач е?': 'Which match is it?', 'Какво се вижда?': 'What does it show?',
+    'Друг мач': 'Another match', 'Търси отбор или напиши мача': 'Search a team or type the match', 'Търси отбор': 'Search a team', 'Картон': 'Card',
+    'Дузпа': 'Penalty', 'Още: минута, име, категория': 'More: minute, name, category', 'Попълва се само': 'Filled in for you', 'По-късно': 'Later',
+    'Качва се. Ще ви кажем, щом е готово.': 'Uploading. We will tell you when it is ready.', 'Клипът е във „Видео“.': 'The clip is in Videos.', 'Виж': 'View', 'Линкът трябва да започва с https://': 'The link must start with https://',
+    'Файлът е празен.': 'The file is empty.', 'Клипове добавят одобрените членове.': 'Approved members add clips.', 'Запазен': 'Saved', 'Споделен': 'Shared',
+    'Преглед': 'Preview', 'Пази момента само за вас': 'Keeps the moment for you only', 'Става клип във Видео за всички членове': 'Becomes a clip in Videos for all members', 'Всички моменти в списък: запазете или споделете с едно докосване': 'Every moment in a list: save or share with one tap',
+    'Изгледайте го и преместете началото и края': 'Watch it and move its start and end', '„Запази“ пази момента само за вас. „Сподели“ го прави клип във „Видео“ за всички членове.': '“Save” keeps the moment for you only. “Share” makes it a clip in Videos for all members.', 'Запазени моменти': 'Saved moments', 'Виждате ги само вие': 'Only you see them',
+    'Виждате го само вие': 'Only you see it', 'Виждате ги само вие. „Сподели“ прави момента клип за всички членове.': 'Only you see them. “Share” makes the moment a clip for all members.', 'Още нямате запазени моменти.': 'You have no saved moments yet.', 'Натиснете „Запази“ под момент и той идва тук. Виждате го само вие.': 'Tap “Save” under a moment and it comes here. Only you see it.',
+    'Избери моменти': 'Choose moments', 'Махни от запазените': 'Remove from saved', 'Край на запазените': 'End of the saved moments', 'Към списъка': 'To the list',
+    'Запазено само за вас.': 'Saved for you only.', 'Махнато от запазените.': 'Removed from saved.', 'Споделено с всички членове.': 'Shared with all members.', 'Споделено във „Видео“.': 'Shared in Videos.',
+    'Вече е във „Видео“.': 'Already in Videos.', 'Този момент вече е във „Видео“.': 'This moment is already in Videos.', 'Отмени': 'Undo', 'Сподели с всички': 'Share with everyone',
+    'Запази само за мен': 'Save for me only', '✂ Избери начало и край': '✂ Choose start and end', 'Запази последните 30 секунди': 'Save the last 30 seconds', 'Само за вас: после се споделя от „Запазени моменти“': 'For you only: share it later from “Saved moments”',
+    'Още нямате клип този месец': 'You have no clip this month yet', 'Първият клип още го няма': 'The first clip is yet to come', 'Още нямате клип този месец.': 'You have no clip this month yet.', 'Първият клип още го няма.': 'The first clip is yet to come.',
+    'През този месец още няма клипове.': 'No clips in this month yet.', 'Броят се качените клипове и споделените моменти. Запазените само за вас не се броят.': 'Uploaded clips and shared moments count. Those saved for you only do not.',
     // the invitation to the home screen
     'Натисни тук, за да свалиш eRefBG': 'Tap here to install eRefBG',
     'Скрий поканата': 'Hide this invitation',
@@ -613,6 +632,16 @@ window.BGRW_EN = {
     'Целият мач от видеоархива на ebfu.net се отваря на страницата на всеки български мач, след като отборите качат записа. Историята и предстоящите ви мачове се четат само за страницата „Мачове“ в профила ви, само за вас; настройките ви в ebfu.net никога не се отварят.': 'The full match from the ebfu.net video archive opens on the page of every Bulgarian match once the teams upload the recording. Your history and coming matches are read only for “Matches” in your profile, only for you; your ebfu.net settings are never opened.',
   },
   rx: [
+    ["Добавени са (\\d+) клипа\\.?", "$1 clips added"],
+    ["(\\d+) (?:момент|момента), само за вас", "$1 moments, for you only"],
+    ["Класация за (.+)", "Ranking for $1"],
+    ["Класация, (.+)", "Ranking, $1"],
+    ["Вие сте на (\\d+)\\. място, още (\\d+) (?:клип|клипа) до (\\d+)\\. място(\\.?)", "You are no. $1, $2 more to reach no. $3$4"],
+    ["Вие сте на първо място с (\\d+) (?:клип|клипа)(\\.?)", "You are first with $1 clips$2"],
+    ["Клипът не се качи: (.+)", "The clip was not uploaded: $1"],
+    ["Клипът е качен, но данните не се записаха: (.+)", "The clip is uploaded, but its details were not saved: $1"],
+    ["Не се сподели: (.+)", "Not shared: $1"],
+    ["Махни от запазените: (.+)", "Remove from saved: $1"],
     ['(\\d+) (?:мача|мач) във файла', '$1 matches in the file'], ['Добави (\\d+) (?:мача|мач)', 'Add $1 matches'], ['Добавени са (\\d+) мача', '$1 matches added'], ['За проверка: (\\d+)', 'To check: $1'], ['(\\d+) мача вече са добавени и няма да се повторят\\.', '$1 matches are already added and won’t be repeated.'], ['Във файла е ([\\d.]+)\\. Поправих датата по деня от седмицата\\.', 'The file says $1. The date was corrected by the weekday.'],
     ['гледани (\\d+) от (\\d+)', 'watched $1 of $2'], ['1 момент', '1 moment'], ['(\\d+) момента', '$1 moments'], ['Още (\\d+) (?:мача|мач)', '$1 more matches'],
     ['(\\d+) (?:мача|мач) този сезон', '$1 matches this season'], ['1 ден', '1 day'], ['(\\d+) дни', '$1 days'], ['Докоснете деня\\. Отбелязани: 1 ден', 'Tap a day. Marked: 1 day'], ['Докоснете деня\\. Отбелязани: (\\d+) дни', 'Tap a day. Marked: $1 days'],

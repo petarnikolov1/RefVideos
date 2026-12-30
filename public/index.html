@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=1d017891"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=a691b9ec"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -238,7 +238,9 @@
   .evphide{min-width:44px;min-height:44px;color:var(--muted)} .evpa .primary,.evpa .btn.small{min-height:40px}
   .evpe .vt{font-size:12px} .evpt .muted a{display:inline-block;padding:5px 0}
   .evpool .vhint{max-width:70ch} .evpool .chips .chip,.evpbar .ck,.evpbar .small{min-height:44px} .evpbar .ck{display:inline-flex;align-items:center;gap:8px} .evpbar .ck input{width:20px;height:20px;margin:0}
-  .evpa{display:flex;align-items:center;gap:4px}
+  .evpa{display:flex;align-items:center;gap:6px} .evpa button{min-height:44px} .evpa .evsv{display:inline-flex;align-items:center;gap:6px} .evpa .evsv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round} .evpa .evsv.on{border-color:var(--accent);color:var(--accent)} .evpa .evsv.on svg{fill:currentColor}
+  .evpt[data-evpadd]{cursor:pointer} .evpv{margin-left:-4px;display:inline-flex;align-items:center;gap:3px;min-height:36px;padding:0;border:0;background:none;color:var(--accent);font:700 14px/1 var(--f-body)} .evpv svg{width:18px;height:18px;fill:currentColor}
+  @media (max-width:520px){ .evp{position:relative} .evp .evphide{position:absolute;top:2px;right:-8px} .evpt{padding-right:34px} }
   .vstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:8px 0}
   .vstrip .vtitle{font-size:13px;font-weight:500}
   /* the details of a clip, in the player's side panel */
@@ -271,7 +273,7 @@
   .catrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0} .catrow input[type=text]{flex:1 1 220px;min-width:0}
   button.tag{border:1px solid var(--line);cursor:pointer;font:inherit;font-size:11.5px;color:inherit}
   p.small{font-size:12.5px;margin:0}
-  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:.25s;z-index:1100;pointer-events:none;max-width:calc(100% - 32px)}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;transition:.25s;z-index:1100;pointer-events:none;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   details.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:14px 0}
   summary{cursor:pointer;font-weight:600}
@@ -1952,6 +1954,52 @@
   .vrtx span{font:600 15px/1.2 var(--f-body);text-wrap:balance}
   .vrgo:active .vrplay{transform:scale(.92)}
   @media (max-width:420px){ .vrgo{gap:12px;padding:13px 14px} .vrplay{width:44px;height:44px;box-shadow:inset 0 0 0 2.5px #fff,0 6px 18px -6px rgba(0,0,0,.5)} }
+  /* under Моменти: one's own kept moments and the month's ranking */
+  .vlinks{display:grid;gap:8px;margin-top:10px} @media (min-width:640px){.vlinks{grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}}
+  .vlink{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);text-align:left;font:inherit;cursor:pointer}
+  .vlink:hover{border-color:var(--accent)} .vlink:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .vlink>svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)} .vlink>svg:last-child{width:20px;height:20px;color:var(--muted)}
+  .vlink span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px} .vlink b{font:700 17px/1.2 var(--f-body)} .vlink small{font-size:14px;line-height:1.3;color:var(--muted)}
+  /* the month's ranking */
+  .rkhead{display:flex;align-items:center;gap:6px;margin:18px 0 10px} .rkhead .vsh{flex:1;margin:0;text-wrap:balance}
+  .rkhead button{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:22px} .rkhead button:disabled{opacity:.35;cursor:default} .rkhead svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .rklist{list-style:none;margin:0 0 16px;padding:6px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+  .rklist li{display:grid;grid-template-columns:28px 40px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:62px;padding:0 12px;border-radius:13px}
+  .rklist li.me{background:var(--chip);box-shadow:inset 0 0 0 2px var(--accent)} .rklist .uav{width:40px;height:40px}
+  .rkp,.rkn{font:800 28px/1 var(--f-num);font-variant-numeric:tabular-nums;text-align:center} .rkp{color:var(--accent)}
+  .rkt{display:grid;gap:7px} .rkt b{font-size:16px;line-height:1.15;overflow-wrap:anywhere} .rkt i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden} .rkt i::after{content:"";display:block;height:100%;width:var(--w);border-radius:3px;background:var(--accent)}
+  .rkme{margin:0 0 14px;font-size:16px}
+  /* „Добави“: in every section, over the tab bar on a phone */
+  #fab{position:fixed;right:24px;bottom:24px;z-index:28;display:flex;align-items:center;gap:8px;height:56px;padding:0 22px 0 17px;border:0;border-radius:28px;background:#1d6b43;color:#fff;font:800 17px/1 var(--f-body);cursor:pointer;box-shadow:0 0 0 3px var(--bg),0 12px 26px -8px rgba(6,30,18,.65);transition:transform .2s ease}
+  #fab[hidden]{display:none} #fab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round} #fab:hover{background:#185a38} #fab:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+  #fab.small{width:56px;padding:0;justify-content:center} #fab.small span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body:has(#vBulk:not([hidden])) #fab,html.reels-on #fab{display:none}
+  @media (max-width:759px){ #fab{right:14px;bottom:calc(74px + env(safe-area-inset-bottom))} body.typing #fab{transform:translateY(220px)} body.hasfab main.wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+    body.inst[data-view="bg"] #fab{bottom:calc(136px + env(safe-area-inset-bottom))} body.hasfab #toast{bottom:calc(142px + env(safe-area-inset-bottom))} body.hasfab.inst[data-view="bg"] #toast{bottom:calc(204px + env(safe-area-inset-bottom))} }
+  #toast button{margin-left:12px;padding:8px 4px;border:0;background:none;color:inherit;font:700 15px/1 var(--f-body);text-decoration:underline;text-underline-offset:.2em;cursor:pointer;pointer-events:auto}
+  html.reels-on #toast{z-index:1300;bottom:calc(212px + env(safe-area-inset-bottom));background:#eef3ec;color:#0b2a1e}
+  #addDlg{width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--text);overflow-y:auto;overscroll-behavior:contain} #addDlg::backdrop{background:rgba(6,20,14,.66)}
+  @media (min-width:700px){#addDlg{margin:auto;border-radius:22px}} @media (prefers-reduced-motion:no-preference){#addDlg[open]{animation:pfUp .24s cubic-bezier(.2,.8,.2,1)}}
+  .adin{display:grid;gap:14px;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+  .adhead{display:flex;align-items:center;gap:10px} .adhead h2{flex:1;margin:0;font:800 30px/1 var(--f-num)} .adhead button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:var(--chip);display:grid;place-items:center} .adhead svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .adb{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);text-align:left;font:inherit;cursor:pointer} .adb:hover{border-color:var(--accent)} .adb:focus-visible,.adb:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+  .adb>i{flex:none;width:52px;height:52px;border-radius:26px;background:#1d6b43;color:#fff;display:grid;place-items:center} .adb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .adb>span{display:grid;gap:3px} .adb b{font:800 25px/1 var(--f-num)} .adb small{font-size:14.5px;line-height:1.3;color:var(--muted)} .adb input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+  .adst{display:grid;gap:9px;padding:14px 16px;border-radius:16px;background:#1d6b43;color:#fff} .adst b{font:800 25px/1.05 var(--f-num)} .adst span{font-size:15px;line-height:1.35} .adst .pg{height:7px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden} .adst .pg i{display:block;height:100%;width:0;border-radius:4px;background:#fff;transition:width .2s} .adst.err{background:#a3232e}
+  .adin h3{margin:4px 0 -4px;font:700 18px/1.15 var(--f-head)} .adin .in{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+  .adms{display:grid;gap:8px} .adm{display:grid;gap:1px;width:100%;min-height:52px;padding:7px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--card);text-align:left} .adm b{font:700 17px/1.2 var(--f-head)} .adm small{font-size:13px;color:var(--muted)} .adm.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .adks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .adks button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 6px;border-radius:23px;border:1.5px solid var(--line);font-size:15px;font-weight:650} .adks button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .adoth{min-height:44px;border-radius:22px;font-size:15px;font-weight:650} #addDlg details>summary{display:flex;align-items:center;min-height:44px;cursor:pointer}
+  .adgo{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:4px} .adgo button{min-height:52px;border-radius:26px;font-size:16px;font-weight:700} .adin .link1{grid-template-columns:1fr}
+  /* a moment's three actions, under the picture */
+  #reels .revbot{flex-wrap:wrap} #reels .ract{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  #reels .ract button{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 6px;border-radius:23px;border:1.5px solid #ffffff8c;background:none;color:#fff;font:700 15px/1 var(--f-body);cursor:pointer;white-space:nowrap} #reels .ract svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  #reels .ract .save{background:#fff;border-color:#fff;color:#0b2a1e} #reels .ract .on{background:#3ddc84;border-color:#3ddc84;color:#06140e} #reels .ract .save.on svg{fill:currentColor} #reels .ract button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  @media (max-width:430px){#reels .ract{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.12fr);gap:7px} #reels .ract button{font-size:14px;gap:5px;padding:0 4px}} @media (max-width:370px){#reels .ract{gap:5px} #reels .ract button{font-size:13px;gap:4px;padding:0 2px} #reels .ract svg{width:16px;height:16px}}
+  @media (max-height:520px){#reels .revbot{flex-wrap:nowrap} #reels .ract{flex:0 1 380px}}
+  @media (max-width:479px){#reels .rrpl .rrplay i{display:none}} #reels .rrc>*{min-width:0}
+  #reels .rrpl{display:flex;gap:8px} #reels .rrpl .rrplay{flex:1;min-width:0} #reels .rrall{flex:none;display:flex;align-items:center;gap:7px;height:50px;padding:0 16px;border-radius:25px;border:1.5px solid #ffffff8c;background:none;color:#fff;font:700 15px/1 var(--f-body);cursor:pointer} #reels .rrall svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  @media (max-width:619px) and (max-height:600px){#reels .rrall{height:40px}}
   /* the kinds of clips: tabs with a line under them */
   #vFilters{margin-top:6px}
   #vFilters .vsrc{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1.5px solid var(--line);margin-top:10px}
@@ -3257,7 +3305,7 @@ function setAdminMode(on){
   if (!hasAdmin()) return;
   ADMIN_MODE = !!on; saveJSON(ADMIN_MODE_KEY, ADMIN_MODE);
   if (ADMIN_MODE) loadUsers();
-  else { USERS = []; VPICK.clear(); VSELECTING = false; if (VSEL.src === 'ev') VSEL.src = ''; }   // (nothing begun as an admin stays open)
+  else { USERS = []; VPICK.clear(); VSELECTING = false; }   // (nothing begun as an admin stays open)
   paintRemoved(); renderAll();
 }
 // the admin page asked for (a link in an email) while the mode is off: the settings, where it is switched on
@@ -3313,7 +3361,7 @@ async function handleSession(session){
 // the members' videos, their categories and comments — approved members only (the database enforces it too)
 async function loadVideos(){
   if (!SB) return;
-  if (!approved()) { if (AUTH === 'ready') signedDrop(); VIDEOS = []; CATS_V = []; VCAT = {}; COMMENTS = {}; NOTES = {}; CUTS = {}; VID_VER++; CATV_VER++; CUT_VER++; renderAll(); return; }
+  if (!approved()) { if (AUTH === 'ready') signedDrop(); VIDEOS = []; CATS_V = []; VCAT = {}; COMMENTS = {}; NOTES = {}; CUTS = {}; SAVES.uid = ''; SAVES.list = []; SAVES.at = 0; VID_VER++; CATV_VER++; CUT_VER++; renderAll(); return; }
   const [v, c, i] = await Promise.all([
     SB.from('videos').select('*').order('created_at', { ascending: false }).limit(1000),
     SB.from('video_categories').select('id,name,sort,photo_url,photo_zoom,photo_x,photo_y').order('sort', { ascending: true }).order('name', { ascending: true }),
@@ -3321,7 +3369,7 @@ async function loadVideos(){
   ]);
   if (v.error) { log('Could not load videos: ' + v.error.message); return; }
   VIDEOS = v.data || [];
-  await loadArtVids();
+  await Promise.all([loadArtVids(), savesLoad()]);
   if (c.error) log('Could not load video categories: ' + c.error.message);
   else { const rows = c.data || [], cats = rows.filter(r => r.name !== ALL_CAT), all = rows.find(r => r.name === ALL_CAT) || null;
     if (JSON.stringify(cats) !== JSON.stringify(CATS_V) || JSON.stringify(all) !== JSON.stringify(ALLCAT)) { CATS_V = cats; ALLCAT = all; CATV_VER++; } }
@@ -3870,6 +3918,7 @@ const splashWatch = () => { if (SPLASH_T || !SPLASH) return;
   SPLASH_T = setInterval(() => { splashCheck(); if (SPLASH.classList.contains('gone')) clearInterval(SPLASH_T); }, 250); };
 function renderAll(){
   renderNav();
+  addFab();
   syncPlayer();
   if (VIEW === 'bg' || VIEW === 'world') { LINK_UNTIL = performance.now() + 40; try { render(); } finally { LINK_UNTIL = Infinity; } lateLinks(); }
   else if (VIEW === 'results') { renderResults(); refreshMatchNews(); }
@@ -4575,16 +4624,18 @@ const vRegion = v => v.region === 'world' ? 'world' : 'bg';
 const vCats = v => VCAT[v.id] || new Set();
 const catName = id => (CATS_V.find(c => c.id === Number(id)) || {}).name || '';
 const saveVsel = () => saveJSON('bgRefWatch.vsel', VSEL);
-// what is open has an address: #videos, #videos/all, #videos/cat-5, #videos/none (no category), #videos/events (admins);
+// what is open has an address: #videos, #videos/all, #videos/cat-5, #videos/none (no category), #videos/events (the matches' events),
+// #videos/zapazeni (one's own kept moments), #videos/klasacia (the month's ranking);
 // so Back returns to the categories, a reload stays where it was, and a category can be sent as a link
-const V_HASH = /^videos(?:\/(all|none|events|cat-(\d+)))?$/;
+const V_HASH = /^videos(?:\/(all|none|events|klasacia|zapazeni|cat-(\d+)))?$/;
+const V_SRC = { events: 'ev', klasacia: 'rank', zapazeni: 'mine' };   // (the pages of Видео that are not lists of clips)
 const vCatHash = c => 'videos/' + (!c ? 'all' : c === 'none' ? 'none' : 'cat-' + c);
-const vHash = () => VSEL.src === 'ev' ? 'videos/events' : VSEL.open ? vCatHash(VSEL.cat) : 'videos';
+const vHash = () => VSEL.src ? 'videos/' + Object.keys(V_SRC).find(k => V_SRC[k] === VSEL.src) : VSEL.open ? vCatHash(VSEL.cat) : 'videos';
 const vWhere = () => [VSEL.open, VSEL.cat, VSEL.src].join('|');
 let VHOME = { y: 0, cat: null }, V_IN = false;   // where the categories stood when one was opened; V_IN: opened from them (Back leads there)
 function vRoute(m){
   const was = vWhere();
-  Object.assign(VSEL, { status: '', src: m[1] === 'events' ? 'ev' : '', open: !!m[1] && m[1] !== 'events', cat: m[2] ? m[2] : m[1] === 'none' ? 'none' : '' });
+  Object.assign(VSEL, { status: '', src: V_SRC[m[1]] || '', open: !!m[1] && !V_SRC[m[1]], cat: m[2] ? m[2] : m[1] === 'none' ? 'none' : '' });
   if (!m[1]) V_IN = false;
   if (vWhere() === was) return false;
   VPICK.clear(); VSELECTING = m[1] === 'none';   // (clips ticked in one list are not left to be deleted from another)
@@ -4593,7 +4644,7 @@ function vRoute(m){
 }
 // after another list opens: its name in view and in focus; back at the categories: where they stood, on the tile left
 function vArrive(){
-  if (VSEL.open || VSEL.src === 'ev') {
+  if (VSEL.open || VSEL.src) {
     const f = $('.vcatopen') || $('#vFilters'), h = $('#view-videos .vcname, #vEvBack');
     if (f) f.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (h) h.focus({ preventScroll: true });
@@ -4624,22 +4675,28 @@ function renderVideos(){
   }
   VSEL.region = 'all';
   $('#vSearch').hidden = true;
-  $('#vFilters').hidden = !member || !isAdmin() || VSEL.src !== 'ev';
-  $('#vManage').hidden = !member || !isAdmin() || VSEL.open || VSEL.src === 'ev';
+  $('#vFilters').hidden = !member || !VSEL.src;
+  $('#vManage').hidden = !member || !isAdmin() || VSEL.open || !!VSEL.src;
   if (!member) { $('#videoList').innerHTML = $('#vReels').innerHTML = $('#vCats').innerHTML = ''; $('#vBulk').hidden = true; $('#vCatAdmin').innerHTML = ''; LIST_KEY = ''; return; }
   // a #video-12 link opens that clip, with the clips of its section around it
   const want = PENDING_VID && VIDEOS.find(x => x.id === PENDING_VID);
-  if (VSEL.src === 'ev' && !isAdmin()) VSEL.src = '';
-  if (want && (!vMatch(want, VSEL) || VSEL.src === 'ev')) { VSEL.status = ''; VSEL.cat = ''; VSEL.src = ''; }
+  if (want && (!vMatch(want, VSEL) || VSEL.src)) { VSEL.status = ''; VSEL.cat = ''; VSEL.src = ''; }
   if (want) VSEL.open = true;
   if (CATS_V.length && VSEL.cat && VSEL.cat !== 'none' && !CATS_V.some(c => c.id === Number(VSEL.cat))) VSEL.cat = '';
   renderVideoFilters();
   renderCatAdmin();
   const vq = parseQuery($('#vq').value), text = vq.text;
-  // the admins' list of the matches' events, in place of the gallery
+  if (VSEL.src === 'rank' || VSEL.src === 'mine') {
+    const k = [VSEL.src, VID_VER, SAVES.ver, RANK_M, EVPOOL.at, Object.keys(MEMBER_NAMES).length].join('|');
+    if (k !== LIST_KEY) { LIST_KEY = k; VPlayer.stopPreview(); patchHtml($('#videoList'), VSEL.src === 'rank' ? rankHtml() : savedHtml()); }
+    if (VSEL.src === 'mine') loadEventPool();
+    renderBulk();
+    return;
+  }
+  // the list of the matches' events, in place of the gallery
   if (VSEL.src === 'ev') {
     loadEventPool();
-    const k = ['ev', EVPOOL.at, EVPOOL.busy, EVPOOL.err, VID_VER, EVP.kind, EVP.all, EVP.rec, EVP.hidden, EVP_HIDE.size, EVP.n].join('|');
+    const k = ['ev', EVPOOL.at, EVPOOL.busy, EVPOOL.err, VID_VER, SAVES.ver, EVP.kind, EVP.all, EVP.rec, EVP.hidden, EVP_HIDE.size, EVP.n].join('|');
     if (k !== LIST_KEY) { LIST_KEY = k; VPlayer.stopPreview(); patchHtml($('#videoList'), evPoolHtml()); }
     renderBulk();
     return;
@@ -4666,7 +4723,7 @@ function renderVideos(){
            ${groups.map(g => `<section class="vgroup" aria-label="${esc(g.label)}">${vGroupHead(g)}<div class="vgrid">${g.vids.map(v => videoTile(v, 'list', true, g.k !== 'x')).join('')}</div></section>`).join('')}`
         : vq.text || vq.keys.length
           ? `<div class="vempty"><b>Няма клипове за „<span data-noi18n>${esc($('#vq').value.trim())}</span>“</b><span>Опитайте с отбор, играч или съдия.</span><button class="small" data-vqclear>Изчисти търсенето</button></div>`
-          : `<div class="vempty"><b>${VIDEOS.length ? 'Тук още няма клипове.' : 'Още няма качени клипове.'}</b>${isAdmin() && !VSEL.cat ? '<button class="small primary" data-vaddgo>Добави клип</button>' : ''}${VSEL.cat ? '<button class="small" data-vcat="">Всички категории</button>' : ''}</div>`;
+          : `<div class="vempty"><b>${VIDEOS.length ? 'Тук още няма клипове.' : 'Още няма качени клипове.'}</b><button class="small primary" data-add>Добави клип</button>${VSEL.cat ? '<button class="small" data-vcat="">Всички категории</button>' : ''}</div>`;
     });
     $('#videoList').classList.toggle('selecting', isAdmin() && (VSELECTING || VPICK.size > 0));
     fillThumbs($('#videoList'));
@@ -4679,7 +4736,7 @@ function renderVideos(){
 let CAT_JUST = 0;   // (the category just opened: its banner comes in once)
 function renderVideoFilters(){
   const inS = VIDEOS.filter(v => vMatch(v, { ...VSEL, cat: '' }));
-  const ev = VSEL.src === 'ev';
+  const ev = !!VSEL.src;
   const openCat = !ev && VSEL.cat && VSEL.cat !== 'none' ? CATS_V.find(c => String(c.id) === String(VSEL.cat)) : null;
   const n = k => `<span class="n">${k}</span>`;
   const cnt = {};
@@ -4694,12 +4751,11 @@ function renderVideoFilters(){
       <span class="vrplay"><svg viewBox="-21.2 -22 44 44" aria-hidden="true"><path d="M-4.85-8.4V8.4L9.7 0Z"/></svg></span><span class="vrtx"><b>Моменти</b><span>Голове, картони и ВАР, кръг по кръг</span></span></button></div>`;
     reelVideo($('#vReels .vrvid'));
   }
-  // (the admins only: the matches' events to make moments of)
-  $('#vFilters').innerHTML = isAdmin() && ev ? `<button class="vcback" id="vEvBack" data-vsrc="" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Видео</button><h2 class="vsh vevh">Събития от мачовете</h2>` : '';
+  $('#vFilters').innerHTML = ev ? `<button class="vcback" id="vEvBack" data-vsrc="" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Видео</button>${VSEL.src === 'rank' ? '' : `<h2 class="vsh vevh">${VSEL.src === 'mine' ? 'Запазени моменти' : 'Събития от мачовете'}</h2>`}` : '';
   $('#vRegion').innerHTML = '';
   // the categories: the square photo tiles, „Всички клипове“ first and as wide as two; one with no clips shows only to the admins
   const cats = CATS_V.filter(c => cnt[c.id] || isAdmin()), nocat = inS.filter(v => !vCats(v).size).length;
-  $('#vCats').innerHTML = ev ? '' : openCat ? catOpenHtml(openCat, cnt[openCat.id] || 0) : VSEL.cat === 'none' ? catOpenHtml(NOCAT, nocat) : VSEL.open ? allOpenHtml(inS.length) : `<section class="vcats" aria-label="Категории">
+  $('#vCats').innerHTML = ev ? '' : openCat ? catOpenHtml(openCat, cnt[openCat.id] || 0) : VSEL.cat === 'none' ? catOpenHtml(NOCAT, nocat) : VSEL.open ? allOpenHtml(inS.length) : `${vLinksHtml()}<section class="vcats" aria-label="Категории">
       <h2 class="vsh">Категории</h2>
       <div class="vcatgrid">${allTile(inS.length)}${cats.map(c => catTile(c, cnt[c.id] || 0)).join('')}${isAdmin() && nocat ? catTile(NOCAT, nocat) : ''}</div>
     </section>`;
@@ -5078,14 +5134,16 @@ function syncPlayer(){
 const isMoment = v => !!(v && v.ebfu_rec);
 // a moment made from the match's own statistics (s:…) is the matches' — it plays under Моменти; one a member entered
 // (their event, u:…, or cut by hand) is a clip like the others, in Видео and its categories
-const isAutoMom = v => isMoment(v) && /^s:/.test(v.event_ref || '');
+// unless a member shared it (shared): then it is a clip too
+const isAutoMom = v => isMoment(v) && !v.shared && /^s:/.test(v.event_ref || '');
+const vHidden = v => isAutoMom(v) && !vCats(v).size;   // (in Videos, but only under Моменти)
 const momRec = v => { const [lg, mid, by] = String(v.ebfu_rec || '').split('|'); return { lg, mid, by }; };
 const sofiaDay = iso => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Sofia' });   // "2026-11-29"
 let CLIP_M = {}, EBFU_VER = 0;     // the moments' matches by id; EBFU_VER: a recording found (the player and the gallery follow)
 async function loadClipMatches(){
-  const ids = [...new Set(VIDEOS.filter(isMoment).map(v => momRec(v).mid))].filter(id => id && !CLIP_M[id]);
+  const ids = [...new Set([...VIDEOS.filter(isMoment).map(v => momRec(v).mid), ...SAVES.list.map(x => x.match_id)])].filter(id => id && !CLIP_M[id]);
   for (let i = 0; i < ids.length; i += 150) {
-    const { data, error } = await SB.from('football_matches').select('id,league,round,kickoff,status,home_name,away_name,home_score,away_score').in('id', ids.slice(i, i + 150));
+    const { data, error } = await SB.from('football_matches').select('id,league,round,kickoff,status,home_name,away_name,home_score,away_score,home_logo,away_logo').in('id', ids.slice(i, i + 150));
     if (error) { log('The moments\' matches could not be loaded: ' + error.message); return; }
     for (const m of data || []) CLIP_M[m.id] = m;
   }
@@ -5251,7 +5309,7 @@ function momFormHtml(f){
     ${f.vid || f.trim ? '' : `<label>Име<input name="cut_title" maxlength="200" autocomplete="off" value="${esc(f.title)}" placeholder="Напр. Дузпа 67′ — контакт в наказателното поле"></label>
     <label>Описание (по желание)<textarea name="cut_note" maxlength="4000" rows="2" placeholder="Решението, правилото, какво да се гледа">${esc(f.note)}</textarea></label>
     ${CATS_V.length ? `<fieldset class="catpick"><legend>Категории (по желание)</legend>${catChecks('cut_cat', f.cats || new Set())}</fieldset>` : ''}`}
-    <div class="bar"><button class="small primary" type="submit">${f.vid || f.trim ? 'Запази' : 'Добави във Видео'}</button><button class="small" type="button" data-momtry>▶ Пробвай</button><button class="small" type="button" data-momcancel>Отказ</button></div>
+    <div class="bar"><button class="small primary" type="submit">${f.vid || f.trim ? 'Запази' : 'Сподели с всички'}</button>${f.vid || f.trim ? '' : '<button class="small" type="button" data-momkeep>Запази само за мен</button>'}<button class="small" type="button" data-momtry>▶ Пробвай</button><button class="small" type="button" data-momcancel>Отказ</button></div>
     <div class="bar momsee"><button class="small" type="button" data-momwide title="30 секунди преди началото и след края">⇔ По-широко</button><button class="small" type="button" data-momfull title="Целият запис на мача, отбелязаният откъс на лентата">▶ Целият мач</button></div>
     <div class="msg" role="status">${esc(f.msg || '')}</div>
     <p class="vhint">Пуснете записа до мястото и натиснете „⌖ Сега“; времето може и да се напише (78:20). Не се качва нищо: моментът се пуска от записа в ebfu.net, от началото до края.</p>
@@ -5260,7 +5318,7 @@ function momFormHtml(f){
 const momMarks = () => VPlayer.marks(MOM_FORM ? { a: MOM_FORM.a, b: MOM_FORM.b } : null);
 // in the whole match's player (an admin): the moment being made of this recording, or the button that starts one
 const momNewHtml = rec => MOM_FORM && !MOM_FORM.vid && MOM_FORM.rec === rec ? `<div class="vmomnew">${momFormHtml(MOM_FORM)}</div>`
-  : `<div class="bar vmomnew"><button class="small" data-momnew title="Откъс от записа като клип във Видео: само линк с начало и край, нищо не се качва">✂ Момент във Видео</button></div>`;
+  : `<div class="bar vmomnew"><button class="small" data-momnew title="Откъс от записа като клип във Видео: само линк с начало и край, нищо не се качва">✂ Избери начало и край</button><button class="small primary" data-momlast title="Само за вас: после се споделя от „Запазени моменти“">Запази последните 30 секунди</button></div>`;
 function momStart(f){
   MOM_FORM = { msg: '', title: '', note: '', ...f };
   VPlayer.range(null);   // (the whole recording, the stretch marked on the bar)
@@ -5303,6 +5361,7 @@ async function momSave(form){
   if (bad) { say(bad, 'err'); return; }
   if (f.trim) return momTrimSave(f, say, btn);
   const r1 = x => Math.round(x * 10) / 10, dup = momDup(f.rec, r1(f.a), r1(f.b), f.vid || undefined);
+  if (dup && !f.vid && vHidden(dup)) { btn.disabled = true; if (await momReveal(dup)) { momDone(f); toast('Споделено във „Видео“.'); } else btn.disabled = false; return; }
   if (dup) { say(`Този момент вече е във Видео: „${dup.title}“`, 'err'); return; }   // (one situation once; the database refuses it too)
   btn.disabled = true; say('Записване…');
   if (f.vid) {
@@ -5319,7 +5378,7 @@ async function momSave(form){
   const min = f.minutes || minuteAt((f.a + f.b) / 2, (MARKS[String(m.id)] || {})[f.rec], stop);
   const row = { title: f.title.trim().replace(/\s+/g, ' ').slice(0, 200), description: f.note.trim().slice(0, 4000) || null, match: `${teamName(m.home_name)} – ${teamName(m.away_name)}`,
     match_date: m.kickoff ? sofiaDay(m.kickoff) : null, minutes: min && min !== 'почивка' ? min : null, region: 'bg', division: LG_DIV[m.league] || null,
-    ebfu_rec: f.rec, clip_start: r1(f.a), clip_end: r1(f.b), ...(f.ref ? { event_ref: f.ref } : {}) };
+    ebfu_rec: f.rec, clip_start: r1(f.a), clip_end: r1(f.b), shared: true, ...(f.ref ? { event_ref: f.ref } : {}) };
   const { data, error } = await SB.from('videos').insert(row).select('*').single();
   if (error) { btn.disabled = false; say('Не се добави: ' + error.message, 'err'); return; }
   VIDEOS.unshift(data); CLIP_M[m.id] = m; VID_VER++;
@@ -5331,11 +5390,304 @@ async function momSave(form){
     else { VCAT[data.id] = new Set(cats); CATV_VER++; }
   }
   momThumb(data);
-  const reviewed = f.review;
-  MOM_FORM = null; momMarks(); VPlayer.range(null);
-  if (reviewed && !f.inMatch) { VPlayer.close(); renderVideos(); } else { VPlayer.refreshDetails(); if (f.inMatch) eventsPaint(); }
-  toast('Добавено във Видео.');
+  if (f.ref) EVP_JUST.add(f.ref);
+  momDone(f);
+  toast('Споделено във „Видео“.');
 }
+// the form done with: back to the list it was opened from, or the match goes on
+function momDone(f){
+  MOM_FORM = null; momMarks(); VPlayer.range(null);
+  if (f.review && !f.inMatch) { VPlayer.close(); renderVideos(); } else { VPlayer.refreshDetails(); if (f.inMatch) eventsPaint(); }
+}
+
+/* --- one tap: a moment kept for oneself, or shared with everyone --- */
+// „Запази“: a row of moment_saves, which no one else reads (supabase/moment-saves.sql); „Сподели“: a clip in Videos for the
+// members (shared: a moment of the statistics is among the clips only then). Nothing is uploaded by either.
+// A moment here is { ref, m, rec, a, b, title, minutes, note }.
+const SAVES = { uid: '', list: [], set: new Set(), at: 0, ver: 0, busy: new Set() };
+const mr1 = x => Math.round(x * 10) / 10;
+const momOwnRef = (rec, a) => 'c:' + rec + ':' + mr1(a);
+const momMin = (m, rec, a, b) => { const st = EVENTS[String(m.id)], mk = (MARKS[String(m.id)] || {})[rec], x = mk && minuteAt((a + b) / 2, mk, (st && st.row && st.row.stop) || []); return x && x !== 'почивка' ? String(x) : null; };
+const evMom = x => { const p = momProposal(x.m, x.e, x.at); return { ref: x.ref, m: x.m, rec: x.at.rec, a: p.a, b: p.b, title: p.title, minutes: p.minutes, note: p.note }; };
+const itMom = it => ({ ref: it.x.ref, m: it.m, rec: it.x.at.rec, a: it.a, b: it.b, title: it.title, minutes: it.x.e.min || null, note: (it.x.e.why ? reason(it.x.e.why) : '') || '' });
+const savedMom = y => { const x = savedEv(y); return x && { ...evMom(x), title: y.title, minutes: y.minutes }; };
+// a kept moment as an event of its match: the event itself when it is still among them, else what was kept
+function savedEv(y){
+  const x = EVPOOL.list.find(z => z.ref === y.event_ref && z.at), at = { rec: y.rec, t: y.a, exact: true, a: y.a, b: y.b };   // (the stretch as it was kept)
+  if (x) return { ...x, at };
+  const m = CLIP_M[y.match_id];
+  return m ? { ref: y.event_ref, m, e: { k: 'other', min: y.minutes || '', what: '', txt: y.title }, own: y, at } : null;
+}
+async function savesLoad(){
+  if (!SB || !USER || !approved()) return;
+  const uid = USER.id, { data, error } = await SB.from('moment_saves').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (error) { log('The kept moments could not be loaded: ' + error.message); return; }
+  if (!USER || USER.id !== uid) return;
+  SAVES.uid = uid; SAVES.list = data || []; SAVES.set = new Set(SAVES.list.map(x => x.event_ref)); SAVES.ver++;
+}
+function momPaint(){
+  if (REELS.open && !REELS.setup) rlPaint(true);
+  if (VIEW === 'videos') renderVideos();
+}
+async function saveMoment(mo){
+  if (!SB || !USER || !mo || SAVES.busy.has(mo.ref)) return false;
+  const { ref } = mo, on = !SAVES.set.has(ref), was = SAVES.list;
+  const row = { event_ref: ref, match_id: String(mo.m.id), rec: mo.rec, a: mr1(mo.a), b: mr1(mo.b), title: String(mo.title || 'Момент').slice(0, 200), minutes: mo.minutes ? String(mo.minutes).slice(0, 20) : null };
+  const put = list => { SAVES.list = list; SAVES.set = new Set(list.map(x => x.event_ref)); SAVES.ver++; momPaint(); };
+  SAVES.busy.add(ref); CLIP_M[mo.m.id] = CLIP_M[mo.m.id] || mo.m;
+  put(on ? [{ ...row, created_at: new Date().toISOString() }, ...was] : was.filter(x => x.event_ref !== ref));   // (at once; taken back if the database refuses)
+  const { error } = on ? await SB.from('moment_saves').insert(row) : await SB.from('moment_saves').delete().eq('user_id', USER.id).eq('event_ref', ref);
+  SAVES.busy.delete(ref);
+  if (error && error.code !== '23505') { put(was); toast('Не се запази: ' + error.message); return false; }
+  if (on) toast('Запазено само за вас.', ['Виж', () => { if (VPlayer.isOpen()) VPlayer.close(true); if (REELS.open) reelsClose(); go('videos/zapazeni'); }]);
+  else toast('Махнато от запазените.', ['Върни', () => saveMoment(mo)]);
+  return true;
+}
+// the clip in Videos that this moment is already, if any
+const momSame = mo => VIDEOS.find(v => v.event_ref === mo.ref) || momDup(mo.rec, mr1(mo.a), mr1(mo.b));
+const momShared = mo => { const v = momSame(mo); return v && !vHidden(v) ? v : null; };
+async function momReveal(v){
+  const { error } = await SB.rpc('videos_share_moment', { p_id: v.id });
+  if (error) { toast('Не се сподели: ' + error.message); return false; }
+  v.shared = true; VID_VER++; momPaint();
+  return true;
+}
+async function shareMoment(mo){
+  const key = 'v ' + (mo && mo.ref);
+  if (!SB || !USER || !mo || SAVES.busy.has(key)) return;
+  const see = v => ['Виж', () => { if (REELS.open) reelsClose(); openVideo(v.id); }], old = momSame(mo);
+  if (old && !vHidden(old)) { toast('Вече е във „Видео“.', see(old)); return; }
+  SAVES.busy.add(key);
+  try {
+    if (old) { if (await momReveal(old)) toast('Споделено във „Видео“.', see(old)); return; }
+    const m = mo.m, row = { title: String(mo.title || 'Момент').slice(0, 200), description: mo.note || null, match: `${teamName(m.home_name)} – ${teamName(m.away_name)}`,
+      match_date: m.kickoff ? sofiaDay(m.kickoff) : null, minutes: mo.minutes || null, region: 'bg', division: LG_DIV[m.league] || null,
+      ebfu_rec: mo.rec, clip_start: mr1(mo.a), clip_end: mr1(mo.b), shared: true, ...(/^[su]:/.test(mo.ref) ? { event_ref: mo.ref } : {}) };
+    const { data, error } = await SB.from('videos').insert(row).select('*').single();
+    if (error) { toast(error.code === '23505' ? 'Този момент вече е във „Видео“.' : 'Не се сподели: ' + error.message); if (error.code === '23505') loadVideos(); return; }
+    CLIP_M[m.id] = CLIP_M[m.id] || m; VIDEOS.unshift(data); VID_VER++;
+    momThumb(data); momPaint();
+    toast('Споделено с всички членове.', ['Отмени', async () => { await deleteVideos([data.id]); momPaint(); }]);
+  } finally { SAVES.busy.delete(key); }
+}
+const saveBtn = (attr, ref) => { const on = SAVES.set.has(ref); return `<button class="small evsv${on ? ' on' : ''}" data-${attr}="${esc(ref)}" aria-pressed="${on}" title="Пази момента само за вас">${SAVE_IC}${on ? 'Запазен' : 'Запази'}</button>`; };
+function savedHtml(){
+  if (!SAVES.list.length) return `<div class="vempty"><b>Още нямате запазени моменти.</b><span>Натиснете „Запази“ под момент и той идва тук. Виждате го само вие.</span><button class="small primary" data-vgo="videos/events">Избери моменти</button></div>`;
+  return `<div class="evpool"><p class="vhint">Виждате ги само вие. „Сподели“ прави момента клип за всички членове.</p><ul class="evplist">${SAVES.list.map(y => {
+    const x = savedEv(y), m = x && x.m, mo = x && savedMom(y), v = mo && momShared(mo), ref = esc(y.event_ref);
+    const name = m ? String(y.title).replace(` · ${teamName(m.home_name)} – ${teamName(m.away_name)}${y.minutes ? ' ' + y.minutes + "'" : ''}`, '') : y.title;
+    return `<li class="evp" data-key="sv ${ref}"><b class="evpm">${esc(y.minutes ? y.minutes + "'" : '–')}</b><div class="evpt"><div class="evpe" data-noi18n>${esc(name)}</div>
+      ${m ? `<div class="muted" data-noi18n>${esc(teamName(m.home_name))} ${esc(m.home_score != null ? `${m.home_score}:${m.away_score}` : '–')} ${esc(teamName(m.away_name))}</div><button class="evpv" data-svplay="${ref}">${PLAY_ICON}Пусни</button>` : ''}</div>
+      <div class="evpa">${v ? `<button class="small" data-vplay="${esc(v.id)}" data-vq="${esc(v.id)}">✓ Във Видео</button>` : m ? `<button class="small primary" data-svshare="${ref}">Сподели</button>` : ''}
+      ${m ? `<button class="small link evphide" data-svdel="${ref}" title="Махни от запазените" aria-label="Махни от запазените: ${esc(y.title)}">✕</button>` : ''}</div></li>`; }).join('')}</ul></div>`;
+}
+
+/* --- the month's ranking: who added the most clips (a file, a link, a shared moment) --- */
+let RANK_M = '';   // '2026-12'; '': this month
+const rankNow = () => sofiaDay(new Date().toISOString()).slice(0, 7);
+const rankName = (m, y) => new Date(m + '-15T12:00:00Z').toLocaleDateString(LOC, y ? { month: 'long', year: 'numeric' } : { month: 'long' }).replace(/\s*г\.$/, '');
+function rankOf(month){
+  const by = new Map();
+  for (const v of VIDEOS) if (v.uploaded_by && !vHidden(v) && sofiaDay(v.created_at).slice(0, 7) === month) { const x = by.get(v.uploaded_by) || { id: v.uploaded_by, n: 0, was: v.uploader_name }; x.n++; by.set(x.id, x); }
+  const l = [...by.values()].sort((a, b) => b.n - a.n || uname(a.id, a.was).localeCompare(uname(b.id, b.was), 'bg'));
+  l.forEach((x, i) => { x.p = i && l[i - 1].n === x.n ? l[i - 1].p : i + 1; });   // (the same number of clips: the same place)
+  return l;
+}
+function rankMe(l){
+  const me = USER && l.find(x => x.id === USER.id);
+  if (!me) return l.length ? 'Още нямате клип този месец' : 'Първият клип още го няма';
+  const up = l.filter(x => x.n > me.n).pop();
+  return up ? `Вие сте на ${me.p}. място, още ${plural(up.n - me.n, 'клип', 'клипа')} до ${up.p}. място` : `Вие сте на първо място с ${plural(me.n, 'клип', 'клипа')}`;
+}
+function rankHtml(){
+  const now = rankNow(), m = RANK_M || now, l = rankOf(m), top = l.length ? l[0].n : 1, step = d => { const t = new Date(m + '-15T12:00:00Z'); t.setUTCMonth(t.getUTCMonth() + d); return t.toISOString().slice(0, 7); };
+  const first = VIDEOS.length ? VIDEOS.reduce((a, v) => v.created_at < a ? v.created_at : a, VIDEOS[0].created_at).slice(0, 7) : now;
+  return `<div class="rkhead"><h2 class="vsh">Класация, ${esc(rankName(m, true))}</h2>
+      <button data-rkm="${step(-1)}" aria-label="Предишен месец"${m <= first ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button data-rkm="${step(1)}" aria-label="Следващ месец"${m >= now ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    ${l.length ? `${m === now ? `<p class="rkme">${esc(rankMe(l))}.</p>` : ''}<ol class="rklist">${l.map(x => `<li class="${USER && x.id === USER.id ? 'me' : ''}"><span class="rkp">${x.p}</span>${uav(x.id, uname(x.id, x.was))}<span class="rkt"><b data-uname data-noi18n>${esc(uname(x.id, x.was) || 'Член')}</b><i style="--w:${Math.round(x.n / top * 100)}%"></i></span><span class="rkn">${x.n}</span></li>`).join('')}</ol>`
+      : '<div class="vempty"><b>През този месец още няма клипове.</b></div>'}
+    ${m === now ? '<button class="primary" data-add>Добави клип</button>' : ''}<p class="muted">Броят се качените клипове и споделените моменти. Запазените само за вас не се броят.</p>`;
+}
+const vLinksHtml = () => { const go = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', now = rankNow();
+  return `<div class="vlinks"><button class="vlink" data-vgo="videos/zapazeni">${SAVE_IC}<span><b>Запазени моменти</b><small>${SAVES.list.length ? `${plural(SAVES.list.length, 'момент', 'момента')}, само за вас` : 'Виждате ги само вие'}</small></span>${go}</button>
+    <button class="vlink" data-vgo="videos/klasacia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h8M12 15.5V20M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.5 5M17 6h3c0 3-1 4.5-3.5 5"/></svg><span><b>Класация за ${esc(rankName(now))}</b><small>${esc(rankMe(rankOf(now)))}</small></span>${go}</button></div>`; };
+
+/* --- „Добави“: a clip, a moment or a link, from every section --- */
+// The file is uploaded first, the questions (which match, what is seen) come while it goes up and are not required: the clip
+// is in Videos even if the member closes the sheet. One upload at a time; it goes on with the sheet closed.
+const ADD = { step: 'menu', pre: null, job: null, ms: null, f: {} };
+const ADD_KINDS = [['card', 'Картон', () => cardMark('y')], ['goal', 'Гол', () => ballMark], ['pen', 'Дузпа', () => ''], ['off', 'Засада', () => offMark], ['var', 'ВАР', () => ''], ['other', 'Друго', () => '']];
+const ADD_CAT = { pen: /penalty|дузп|наказателно/i, off: /offside|засад/i };   // the category a kind goes to
+const addBusy = () => !!ADD.job && ['up', 'save'].includes(ADD.job.at);
+function addFab(){
+  let b = $('#fab');
+  if (!b) { b = document.createElement('button'); b.id = 'fab'; b.type = 'button'; b.dataset.add = ''; b.hidden = true; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Добави</span>'; document.body.appendChild(b); }
+  b.hidden = !SB || !approved() || locked() || ['account', 'admin'].includes(VIEW);
+  document.body.classList.toggle('hasfab', !b.hidden);
+}
+{ // going down the page the button is only its plus, so it covers less
+  let y = 0;
+  addEventListener('scroll', () => { const b = $('#fab'), n = Math.max(0, window.scrollY); if (b && Math.abs(n - y) > 12) { b.classList.toggle('small', n > y && n > 120); y = n; } }, { passive: true });
+}
+function addOpen(pre){
+  if (!approved()) { toast('Клипове добавят одобрените членове.'); return; }
+  if (!addBusy()) Object.assign(ADD, { step: 'menu', job: null, pre: pre || null, f: { match: (pre && pre.match) || '', min: (pre && pre.minutes) || '', mid: '', kind: '', title: '', cats: new Set() } });
+  else ADD.step = 'ask';
+  let d = $('#addDlg');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'addDlg'; d.setAttribute('aria-labelledby', 'adT'); document.body.appendChild(d);
+    d.addEventListener('click', addClick);
+    d.addEventListener('input', e => { const n = e.target.dataset.adf; if (n) { ADD.f[n] = e.target.value; if (n === 'match') { ADD.f.mid = ''; addPaint(); } else addName(); } });
+    d.addEventListener('change', e => { if (e.target.type === 'file' && e.target.files[0]) addFile(e.target.files[0]); else if (e.target.name === 'adcat') ADD.f.cats[e.target.checked ? 'add' : 'delete'](Number(e.target.value)); });
+    d.addEventListener('submit', e => { e.preventDefault(); if (ADD.step === 'link') addLinks(e.target.links.value); });
+  }
+  d.innerHTML = ''; addPaint(); if (!d.open) d.showModal(); d.scrollTop = 0;
+  if (!ADD.ms) addMatches();
+}
+const addClose = () => { const d = $('#addDlg'); if (d && d.open) d.close(); };
+async function addMatches(){
+  ADD.ms = [];
+  const day = 864e5, { data, error } = await SB.from('football_matches').select('id,league,round,kickoff,home_name,away_name,home_score,away_score').gte('kickoff', new Date(Date.now() - 45 * day).toISOString()).lte('kickoff', new Date(Date.now() + 36e5).toISOString()).order('kickoff', { ascending: false }).limit(1000);
+  if (error) { ADD.ms = null; log('The matches for a clip could not be loaded: ' + error.message); return; }
+  ADD.ms = (data || []).sort((a, b) => isWorld(a.league) - isWorld(b.league) || Date.parse(b.kickoff) - Date.parse(a.kickoff));
+  if (FB.match && !ADD.f.mid && !ADD.f.match && ADD.ms.some(m => String(m.id) === String(FB.match.id))) ADD.f.mid = String(FB.match.id);   // (opened from a match's page: that match)
+  addPaint();
+}
+const addM = () => ADD.f.mid && (ADD.ms || []).find(m => String(m.id) === ADD.f.mid);
+const addMName = m => `${teamName(m.home_name)} – ${teamName(m.away_name)}`;
+const addMatch = () => { const m = addM(); return m ? addMName(m) : ADD.f.match.trim(); };
+function addTitle(){
+  const f = ADD.f, k = ADD_KINDS.find(x => x[0] === f.kind && x[0] !== 'other'), min = f.min.trim().replace(/['′]+$/, '');
+  if (f.title.trim().length > 2) return f.title.trim();
+  const t = [k && k[1], [addMatch(), min && min + "'"].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  return t.length > 2 ? t : '';
+}
+const addName = () => { const i = $('#addDlg [data-adf=title]'); if (i) i.placeholder = addTitle() || I18N.tr('Попълва се само'); };
+const addSay = j => j.at === 'err' ? ['Не се качи', j.err] : j.at === 'done' ? [j.n > 1 ? `Добавени са ${j.n} клипа` : 'Клипът е качен', 'Вече е във „Видео“. Можете да затворите и сега.']
+  : j.at === 'save' ? ['Записваме клипа…', ''] : [j.msg || 'Качва се…', 'Можете да затворите прозореца, качването продължава. Не затваряйте сайта.'];
+function addPaint(){
+  const d = $('#addDlg'); if (!d) return;
+  const head = (t, back) => `<div class="adhead"><h2 id="adT">${t}</h2><button type="button" data-ad="${back || 'close'}" aria-label="${back ? 'Назад' : 'Затвори'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${back ? 'M15 5l-7 7 7 7' : 'M6 6l12 12M18 6L6 18'}"/></svg></button></div>`;
+  const P = ADD.pre, f = ADD.f, j = ADD.job;
+  const ic = p => `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></i>`;
+  let h = '';
+  if (ADD.step === 'menu') h = `${head('Какво добавяте?')}${P && P.article_key ? `<p class="muted">Към статията: <b data-noi18n>${esc(P.storyTitle || '')}</b></p>` : ''}
+    <label class="adb"><input type="file" accept="video/*">${ic('M12 16V4.5M7 9.2l5-4.9 5 4.9M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3')}<span><b>Качи клип</b><small>Избирате видео от устройството си</small></span></label>
+    ${P && P.article_key ? '' : `<button type="button" class="adb" data-ad="mom">${ic('M6.5 3.8h11a1 1 0 0 1 1 1v15.4L12 15.6l-6.5 4.6V4.8a1 1 0 0 1 1-1z')}<span><b>Запази момент</b><small>От записите на мачовете, без качване</small></span></button>`}
+    <button type="button" class="adb" data-ad="link">${ic('M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1')}<span><b>Сложи линк</b><small>YouTube, Facebook, Google Drive и други</small></span></button>`;
+  else if (ADD.step === 'link') h = `${head('Сложи линк', 'menu')}<form class="adms"><label class="adms">Линк към клип или папка в Google Drive<input class="in" name="links" type="url" inputmode="url" autocomplete="off" placeholder="https://" required></label>
+      <p class="muted">Файл или папка в Google Drive трябва да са споделени като „Всеки с линка“.</p><div class="msg err" role="alert">${esc(ADD.msg || '')}</div><div class="adgo link1"><button class="primary" type="submit"${ADD.wait ? ' disabled' : ''}>${ADD.wait ? 'Четем папката…' : 'Добави'}</button></div></form>`;
+  else {
+    const [t, sub] = addSay(j), many = j.n > 1, words = norm(f.match).split(' ').filter(Boolean), sel = addM();
+    const found = (ADD.ms || []).filter(m => m !== sel && words.every(w => norm(m.home_name + ' ' + m.away_name).includes(w))).slice(0, sel ? 0 : 3);
+    const row = (m, on) => `<button type="button" class="adm${on ? ' on' : ''}" data-adm="${esc(m.id)}" aria-pressed="${on}"><b data-noi18n>${esc(teamName(m.home_name))} ${m.home_score != null ? esc(m.home_score + ':' + m.away_score) : '–'} ${esc(teamName(m.away_name))}</b><small>${esc(LEAGUES[m.league] || (compOf(m.league) || {}).name || '')}${LEAGUES[m.league] || compOf(m.league) ? ', ' : ''}${esc(bgDay(Date.parse(m.kickoff)))}</small></button>`;
+    h = `${head(j.at === 'err' ? 'Качване' : 'За клипа')}<div class="adst${j.at === 'err' ? ' err' : ''}" role="status"><b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${j.at === 'up' ? `<div class="pg"><i style="width:${Math.round((j.p || 0) * 100)}%"></i></div>` : ''}</div>
+      ${j.silent ? '<p class="muted">Записът е без звук.</p>' : ''}
+      ${j.at === 'err' ? '<div class="adgo link1"><button type="button" class="primary" data-ad="again">Опитай пак</button></div>' : `
+      <h3 id="adq1">Кой мач е?</h3><div class="adms" role="group" aria-labelledby="adq1">${sel ? row(sel, true) + '<button type="button" class="adoth" data-ad="other">Друг мач</button>' : `<input class="in" data-adf="match" data-key="adfm" autocomplete="off" aria-label="Търси отбор" placeholder="Търси отбор или напиши мача" value="${esc(f.match)}">${found.map(m => row(m, false)).join('')}`}</div>
+      ${many ? '' : `<h3 id="adq2">Какво се вижда?</h3><div class="adks" role="group" aria-labelledby="adq2">${ADD_KINDS.map(([k, l, i]) => `<button type="button" class="${f.kind === k ? 'on' : ''}" data-adk="${k}" aria-pressed="${f.kind === k}">${i()}${l}</button>`).join('')}</div>`}
+      <details data-key="admore"><summary>Още: минута, име, категория</summary><div class="adms"><label class="adms">Минута<input class="in" data-adf="min" inputmode="text" maxlength="60" autocomplete="off" placeholder="67" value="${esc(f.min)}"></label>
+        ${many ? '' : `<label class="adms">Име<input class="in" data-adf="title" maxlength="200" autocomplete="off" placeholder="${esc(addTitle() || 'Попълва се само')}" value="${esc(f.title)}"></label>`}
+        ${CATS_V.length ? `<fieldset class="catpick"><legend>Категории</legend>${catChecks('adcat', f.cats)}</fieldset>` : ''}</div></details>
+      <div class="msg err" role="alert">${esc(ADD.msg || '')}</div>
+      <div class="adgo"><button type="button" data-ad="close">По-късно</button><button type="button" class="primary" data-ad="ok"${ADD.wait ? ' disabled' : ''}>Готово</button></div>`}`;
+  }
+  patchHtml(d, `<div class="adin" data-key="${ADD.step}">${h}</div>`);
+}
+function addClick(e){
+  if (e.target.id === 'addDlg') { if (ADD.step === 'menu') addClose(); return; }
+  const m = e.target.closest('[data-adm]'); if (m) { ADD.f.mid = ADD.f.mid === m.dataset.adm ? '' : m.dataset.adm; addPaint(); return; }
+  const k = e.target.closest('[data-adk]'); if (k) { ADD.f.kind = ADD.f.kind === k.dataset.adk ? '' : k.dataset.adk; addPaint(); return; }
+  const b = e.target.closest('[data-ad]'), a = b && b.dataset.ad; if (!a) return;
+  ADD.msg = '';
+  if (a === 'close') addClose();
+  else if (a === 'mom') { addClose(); go('videos/events'); }
+  else if (a === 'link' || a === 'menu') { ADD.step = a; addPaint(); const i = $('#addDlg input.in'); if (i) i.focus(); }
+  else if (a === 'other') { ADD.f.mid = ''; ADD.f.match = ''; addPaint(); }
+  else if (a === 'again') { const f = ADD.job && ADD.job.file; if (f) addFile(f); else { ADD.job = null; ADD.step = 'link'; addPaint(); } }
+  else if (a === 'ok') addAnswer();
+}
+const addBase = () => { const P = ADD.pre || {}; return { region: P.region === 'world' ? 'world' : 'bg', division: P.region === 'world' ? null : P.division || null, match: P.match || null, match_date: P.match_date || null, minutes: P.minutes || null, article_key: P.article_key || null, article_url: P.article_url || null }; };
+const addDefName = () => 'Клип от ' + new Date().toLocaleDateString('bg-BG', { day: 'numeric', month: 'long' });
+// what was answered, onto the clip (or kept until it is up)
+async function addAnswer(){
+  const j = ADD.job; if (!j) return;
+  if (j.at !== 'done') { j.ans = true; addClose(); toast('Качва се. Ще ви кажем, щом е готово.'); return; }
+  ADD.wait = true; ADD.msg = ''; addPaint();
+  const err = await addApply(j);
+  ADD.wait = false;
+  if (err) { ADD.msg = 'Не се запази: ' + err; addPaint(); return; }
+  addClose(); addTell(j);
+}
+async function addApply(j){
+  const f = ADD.f, m = addM(), match = addMatch(), t = addTitle(), min = f.min.trim(), patch = {};
+  if (t && j.n === 1) patch.title = t.slice(0, 200);
+  if (match) patch.match = match.slice(0, 200);
+  if (min) patch.minutes = min.slice(0, 60);
+  if (m) Object.assign(patch, { match_date: sofiaDay(m.kickoff), region: isWorld(m.league) ? 'world' : 'bg', division: LG_DIV[m.league] || null });
+  if (Object.keys(patch).length) { const { error } = await SB.from('videos').update(patch).in('id', j.ids); if (error) return error.message; }
+  const cats = new Set(f.cats), auto = ADD_CAT[f.kind] && CATS_V.find(c => ADD_CAT[f.kind].test(c.name)); if (auto) cats.add(auto.id);
+  if (cats.size) { const { error } = await SB.from('video_category_items').upsert(j.ids.flatMap(v => [...cats].map(c => ({ video_id: v, category_id: c }))), { ignoreDuplicates: true, onConflict: 'video_id,category_id' }); if (error) return error.message; }
+  await loadVideos();
+  return '';
+}
+const addTell = j => toast(j.n > 1 ? `Добавени са ${j.n} клипа.` : 'Клипът е във „Видео“.', ['Виж', () => { if (REELS.open) reelsClose(); openVideo(j.ids[0], j.ids); }]);
+async function addDone(j, ids){
+  Object.assign(j, { at: 'done', ids, n: ids.length, file: null });
+  await loadVideos();
+  if (j.ans) { const err = await addApply(j); if (err) toast('Клипът е качен, но данните не се записаха: ' + err); else addTell(j); return; }
+  const d = $('#addDlg');
+  if (d && d.open) addPaint(); else addTell(j);
+}
+async function addFile(file){
+  if (addBusy()) return;
+  const j = ADD.job = { at: 'up', p: 0, msg: 'Проверяваме клипа…', file, n: 1, ids: [] }, base = addBase();
+  ADD.step = 'ask'; ADD.msg = ''; addPaint();
+  const go1 = (msg, p) => { j.p = p; const same = j.msg === msg; j.msg = msg; const i = $('#addDlg .pg i'); if (same && i) i.style.width = Math.round(p * 100) + '%'; else if (ADD.step === 'ask') addPaint(); };
+  let path = null;
+  try {
+    if (!file.size) throw new Error('Файлът е празен.');
+    let blob = file;
+    j.silent = (await hasSound(file)) === false;
+    const must = file.size > MAX_UPLOAD_MB * 1048576 || !/^video\/(mp4|webm|quicktime)$/.test(file.type);
+    if (must || file.size > SHRINK_MB * 1048576) {
+      try { blob = await compressVideo(file, p => go1('Смаляваме клипа…', p), !must); if (!must && blob.size > file.size * 0.85) blob = file; }
+      catch (e) { if (must) throw e; blob = file; log('Not compressed, uploaded as it is: ' + (e.message || e)); }
+    }
+    path = `${USER.id}/${Date.now()}-${(stripExt(file.name) || 'video').replace(/[^\w.-]+/g, '_').slice(-70)}.${blob === file ? (file.name.split('.').pop() || 'mp4').toLowerCase() : 'mp4'}`;
+    await putFile(path, blob, p => go1('Качва се…', p));
+    j.at = 'save'; addPaint();
+    const { data, error } = await SB.from('videos').insert({ ...base, title: addDefName(), storage_path: path }).select('id');
+    if (error) { SB.storage.from('videos').remove([path]); throw error; }
+    await addDone(j, data.map(r => r.id));
+  } catch (e) {
+    Object.assign(j, { at: 'err', err: String(e.message || e) });
+    const d = $('#addDlg'); if (d && d.open) addPaint(); else toast('Клипът не се качи: ' + j.err, ['Отвори', () => { ADD.step = 'ask'; addPaint(); $('#addDlg').showModal(); }]);
+  }
+}
+async function addLinks(text){
+  const urls = String(text || '').split(/\s+/).filter(Boolean), bad = urls.find(u => !/^https:\/\//i.test(u));
+  if (ADD.wait) return;
+  if (!urls.length || bad) { ADD.msg = 'Линкът трябва да започва с https://'; addPaint(); return; }
+  ADD.wait = true; ADD.msg = ''; addPaint();
+  try {
+    const base = addBase(), rows = [];
+    for (const u of urls) {
+      if (!driveFolder(u)) { rows.push({ ...base, title: addDefName(), video_url: u }); continue; }
+      const l = await listDriveFolder(u);
+      if (!l.files.length) throw new Error('В папката няма клипове. Споделена ли е като „Всеки с линка“?');
+      l.files.forEach((x, i) => { const t = stripExt(x.name); rows.push({ ...base, title: (t.length > 2 ? t : 'Клип ' + (t || i + 1)).slice(0, 200), video_url: x.url }); });
+    }
+    const { data, error } = await SB.from('videos').insert(rows).select('id');
+    if (error) throw error;
+    ADD.wait = false; ADD.step = 'ask';
+    await addDone(ADD.job = { at: 'save', n: rows.length, ids: [] }, data.map(r => r.id));
+  } catch (e) { ADD.wait = false; ADD.msg = String(e.message || e); addPaint(); }
+}
+addEventListener('beforeunload', e => { if (addBusy()) e.preventDefault(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-add]')) { e.preventDefault(); addOpen(); } });
+
 // a moment shortened from Кадри: the event's own stretch (event_moments), for everyone — Кадри, the whole match's events
 // (it leads to its start) and „➕ Момент във Видео“
 async function momTrimSave(f, say, btn){
@@ -5389,6 +5741,16 @@ function momClick(e){
     if (f && isFinite(f.a) && isFinite(f.b) && f.b > f.a) { VPlayer.range({ start: f.a, end: f.b, label: 'Пробва се' }); if (k === 'b') VPlayer.jump(Math.max(f.a, f.b - 4)); }
     return true;
   }
+  if (e.target.closest('[data-momkeep]')) {
+    momInput(form);
+    const f = MOM_FORM, bad = f && momProblem(f), msg = form.querySelector('.msg');
+    if (!f) return true;
+    if (bad) { msg.textContent = I18N.tr(bad); msg.className = 'msg err'; return true; }
+    const mo = { ref: f.ref || momOwnRef(f.rec, f.a), m: f.m, rec: f.rec, a: f.a, b: f.b, title: f.title.trim(), minutes: f.minutes || momMin(f.m, f.rec, f.a, f.b) };
+    (async () => { if (SAVES.set.has(mo.ref) && !await saveMoment(mo)) return;   // (kept already: the new stretch in its place)
+      if (await saveMoment(mo) && MOM_FORM === f) momDone(f); })();
+    return true;
+  }
   if (e.target.closest('[data-momtry]')) { momTry(form); return true; }
   if (e.target.closest('[data-momcancel]')) { if (MOM_FORM && MOM_FORM.review && !MOM_FORM.inMatch) { MOM_FORM = null; VPlayer.close(); } else momStop(); return true; }
   if (e.target.closest('[data-momwide]')) { momInput(form); const f = MOM_FORM; if (f && isFinite(f.a) && isFinite(f.b)) VPlayer.range({ start: Math.max(0, f.a - 30), end: f.b + 30, label: 'По-широко' }); return true; }
@@ -5405,7 +5767,8 @@ function momClick(e){
 // it; a minute's: 15 seconds before it starts to 75 after)
 let EVPOOL = { at: 0, busy: false, list: [], err: '' }, EVP_HIDE = new Set(), EVMOM = {}, EVBAD = {};   // EVBAD: the moments marked as a corrupted recording (moment_broken), by event
    // EVMOM: the events' shortened moments (event_moments), by event   // EVP_HIDE: the events this member dismissed
-const EVP = { kind: '', all: false, rec: false, hidden: false, n: 40 };
+const EVP_JUST = new Set();   // shared from the list just now: they stay in it, marked
+const EVP = { kind: '', all: false, rec: true, hidden: false, n: 40 };
 const EVP_KINDS = [['', 'Всички'], ['card', 'Картони'], ['off', 'Засади'], ['pen', 'Дузпи'], ['goal', 'Голове'], ['var', 'ВАР'], ['note', 'Бележки и моменти']];
 const evpKind = e => ['y', 'yr', 'r'].includes(e.k) ? 'card' : /засад|офсайд|offside/i.test([e.why, e.what, e.txt].join(' ')) ? 'off'
   : ['pen', 'miss'].includes(e.k) || /дузп/i.test(e.why || '') ? 'pen' : ['goal', 'og'].includes(e.k) ? 'goal' : ['var', 'void'].includes(e.k) ? 'var' : 'note';
@@ -5461,25 +5824,26 @@ const EV_TITLE = { other: 'Момент', var: 'ВАР проверка', void: 
 function evPoolHtml(){
   if (EVPOOL.err) return `<div class="warn">Събитията не се заредиха: ${esc(EVPOOL.err)} <button class="small" data-evpre>Опитай пак</button></div>`;
   if (!EVPOOL.at) return LOADING('Зареждаме събитията от мачовете…', true);
-  const have = new Map(VIDEOS.filter(v => v.event_ref).map(v => [v.event_ref, v]));
+  const have = new Map(VIDEOS.filter(v => v.event_ref && !vHidden(v)).map(v => [v.event_ref, v]));
   // (the same situation already in Videos from another event — the statistics' card and a member's mark of it)
-  const same = x => { if (!x.at || have.has(x.ref)) return null; const p = momProposal(x.m, x.e, x.at); return momDup(x.at.rec, p.a, p.b); };
-  const base = EVPOOL.list.filter(x => (EVP.all || (!have.has(x.ref) && !same(x))) && (!EVP.rec || x.at) && (EVP.hidden || !EVP_HIDE.has(x.ref)) && !EVBAD[x.ref]);   // (a corrupted recording: not offered)
+  const same = x => { if (!x.at || have.has(x.ref)) return null; const p = momProposal(x.m, x.e, x.at), d = momDup(x.at.rec, p.a, p.b); return d && !vHidden(d) ? d : null; };
+  const base = EVPOOL.list.filter(x => (EVP.all || EVP_JUST.has(x.ref) || (!have.has(x.ref) && !same(x))) && (!EVP.rec || x.at) && (EVP.hidden || !EVP_HIDE.has(x.ref)) && !EVBAD[x.ref]);   // (a corrupted recording: not offered)
   const list = base.filter(x => !EVP.kind || evpKind(x.e) === EVP.kind), n = k => base.filter(x => !k || evpKind(x.e) === k).length;
   const row = x => {
     const v = have.get(x.ref) || same(x), m = x.m, sc = m.home_score != null ? `${m.home_score}:${m.away_score}` : '–', hid = EVP_HIDE.has(x.ref);
     return `<li class="evp" data-key="evp ${esc(x.ref)}"><b class="evpm">${esc(x.e.min ? x.e.min + "'" : '–')}</b>
       <div class="evpt"><div class="evpe">${evText(x.e)}</div>
         <div class="muted"><a href="${esc(matchHref(m))}" data-noi18n>${esc(teamName(m.home_name))} ${esc(sc)} ${esc(teamName(m.away_name))}</a> · <span>${esc(LEAGUES[m.league] || '')}</span> · <span>${esc(m.kickoff ? bgDay(Date.parse(m.kickoff)) : '')}</span>
-          · <span>${x.at ? `${x.at.exact ? 'отбелязано в записа' : '≈ по минутата'} ${esc(fmtDur(x.at.t))}` : 'без момент в записа'}</span></div></div>
-      <div class="evpa">${v ? `<button class="small" data-vplay="${esc(v.id)}" data-vq="${esc(v.id)}">✓ Във Видео</button>`
+          ${x.at ? '' : ' · <span>без момент в записа</span>'}</div>
+        ${x.at ? `<button class="evpv" data-evpadd="${esc(x.ref)}" title="Изгледайте го и преместете началото и края">${PLAY_ICON}Преглед</button>` : ''}</div>
+      <div class="evpa">${x.at && !hid ? saveBtn('evsave', x.ref) : ''}${v ? `<button class="small" data-vplay="${esc(v.id)}" data-vq="${esc(v.id)}">✓ Във Видео</button>`
         : hid ? `<button class="small" data-evpshow="${esc(x.ref)}" title="Пак го предлагай">Върни</button>`
-        : (x.at ? `<button class="small primary" data-evpadd="${esc(x.ref)}" title="Преглед: изгледайте го, преместете началото и края, сменете името и го добавете">➕ Добави</button>`
+        : (x.at ? `<button class="small primary" data-evshare="${esc(x.ref)}" title="Става клип във Видео за всички членове">Сподели</button>`
           : `<a class="btn small" href="${esc(matchHref(m))}" title="Отбележете началото на полувремето в записа: минутите водят до момента">Отбележи полувремето</a>`)
           + `<button class="small link evphide" data-evphide="${esc(x.ref)}" title="Не го предлагай" aria-label="${esc(I18N.tr('Не го предлагай') + ': ' + [x.e.min && x.e.min + "'", x.e.p, teamName(m.home_name) + ' – ' + teamName(m.away_name)].filter(Boolean).join(' '))}">✕</button>`}</div></li>`;
   };
   return `<div class="evpool">
-    <p class="vhint">Всички отбелязани събития от мачовете — без смените; личните бележки на членовете не са тук. ➕ Добави го прави момент във Видео: линк към записа в ebfu.net, от около 20 секунди преди момента до около минута след него (началото и краят се местят после в плейъра). Нищо не се качва.</p>
+    <p class="vhint">„Запази“ пази момента само за вас. „Сподели“ го прави клип във „Видео“ за всички членове.</p>
     <div class="chips">${EVP_KINDS.map(([k, l]) => `<button class="chip${EVP.kind === k ? ' on' : ''}" data-evpk="${k}">${esc(l)}<span class="n">${n(k)}</span></button>`).join('')}</div>
     <div class="bar evpbar"><label class="ck"><input type="checkbox" data-evpo="rec"${EVP.rec ? ' checked' : ''}>Само с момент в записа</label><label class="ck"><input type="checkbox" data-evpo="all"${EVP.all ? ' checked' : ''}>И вече добавените</label>
       ${EVP_HIDE.size ? `<label class="ck"><input type="checkbox" data-evpo="hidden"${EVP.hidden ? ' checked' : ''}>И скритите (${EVP_HIDE.size})</label>` : ''}
@@ -5582,6 +5946,9 @@ function rlBuild(){
       if (rlState(m).done) continue;
       if (EBFU_V.m[key]) items.push({ type: 'match', id, m }); else if (!EBFU_V.x[key]) unknown.push(m);
     }
+  } else if (REELS.mid === 'mine') {
+    for (const y of SAVES.list) { const x = savedEv(y); if (x) { const p = momProposal(x.m, x.e, x.at); items.push({ type: 'ev', id: String(x.m.id), m: x.m, x, a: p.a, b: p.b, title: y.title }); } }
+    if (items.length) items.push({ type: 'end', id: 'mine', m: items[items.length - 1].m });
   } else if (rrOf(REELS.mid)) {
     const rr = rrOf(REELS.mid);
     for (const g of rrGroups(rr.lg, rr.r)) if (!rr.id || g.id === rr.id) for (const x of rrPlays(g, rr.f)) { const p = momProposal(x.m, x.e, x.at); items.push({ type: 'ev', id: g.id, m: x.m, x, a: p.a, b: p.b, title: p.title }); }
@@ -5621,7 +5988,7 @@ const rlLooking = () => !!(EBFU_RUN || EBFU_Q.length) || (REELS.unknown || []).s
 async function rlSheets(){
   if (!REELS.open || !SB) return;
   if (rlInRound()) return;
-  const mid = REELS.mid, g = rrOf(mid) ? [...new Set(REELS.items.map(x => String(x.m.id)))] : mid ? [mid] : [], whole = g.filter(id => !SHEETS.byMatch.has(id));
+  const mid = REELS.mid, g = rrOf(mid) || mid === 'mine' ? [...new Set(REELS.items.map(x => String(x.m.id)))] : mid ? [mid] : [], whole = g.filter(id => !SHEETS.byMatch.has(id));
   if (whole.length) {
     const { data } = await SB.from('match_sheets').select('match_id,found,complete,home,away,officials,stadium,competition,fetched_at').in('match_id', whole);
     for (const r of data || []) { REELS.sheets[r.match_id] = (r.officials || []).filter(o => o && o.n); if (!SHEETS.byMatch.has(r.match_id)) SHEETS.byMatch.set(r.match_id, r); }
@@ -5771,7 +6138,7 @@ function rrHtml(){
   const ev = rrGroups(c.lg, c.r).flatMap(g => rrPlays(g, c.f)), n = ev.length, k = ev.filter(x => SEEN.set.has(x.ref)).length;
   const icon = { g: 'goal', v: 'var' };
   return `<div class="rrb" data-key="rrb"><div class="rrc">
-      <button class="rrplay" data-rrplay${n ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>${n ? RR_KINDS.find(x => x[0] === c.f)[2] : 'Няма такива моменти в кръга'}</span>${n ? `<i>${k && k < n ? `${k} от ${n}` : c.f ? n : plural(n, 'момент', 'момента')}</i>` : ''}</button>
+      <div class="rrpl"><button class="rrplay" data-rrplay${n ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>${n ? RR_KINDS.find(x => x[0] === c.f)[2] : 'Няма такива моменти в кръга'}</span>${n ? `<i>${k && k < n ? `${k} от ${n}` : c.f ? n : plural(n, 'момент', 'момента')}</i>` : ''}</button><button class="rrall" data-rlevents title="Всички моменти в списък: запазете или споделете с едно докосване"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Списък</button></div>
       <div class="rrfs" role="group" aria-label="Кои моменти">${c.kinds.map(([f, l]) => `<button class="${f === c.f ? 'on' : ''}" aria-pressed="${f === c.f}" data-rrf="${f}">${f ? `<svg viewBox="0 0 24 24" aria-hidden="true">${f === 'c' ? '<rect x="3" y="3" width="11" height="16" rx="2" fill="#ffd23f"/><rect x="10" y="6" width="11" height="16" rx="2" fill="#ef3b36"/>' : VPlayer.evIcon(icon[f], 'rrf' + f)}</svg>` : ''}${l}</button>`).join('')}</div></div>
     <div class="rrg" data-key="rrg" data-own></div></div>`;
 }
@@ -5933,6 +6300,7 @@ const rrDragged = () => Date.now() - RR.drag < 350;
 }
 // after the last moment: the choice to go on
 function rlEnd(){
+  if (REELS.mid === 'mine') return `<div class="rend"><h2>Край на запазените</h2><div class="renb"><button data-rljump="0">Гледай отначало</button><button data-rlback>Към списъка</button></div></div>`;
   const rr = rrOf(REELS.mid);
   if (rr && !rlNext()) return `<div class="rend"><h2>${rr.id ? 'Край на моментите' : 'Край на кръга'}</h2>
     ${rr.id ? '<p>Това беше последният мач от кръга.</p>' : ''}
@@ -5948,7 +6316,7 @@ function rlEnd(){
 // the minutes of the match's moments, over the picture: a tap goes there
 const rlChip = (it, i) => it.type !== 'ev' ? '' : `<button class="${[i === REELS.i ? 'on' : '', SEEN.set.has(it.x.ref) ? 'seen' : ''].join(' ').trim()}" data-rljump="${i}"${i === REELS.i ? ' aria-current="true"' : ''}>${esc(it.x.e.min ? it.x.e.min + "'" : '•')}${it.x.e.k === 'y' || it.x.e.k === 'yr' || it.x.e.k === 'r' ? cardMark(it.x.e.k) : ['goal', 'pen', 'og'].includes(it.x.e.k) ? ballMark : ''}</button>`;
 function rlChipsHtml(){
-  const rr = rrOf(REELS.mid), all = rr && !rr.id;
+  const rr = rrOf(REELS.mid), all = REELS.mid === 'mine' || (rr && !rr.id);
   return REELS.items.map((it, i) => (all && it.type === 'ev' && (!i || REELS.items[i - 1].id !== it.id) ? `<span class="rcm" title="${esc(teamName(it.m.home_name) + ' – ' + teamName(it.m.away_name))}">${logoHtml(it.m.home_logo, it.m.home_name)}${logoHtml(it.m.away_logo, it.m.away_name)}</span>` : '') + rlChip(it, i)).join('');
 }
 function rlChips(){
@@ -5966,8 +6334,16 @@ const rlOver = (setup) => `<div class="rov">
     <select class="rspeed" aria-label="Скорост">${(setup ? [1, 2, 4, 8, 16] : [0.25, 0.5, 1, 1.5, 2]).map(s => `<option value="${s}"${s === 1 ? ' selected' : ''}>${s}×</option>`).join('')}</select>
     ${setup ? '' : '<button data-rlk="mute" aria-label="Звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg></button><button data-rlk="full" aria-label="На цял екран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>'}</div>`;
 const rlConnect = () => `<div class="rmsg"><p>Моментите се пускат от записите във видеоархива на ebfu.net, с вашия профил там.</p><button class="primary" data-rlpop>Свържи ebfu.net</button></div>`;
+// under each moment: keep it for oneself, share it with everyone (one tap each), or move its start and end
+const SAVE_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.8h11a1 1 0 0 1 1 1v15.4L12 15.6l-6.5 4.6V4.8a1 1 0 0 1 1-1z"/></svg>';
+function rlActs(it, idx){
+  const sv = SAVES.set.has(it.x.ref), sh = !!momShared(itMom(it));
+  return `<div class="ract"><button class="save${sv ? ' on' : ''}" data-rlsave="${idx}" aria-pressed="${sv}" title="Пази момента само за вас">${SAVE_IC}<span>${sv ? 'Запазен' : 'Запази'}</span></button>
+    <button class="${sh ? 'on' : ''}" data-rlshare="${idx}" title="Става клип във Видео за всички членове">${sh ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg><span>Споделен</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4M7.5 8.3L12 4l4.5 4.3M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span>Сподели</span>'}</button>
+    ${/^c:/.test(it.x.ref) ? '<span></span>' : `<button data-rltrim="${idx}" title="Скъсете момента или вижте по-широко и целия мач"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg><span>Редактирай</span></button>`}</div>`;
+}
 function rlEv(it, idx){
-  const st = rlState(it.m), bad = EVBAD[it.x.ref], rr = rrOf(REELS.mid);
+  const st = rlState(it.m), bad = EVBAD[it.x.ref], rr = REELS.mid === 'mine' ? {} : rrOf(REELS.mid);
   // a corrupted recording: two lines in the middle, what is wrong and what happened (no player)
   if (bad) return `<div class="rev rbad" data-rli="${idx}"><div class="rbadtx"><b>Видеото е повредено</b>
       <span>${esc(it.x.e.min ? it.x.e.min + "' " : '')}${evText(it.x.e)} · <span data-noi18n>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</span></span></div>
@@ -5976,9 +6352,9 @@ function rlEv(it, idx){
     <div class="revtop">${rr && !rr.id ? `<div class="revm" data-noi18n>${logoHtml(it.m.home_logo, it.m.home_name)}<span>${esc(teamName(it.m.home_name))} ${esc(it.m.home_score ?? '')}:${esc(it.m.away_score ?? '')} ${esc(teamName(it.m.away_name))}</span>${logoHtml(it.m.away_logo, it.m.away_name)}</div>` : ''}<b>${esc(it.x.e.min ? it.x.e.min + "'" : '')}</b> ${evText(it.x.e)}</div>
     <div class="rvwrap" data-own><div class="rvslot"></div>${rlOver(false)}<div class="rwait" hidden></div></div>
     <div class="revbot"><div class="revtx">${rlRef(it.id) ? `<div>Съдия <span data-noi18n>${esc(rlRef(it.id))}</span></div>` : ''}
-      <div class="muted">${it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
+      <div class="muted">${REELS.mid === 'mine' ? 'Виждате го само вие' : it.x.at.a != null ? 'скъсен момент' : it.x.at.exact ? 'отбелязано в записа' : '≈ по минутата'}${st.done ? '' : ' · полувремената не са отбелязани'}</div></div>
       <button class="rtrim rbadbtn" data-rlbad="${idx}" title="Записът на този момент е повреден: не се добавя във Видео и се показва само като текст" aria-label="Повредено видео">⚠</button>
-      <button class="rtrim" data-rltrim="${idx}" title="Скъсете момента или вижте по-широко и целия мач">✎ Редактирай</button></div></div>`;
+      ${rlActs(it, idx)}</div></div>`;
 }
 // Drawn over what is there (patchHtml): the slides already on the screen stay as they are, their crests and video too, and
 // new ones come in around them. (Rebuilt whole, the crests loaded again and the screen flickered each time the archive's
@@ -6004,17 +6380,18 @@ function rlPaint(keep){
     : unk && rlLooking() ? LOADING('Търсим записите на мачовете в ebfu.net…', true)
     : '<div class="rempty">Всички мачове от Втора лига със запис са с отбелязани полувремена.</div>';
   if (halves && !REELS.items.length && unk && !momCan() && EVPOOL.at) rlNeedConnect({ league: '', id: '' });
-  box.classList.toggle('inmatch', !!gm || !!rr);
+  box.classList.toggle('inmatch', !!gm || !!rr || REELS.mid === 'mine');
   box.classList.toggle('inround', inRound);
   patchHtml(box, `<div class="rtop" data-key="rtop">
       ${REELS.mid && !halves ? `<button class="rclose" data-rlback aria-label="${REELS.page ? 'Назад към мача' : REELS.view === 'round' ? 'Назад към кръга' : 'Назад към мачовете'}">←</button>` : '<button class="rclose" data-rlclose aria-label="Затвори">✕</button>'}
       ${gm ? `<b class="rtt" data-noi18n>${esc(teamName(gm.home_name))} ${esc(gm.home_score ?? '')}:${esc(gm.away_score ?? '')} ${esc(teamName(gm.away_name))}</b>`
       : rr ? `<b class="rtt">${esc(rndName(rr.lg, rr.r))}${rr.f ? `, ${esc(RR_KINDS.find(k => k[0] === rr.f)[1])}` : ''}</b>`
+      : REELS.mid === 'mine' ? '<b class="rtt">Запазени моменти</b>'
       : inRound ? rrHead()
       : REELS.mid && !halves ? '' : `<div class="seg" role="tablist" aria-label="Какво да показва"><button role="tab" aria-selected="false" data-rlmode="round">По кръг</button><button role="tab" class="${halves ? '' : 'on'}" aria-selected="${!halves}" data-rlmode="all">Мачове</button><button role="tab" class="${halves ? 'on' : ''}" aria-selected="${halves}" data-rlmode="halves"><span class="rlg">Полувремена, Втора лига</span><span class="rsh">Полувремена</span></button></div>`}
       ${momCan() ? '' : '<button class="rconn" data-rlpop aria-label="Свържи ebfu.net">Свържи<span class="rlg"> ebfu.net</span></button>'}
       <span class="rpos">${rlPos()}</span></div>
-    ${gm || rr ? `<div class="rchips" data-key="rchips" role="group" aria-label="Моментите по минути">${rlChipsHtml()}</div>` : ''}
+    ${gm || rr || (REELS.mid === 'mine' && REELS.items.length) ? `<div class="rchips" data-key="rchips" role="group" aria-label="Моментите по минути">${rlChipsHtml()}</div>` : ''}
     ${empty || (inRound ? rrHtml() : inList ? rlListHtml() : `<div class="rlist" tabindex="-1" data-key="rlist ${esc(REELS.mid)}">${REELS.items.map((it, i) => `<section class="rslide ${it.type}" data-key="${esc(rlKeyOf(it))}" data-rls="${i}">${it.type === 'match' ? rlCard(it) : it.type === 'end' ? rlEnd() : rlEv(it, i)}</section>`).join('')}</div>`)}
     ${REELS.setup ? rlSetupHtml() : ''}`);
   egPaint();
@@ -6477,17 +6854,17 @@ async function rlMark(key, at){
   // the minutes now lead to the moments: the events are worked out again (in the background)
   loadEventPool(true).then(() => { if (REELS.open && !REELS.setup) { rlBuild(); rlPaint(); } });
 }
-function reelsOpen(mode, mid){
+function reelsOpen(mode, mid, ref){   // (mid: a match, or 'mine': the moments this member kept)
   if (!approved()) { toast('Кадрите са за одобрените членове.'); return; }
   Object.assign(REELS, { open: true, mode: mode || 'all', mid: '', page: !!mid, i: 0, n: 40, setup: null, pop: false, popNo: false, fbLoad: {} });
   reelPlay();   // (the clip in the button waits under it)
   if (!$('#reels')) { const d = document.createElement('div'); d.id = 'reels'; d.hidden = true; document.body.appendChild(d); }
   if (VPlayer.isOpen && VPlayer.isOpen()) VPlayer.close();
   seenLoad();
-  if (mid) rlMatch(mid); else { REELS.view = 'round'; rlBuild(); rlPaint(); }
+  if (mid) rlMatch(mid, ref); else { REELS.view = 'round'; rlBuild(); rlPaint(); }
   loadEventPool().then(() => {
     if (!REELS.open) return;
-    if (REELS.mid && !REELS.items.length) { rlMatch(REELS.mid); return; }
+    if (REELS.mid && !REELS.items.length) { rlMatch(REELS.mid, ref); return; }
     rlBuild(); if (!REELS.setup) rlPaint(true); rlSheets();
   });
   rlSheets();
@@ -6539,7 +6916,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-reelm]')) { e.preventDefault(); reelsOpen('all', e.target.closest('[data-reelm]').dataset.reelm); return; }
   const box = e.target.closest('#reels');
   if (!box) return;
-  const t = e.target.closest('[data-rlclose],[data-rlopen],[data-rllist],[data-rlback],[data-rljump],[data-rllg],[data-rlmore],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok],[data-rropen],[data-rrplay],[data-rrf],[data-rrgo]');
+  const t = e.target.closest('[data-rlclose],[data-rlopen],[data-rllist],[data-rlback],[data-rljump],[data-rllg],[data-rlmore],[data-rlmode],[data-rlsetup],[data-rlsetclose],[data-rlk],[data-rlmark],[data-rlnext],[data-rlpop],[data-rlsave],[data-rlshare],[data-rlevents],[data-rltrim],[data-rlretry],[data-rlbefore],[data-rlbfno],[data-rlfull],[data-rlbad],[data-rlok],[data-rropen],[data-rrplay],[data-rrf],[data-rrgo]');
   if (!t) return;
   e.preventDefault();
   const d = t.dataset;
@@ -6560,6 +6937,9 @@ document.addEventListener('click', e => {
   else if (d.rlk) rlKey(d.rlk);
   else if (d.rlmark) rlMark(d.rlmark);
   else if ('rlpop' in d) { REELS.pop = true; REELS.popMsg = null; rlPaint(); const u = $('#rlEbfuForm input'); if (u) u.focus(); }
+  else if (d.rlsave) { const it = REELS.items[d.rlsave]; if (it) saveMoment(itMom(it)); }
+  else if (d.rlshare) { const it = REELS.items[d.rlshare]; if (it) shareMoment(itMom(it)); }
+  else if ('rlevents' in d) { reelsClose(); go('videos/events'); }
   else if (d.rltrim) rlTrim(Number(d.rltrim));
   else if (d.rlbad) rlBad(Number(d.rlbad), true, t);
   else if (d.rlok) rlBad(Number(d.rlok), false, t);
@@ -6861,11 +7241,12 @@ async function bulkAction(kind, value){
   await loadVideos();
   toast(`Клипове: ${ids.length} — ${what}.`);
 }
-function toast(t){
+function toast(t, act){   // (act: [a button's name, what it does])
   let el = $('#toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = t; el.classList.add('on');
-  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3500);
+  if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = I18N.tr(act[0]); b.onclick = () => { el.classList.remove('on'); act[1](); }; el.appendChild(b); }
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.classList.remove('on'); el.textContent = ''; }, act ? 6000 : 3500);
 }
 
 /* --- admin: the categories --- */
@@ -7207,7 +7588,13 @@ function initVideosUI(){
     if (e.target.closest('[data-evpre]')) { loadEventPool(true); return; }
     const ea = e.target.closest('[data-evpadd]'); if (ea) { evpReview(ea.dataset.evpadd); return; }
     const eh = e.target.closest('[data-evphide],[data-evpshow]'); if (eh) { evpHide(eh.dataset.evphide || eh.dataset.evpshow, 'evphide' in eh.dataset); return; }
-    if (e.target.closest('[data-vaddgo]')) { vLeave('videos'); $('#vManage').open = true; const u = $('#vUp details'); if (u) u.open = true; return; }
+    const vg = e.target.closest('[data-vgo]'); if (vg) { vLeave(vg.dataset.vgo); return; }
+    const rk = e.target.closest('[data-rkm]'); if (rk) { RANK_M = rk.dataset.rkm; renderVideos(); return; }
+    const sp = e.target.closest('[data-svplay]'); if (sp) { reelsOpen('all', 'mine', sp.dataset.svplay); return; }
+    const es = e.target.closest('[data-evsave],[data-evshare]');
+    if (es) { const ref = es.dataset.evsave || es.dataset.evshare, x = EVPOOL.list.find(y => y.ref === ref); if (x) { const mo = evMom(x); if ('evsave' in es.dataset) saveMoment(mo); else { EVP_JUST.add(ref); shareMoment(mo); } } return; }
+    const ss = e.target.closest('[data-svshare],[data-svdel]');
+    if (ss) { const x = SAVES.list.find(y => y.event_ref === (ss.dataset.svshare || ss.dataset.svdel)), mo = x && savedMom(x); if (mo) 'svshare' in ss.dataset ? shareMoment(mo) : saveMoment(mo); return; }
     if (e.target.closest('[data-vhome]')) { vLeave('videos'); return; }
     const ct = e.target.closest('.vctb[data-vcat]');
     if (ct && !ct.closest('.vct.go')) {
@@ -9354,7 +9741,7 @@ function setHtml(){
     <div class="card"><h2>Екран</h2>${seg('data-htheme', theme, [['', 'Като телефона'], ['light', 'Светъл'], ['dark', 'Тъмен']])}<h2>Език</h2>${seg('data-hlang', EN ? 'en' : 'bg', [['bg', 'Български'], ['en', 'English']])}</div>
     ${hasAdmin() ? `<div class="card"><button class="pf-sw" role="switch" aria-checked="${isAdmin()}" data-hadmin><span><b>Админски режим</b><span class="muted">Показва бутоните и страниците за администратори на това устройство.</span></span><i aria-hidden="true"></i></button></div>` : ''}
     <div class="card"><h2>Моите клипове</h2>${clips.length ? `<ul class="sharedin">${clips.slice(0, 5).map(v => `<li><a href="#video-${esc(v.id)}"><b data-noi18n>${esc(v.title)}</b></a>${v.match ? `<span class="muted" data-noi18n>${esc(v.match)}</span>` : ''}</li>`).join('')}</ul>${clips.length > 5 ? `<p class="muted">Общо: ${clips.length}</p>` : ''}` : '<p class="muted">Още нямате качени клипове.</p>'}
-      <div class="bar"><a class="btn primary" href="#videos">Качи клип</a></div></div>
+      <div class="bar"><button class="primary" data-add>Качи клип</button></div></div>
     <div class="card"><h2>Бележки, които съм споделил</h2>${out.length ? `<ul class="sharedin">${out.map(x => `<li><a href="${matchHref(x.m)}"><b data-noi18n>${esc(teamName(x.m.home_name))} – ${esc(teamName(x.m.away_name))}</b></a><span class="muted">${x.to.map(nm).join(', ')}</span></li>`).join('')}</ul>` : '<p class="muted">Още не сте споделяли бележки. Споделят се от страницата на мача.</p>'}</div>
     ${sharedInCard()}
     <div class="card"><h2>Профил</h2>${avCard()}<p>${viaEbfuAddr(USER.email) ? 'Влизате с профила си в ebfu.net' : `<span data-noi18n>${esc(USER.email)}</span>`}</p><p><b>Статус:</b> <span>${status}</span></p>
@@ -10609,7 +10996,7 @@ function memberSeen(rows){
     if (had) had.remove();
     if (html) el.insertAdjacentHTML('beforeend', html);
     const nm = MEMBER_NAMES[el.dataset.uav], by = el.nextElementSibling;
-    if (nm) { el.querySelector('i').innerHTML = histInit(nm); if (by && by.dataset.uname !== undefined) { by.textContent = nm; by.dataset.noi18n = ''; } }
+    if (nm) { el.querySelector('i').innerHTML = histInit(nm); const at = by && (by.dataset.uname !== undefined ? by : by.querySelector('[data-uname]')); if (at) { at.textContent = nm; at.dataset.noi18n = ''; } }
   });
 }
 // a member's photo by their name, wherever a name is shown. One not known yet is asked for (all of the screen's together)
@@ -11873,6 +12260,12 @@ function ebfuPlay(m, i, at){
         ${approved() ? momNewHtml(recKey(m, v, j)) : ''}
         ${NOTE_LG.has(m.league) && approved() ? ebfuDetailsHtml(m, v, j) : ''}</div>`;
       box.onclick = e => {
+        if (e.target.closest('[data-momlast]')) {
+          const t = VPlayer.time(); if (t == null || t < 3) return;
+          const rec = recKey(m, v, j), a = Math.max(0, t - 30), min = momMin(m, rec, t - 1, t);
+          saveMoment({ ref: momOwnRef(rec, a), m, rec, a, b: t, title: `Момент · ${teamName(m.home_name)} – ${teamName(m.away_name)}${min ? ' ' + min + "'" : ''}`, minutes: min });
+          return;
+        }
         const nm = e.target.closest('[data-momnew]');
         if (nm) { const t = VPlayer.time(); momStart({ vid: 0, rec: recKey(m, v, j), m, a: t != null ? Math.max(0, t - 20) : NaN, b: t != null ? t + 40 : NaN }); return; }
         const em = e.target.closest('[data-evmom]');
@@ -14111,14 +14504,13 @@ function bindStoryEvents(container, redraw){
     if (b.dataset.act === 'upload') { artPickOpen(s); return; }
   });
 }
-// a new upload for the story: the upload form, filled in from it
+// a new upload for the story: „Добави“, filled in from it
 function artUpload(s){
   {
       const mins = new Set(); extractTargets(s).forEach(a => (X[a.aid] ? X[a.aid].minutes : []).forEach(m => mins.add(minLabel(m).replace("'", ''))));
-      PREFILL = { article_key: s.rep.aid, article_url: s.rep.link, storyTitle: s.rep.title, title: '', match: storyMatch(s),
+      addOpen({ article_key: s.rep.aid, article_url: s.rep.link, storyTitle: s.rep.title, title: '', match: storyMatch(s),
         match_date: ymd(new Date(s.first)), minutes: [...mins].join(', '), division: s.divs.find(d => d !== 'unk' && d !== 'eur') || '',
-        region: VIEW === 'world' || (VIEW === 'results' && isWorld(FB.league)) ? 'world' : 'bg' };
-      go('videos');
+        region: VIEW === 'world' || (VIEW === 'results' && isWorld(FB.league)) ? 'world' : 'bg' });
   }
 }
 
@@ -14132,13 +14524,14 @@ const PRIV = EN ? {
     ['Profile photo, if there is one', 'For your profile', 'The site shows it only to you, but the file opens for anyone who has its exact address.'],
     ['Posts, comments and uploaded videos', 'It is the content you share', 'Approved members see it.'],
     ['Your matches and busy days', 'For your calendar', 'Only you see them.'],
+    ['Moments you have kept', 'So you can find them again', 'Only you see them.'],
     ['Personal notes', 'For your own analysis', 'You see them, and the colleagues you share match notes with.'],
     ['Quiz results, news you have read, moments you have watched', 'So you can see your progress', 'Only you see them.'],
     ['Technical error reports', 'So we can fix the site: which screen and browser, and what did not work', 'The administrators see them.']],
   pw: 'Your password for the site is kept only encrypted and nobody can read it.',
   parts: [['Signing in with ebfu.net', ['Your ebfu.net password goes to ebfu.net once and is not kept. The connection with ebfu.net stays only on your device. The site keeps an encrypted fingerprint of your username, to recognise you next time. If you signed in with an email before, that is kept too.']],
     ['Where the data is', ['The database is with Supabase, on servers in Frankfurt, Germany. The site is served through Cloudflare. When someone registers, the administrators get an email through Resend. YouTube videos load from YouTube, which has its own rules.', 'We use no advertising cookies. Your browser keeps your sign-in, your settings and your matches from ebfu.net.']],
-    ['How long it is kept', ['For as long as you have a profile. When it is deleted, your email, photo, matches, busy days, notes on videos, quizzes, comments and uploaded videos are deleted too. Your posts stay with your name, and what you added to matches stays without a name. Ask, and we remove those as well.']]],
+    ['How long it is kept', ['For as long as you have a profile. When it is deleted, your email, photo, matches, busy days, notes on videos, quizzes, comments, kept moments and uploaded videos are deleted too. Your posts stay with your name, and what you added to matches stays without a name. Ask, and we remove those as well.']]],
   rights: 'Your rights', who: 'Who answers for the data', name: 'Petar Nikolov', ask: 'Write to that address to:',
   can: ['get a copy of your data', 'correct a mistake in it', 'have your profile deleted', 'object to how it is used'],
   end: ['We answer within a month. If you think your data is used wrongly, you can complain to the ', 'Commission for Personal Data Protection'],
@@ -14149,13 +14542,14 @@ const PRIV = EN ? {
     ['Снимка на профила, ако има', 'За профила ви', 'Сайтът я показва само на вас, но файлът се отваря от всеки, който има точния му адрес.'],
     ['Публикации, коментари и качени видеа', 'Това е съдържанието, което споделяте', 'Виждат ги одобрените членове.'],
     ['Вашите мачове и заети дни', 'За вашия календар', 'Виждате ги само вие.'],
+    ['Запазени моменти', 'За да ги намирате отново', 'Виждате ги само вие.'],
     ['Лични бележки', 'За вашия анализ', 'Виждате ги вие и колегите, с които споделите бележки от мач.'],
     ['Резултати от тестове, прочетени новини, гледани моменти', 'За да виждате напредъка си', 'Виждате ги само вие.'],
     ['Технически отчети за грешки', 'За да поправяме сайта: екран, браузър и какво не е проработило', 'Виждат ги администраторите.']],
   pw: 'Паролата за сайта се пази само в шифрован вид и никой не може да я прочете.',
   parts: [['Вход с ebfu.net', ['Паролата ви за ebfu.net отива веднъж до ebfu.net и не се пази. Връзката с ebfu.net остава само на вашето устройство. В сайта се пази шифрован отпечатък на потребителското ви име, за да ви познаем при следващия вход. Ако преди това сте влизали с имейл, пази се и той.']],
     ['Къде са данните', ['Базата данни е при Supabase, на сървъри във Франкфурт, Германия. Сайтът се зарежда през Cloudflare. Когато някой се регистрира, администраторите получават имейл през Resend. Видеата от YouTube се зареждат от YouTube, който има свои правила.', 'Не използваме рекламни бисквитки. Браузърът ви пази входа, настройките и мачовете ви от ebfu.net.']],
-    ['Колко време се пазят', ['Докато имате профил. Когато той бъде изтрит, изтриват се и имейлът, снимката, вашите мачове, заетите дни, бележките към видеа, тестовете, коментарите и качените видеа. Публикациите ви остават с името ви, а добавеното към мачове остава без име. Ако поискате, махаме и тях.']]],
+    ['Колко време се пазят', ['Докато имате профил. Когато той бъде изтрит, изтриват се и имейлът, снимката, вашите мачове, заетите дни, бележките към видеа, тестовете, коментарите, запазените моменти и качените видеа. Публикациите ви остават с името ви, а добавеното към мачове остава без име. Ако поискате, махаме и тях.']]],
   rights: 'Вашите права', who: 'Кой отговаря за данните', name: 'Петър Николов', ask: 'Пишете на този имейл, за да:',
   can: ['получите копие от данните си', 'поправите грешка в тях', 'изтриете профила си', 'възразите срещу използването им'],
   end: ['Отговаряме до един месец. Ако смятате, че данните ви се използват неправилно, можете да подадете жалба в ', 'Комисията за защита на личните данни'],
