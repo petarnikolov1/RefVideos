@@ -2163,15 +2163,17 @@
   /* an iPhone, upright: the montage goes on behind the clock. Safari keeps that strip for itself: a fixed screen gives it one
      flat colour, only what the page has scrolled under it shows there. So here the screen is the page itself, --over taller, and
      opens scrolled by as much (gateOver); nothing fixed may touch the top edge */
-  html.gover{--over:64px;overscroll-behavior-y:none}
+  html.gover{--over:64px;overflow:visible!important;overscroll-behavior-y:none}
   html.gover body{position:static;min-height:0;overflow:visible!important} html.gover body::before{content:none}
   html.gover main>section:not(#view-account){display:none}
-  html.gover #accountBox .gate{position:absolute;inset:0 0 auto;overflow:visible}
-  html.gover #accountBox .gin{min-height:calc(100dvh + var(--over))}
-  html.gover #accountBox .gtop{margin-top:var(--over)}
-  html.gover #accountBox .gvid{height:calc(min(133.4vw,68vh) + var(--over))}
+  html.gover .gate{position:absolute;inset:0 0 auto;overflow:visible}
+  /* connecting ebfu.net, over any page: that page is away while it is open (its bars are fixed), the same screen is all there is */
+  html.gover #ebfuGate{position:static} html.gover body:has(>#ebfuGate)>:not(#ebfuGate,#toast,#live){display:none!important}
+  html.gover .gin{min-height:calc(100dvh + var(--over))}
+  html.gover .gtop{margin-top:var(--over)}
+  html.gover .gvid{height:calc(min(133.4vw,68vh) + var(--over))}
   /* behind the clock the montage is light enough to be seen as a picture; it darkens from there down to the name */
-  html.gover #accountBox .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 122px,rgb(11 42 30/0) 190px,rgb(11 42 30/0) 40%,rgb(11 42 30/.62) 67%,rgb(11 42 30/.93) 87%,var(--night))}
+  html.gover .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 122px,rgb(11 42 30/0) 190px,rgb(11 42 30/0) 40%,rgb(11 42 30/.62) 67%,rgb(11 42 30/.93) 87%,var(--night))}
   @media (min-aspect-ratio:1/1){
     .gvid{position:fixed;inset:0;height:auto}
     .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.55),rgb(11 42 30/0) 22%),linear-gradient(90deg,rgb(11 42 30/.94),rgb(11 42 30/.78) 32%,rgb(11 42 30/.12) 68%,rgb(11 42 30/.12))}
@@ -2183,11 +2185,14 @@
   /* a form on an upright screen: the montage fills all of it, as light as at the start above the form and dark only behind
      its words, enough for them to be read over its lightest frame */
   @media not all and (min-aspect-ratio:1/1){
-    .gate:not([data-step="start"]) .gvid,html.gover #accountBox .gate:not([data-step="start"]) .gvid{height:100%}
+    .gate:not([data-step="start"]) .gvid,html.gover .gate:not([data-step="start"]) .gvid{height:100%}
     .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.62),rgb(11 42 30/.5) 58px,rgb(11 42 30/.08) 140px)}
-    html.gover #accountBox .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 122px,rgb(11 42 30/.08) 200px)}
+    html.gover .gate:not([data-step="start"]) .gvid::after{background:linear-gradient(180deg,rgb(11 42 30/.22) 0,rgb(11 42 30/.22) 34px,rgb(11 42 30/.62) 76px,rgb(11 42 30/.5) 122px,rgb(11 42 30/.08) 200px)}
     .gate:not([data-step="start"]) .gin{padding-bottom:0}
     .gate:not([data-step="start"]) .gbody{padding-bottom:max(4px,env(safe-area-inset-bottom) - 14px);background:rgb(11 42 30/.72)}
+    /* and on an iPhone the picture goes on behind Safari's bar at the bottom too: the page is longer than the screen by --under */
+    html.gover .gate:not([data-step="start"]) .gin{min-height:calc(100dvh + var(--over) + var(--under))} html.gover{--under:120px}
+    html.gover .gate:not([data-step="start"]) .gbody{padding-bottom:calc(max(4px,env(safe-area-inset-bottom) - 14px) + var(--under))}
     .gate:not([data-step="start"]) .gbody::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:150px;background:linear-gradient(180deg,rgb(11 42 30/0),rgb(11 42 30/.2) 35%,rgb(11 42 30/.56) 75%,rgb(11 42 30/.72));pointer-events:none}
     .gate:not([data-step="start"]) .form input,.gate .gbtn.line{background:rgb(11 42 30/.5)}
     .gate:not([data-step="start"]) :is(.gwhy p,.gnote,.gtext,.gwho){color:#eef3ec} .gate:not([data-step="start"]) :is(.gerr,.msg.err){color:#ffd2d3}
@@ -9171,17 +9176,21 @@ const gateShell = (close, attrs = '') => `<div class="gate" ${attrs}><div class=
       <header class="gtop"><span class="gbrand" data-noi18n><svg viewBox="0 0 32 32" aria-hidden="true"><line x1="16" y1="1" x2="16" y2="31"/><circle cx="16" cy="16" r="12"/><circle class="spot" cx="16" cy="16" r="2.4"/></svg>eRefBG</span>
         ${close ? `<button type="button" class="gclose" ${close} aria-label="Затвори">${GATE_X}</button>` : ''}</header>
       <div class="gbody"></div></div></div>`;
-const gateTop = () => { const g = $('#accountBox .gate'); if (g) g.scrollTop = 0; if (GATE_OVER) scrollTo(0, GATE_OVER); };
+const gateTop = () => { const g = $('#accountBox .gate'); if (document.getElementById('ebfuGate')) return; if (g) g.scrollTop = 0; if (GATE_OVER) scrollTo(0, GATE_OVER); };
 // an iPhone, upright: the screen is the page itself, scrolled a little, so that the montage shows behind the clock (html.gover)
-let GATE_OVER = 0;
+let GATE_OVER = 0, GATE_PAGE = null;
 const GATE_IPHONE = /iP(?:hone|od)/.test(navigator.userAgent);
 function gateOver(){
-  const on = GATE_IPHONE && !GATE_WIDE.matches && VIEW === 'account' && !!$('#accountBox .gate'), was = GATE_OVER;
+  const eg = !!document.getElementById('ebfuGate'), was = GATE_OVER;
+  const on = GATE_IPHONE && !GATE_WIDE.matches && (eg || (VIEW === 'account' && !!$('#accountBox .gate')));
   if (!on && !was) return;
+  if (on && eg && !GATE_PAGE) GATE_PAGE = { y: scrollY, at: location.hash };   // (the page under ebfu.net's form: back to the same place after it)
+  const back = GATE_PAGE && !(on && eg) ? GATE_PAGE : null;
+  if (back) GATE_PAGE = null;
   document.documentElement.classList.toggle('gover', on);
   GATE_OVER = on ? 64 : 0;
   history.scrollRestoration = on ? 'manual' : 'auto';   // (after a reload Safari puts the page back where it was, over this)
-  if (on !== !!was) scrollTo(0, GATE_OVER);
+  if (on !== !!was) scrollTo(0, !on && back && back.at === location.hash ? back.y : GATE_OVER);
   if (on) GATE_KEEP.forEach(t => setTimeout(gateKeep, t));
 }
 // The strip shows the montage only while the page is scrolled by GATE_OVER. A scroll asked for too early (the page not laid
@@ -9191,12 +9200,17 @@ const GATE_KEEP = [0, 120, 500, 1500, 3500];
 function gateKeep(){
   if (GATE_OVER && scrollY < GATE_OVER && !document.activeElement.matches('input')) scrollTo(0, GATE_OVER);
 }
-// pulled down to its very top, it goes back by itself (not while something is typed: the keyboard moves the page)
+// pulled down to its very top, or up into what only lies behind Safari's bar, it goes back by itself (not while something is
+// typed: the keyboard moves the page)
 let GATE_BACK = 0;
+const gateRest = () => {
+  const g = document.querySelector('#ebfuGate .gate') || $('#accountBox .gate'), under = g && g.dataset.step !== 'start' ? 120 : 0;
+  return Math.min(Math.max(scrollY, GATE_OVER), Math.max(GATE_OVER, document.documentElement.scrollHeight - under - innerHeight));
+};
 window.addEventListener('scroll', () => {
   if (!GATE_OVER) return;
   clearTimeout(GATE_BACK);
-  GATE_BACK = setTimeout(() => { if (GATE_OVER && scrollY < GATE_OVER && !document.activeElement.matches('input')) scrollTo({ top: GATE_OVER, behavior: 'smooth' }); }, 160);
+  GATE_BACK = setTimeout(() => { if (!GATE_OVER || document.activeElement.matches('input')) return; const y = gateRest(); if (Math.abs(scrollY - y) > 1) scrollTo({ top: y, behavior: 'smooth' }); }, 160);
 }, { passive: true });
 const gateLook = () => { if (GATE_OVER) [0, 350].forEach(t => setTimeout(gateKeep, t)); };
 ['pageshow', 'load', 'resize', 'focus'].forEach(k => window.addEventListener(k, gateLook));
@@ -9399,11 +9413,11 @@ function ebfuGate(ctx, force){
 function egPaint(){
   const c = REELS.open && REELS.pop ? { form: 'rlEbfuForm', close: 'data-rlpopclose', busy: REELS.popBusy, msg: REELS.popMsg } : EG.open ? { form: 'ebfuGateForm', close: 'data-egclose', busy: EG.busy, msg: EG.msg } : null;
   let el = document.getElementById('ebfuGate');
-  if (!c) { if (el) { el.remove(); gateVideo(); } return; }
+  if (!c) { if (el) { el.remove(); gateOver(); gateVideo(); } return; }
   const blocked = recentFails().length >= 2, msg = blocked ? { cls: 'err', text: 'Два неуспешни опита за последните 30 минути. Опитайте по-късно.' } : c.msg;
   const key = JSON.stringify([c, blocked]);
   if (el && el._key === key) return;   // (Кадри redraw often: what is typed, and the picture, stay)
-  if (!el) { el = document.createElement('div'); el.id = 'ebfuGate'; el.innerHTML = gateShell(c.close, 'data-step="connect" role="dialog" aria-modal="true" aria-labelledby="egH"'); document.body.appendChild(el); gateVideo(); }
+  if (!el) { el = document.createElement('div'); el.id = 'ebfuGate'; el.innerHTML = gateShell(c.close, 'data-step="connect" role="dialog" aria-modal="true" aria-labelledby="egH"'); document.body.appendChild(el); gateOver(); gateVideo(); }
   el._key = key;
   preserveForm(el, () => { el.querySelector('.gbody').innerHTML = `<h2 class="ghead" id="egH"><span class="gl lt">Свържете</span> <span class="gl" data-noi18n>ebfu.net</span></h2>
     <p class="gtext">${approved() ? 'Записите на мачовете се пускат от видеоархива на ebfu.net с вашия профил там.' : 'Свържете профила си в ebfu.net и ще бъдете одобрени веднага, без да чакате администратор.'}</p>
