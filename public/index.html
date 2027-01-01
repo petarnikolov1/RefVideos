@@ -20,7 +20,7 @@
   try {
     var l = JSON.parse(localStorage.getItem('bgRefWatch.lang') || '"bg"');
     document.documentElement.lang = l === 'en' ? 'en' : 'bg';
-    if (l === 'en') document.write('<script src="/i18n-en.js?v=a691b9ec"><\/script>');
+    if (l === 'en') document.write('<script src="/i18n-en.js?v=259804a5"><\/script>');
     /* not signed in: the site is only its sign-in screen, whatever the address (locked) */
     if (!Object.keys(localStorage).some(function(k){ return /^sb-.+-auth-token$/.test(k); })) document.documentElement.classList.add('gate0');
     if (!sessionStorage.getItem('bgRefWatch.intro')) { document.documentElement.classList.add('intro'); sessionStorage.setItem('bgRefWatch.intro', '1'); }
@@ -179,6 +179,52 @@
   /* members' videos: Referee Committee status, categories, admin tools */
   .badge.rcok{background:var(--ok)} .badge.rcno{background:var(--chip);color:var(--muted)}
   .vcard.picked{outline:2px solid var(--accent);outline-offset:-1px}
+  /* the stories at the top of Новини, and one open (#styv) */
+  #styRow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:12px calc(-1 * max(16px,env(safe-area-inset-right))) 4px calc(-1 * max(16px,env(safe-area-inset-left)));padding:2px 8px} #styRow::-webkit-scrollbar{display:none} #styRow[hidden]{display:none}
+  .stc{flex:0 0 112px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;color:var(--text);border-radius:14px}
+  .stcirc{position:relative;width:84px;height:84px;display:grid;place-items:center}
+  .string{position:absolute;inset:0;transform:rotate(-90deg)} .string circle{fill:none;stroke:var(--accent);stroke-width:4} .string circle.seen{stroke:var(--line);stroke-width:3}
+  .stin{position:relative;width:70px;height:70px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:inset 0 0 0 1px #d3ddd6}
+  .stin::before{content:"";position:absolute;left:calc(50% - .75px);top:0;bottom:0;width:1.5px;background:#c9d8ce}
+  .stin .tlogo,.stin .tinit{width:28px;height:28px;flex:0 0 28px;position:relative} .stin .tinit{background:#fff;color:#1d6b43;box-shadow:inset 0 0 0 1.5px #b9cbbf;font:700 12px/1 var(--f-head)}
+  .stc.seen .stin{background:#e2eae4}
+  .stnm{max-width:100%;font-size:13px;line-height:1.2;font-weight:650;text-align:center;overflow-wrap:anywhere} .stc.seen .stnm{font-weight:500;color:var(--muted)}
+  .stnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (min-width:700px){.stc{flex-basis:118px} .stcirc{width:92px;height:92px} .stin{width:77px;height:77px} .stin .tlogo,.stin .tinit{width:31px;height:31px;flex-basis:31px}}
+  html.sty-on,html.sty-on body{overflow:hidden} html.sty-on #fab{display:none} html.sty-on #toast{z-index:1300;bottom:calc(190px + env(safe-area-inset-bottom));background:#eef3ec;color:#0b2a1e}
+  #styv{position:fixed;inset:0;z-index:1190;background:#06140e;color:#fff;font-family:var(--f-body);outline:0;overflow:hidden} #styv[hidden]{display:none}
+  #styv .ststage,#styv .stvid{position:absolute;inset:0;overflow:hidden} #styv .ststage{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #styv .stback{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;filter:blur(22px) brightness(.42) saturate(1.1)}
+  #styv video{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform}
+  #styv .stembed{position:absolute;inset:0;display:grid;place-items:center} #styv .stembed[hidden]{display:none} #styv iframe{width:min(100%,calc((100dvh - 290px) * 1.7778));aspect-ratio:16/9;border:0;background:#000}
+  #styv.nopic .stvid{visibility:hidden}
+  #styv .stload{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;animation:spin 1s linear infinite} #styv .stload[hidden]{display:none}
+  #styv .stmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:110px 32px 200px;text-align:center;font-size:16px} #styv .stmsg[hidden]{display:none} #styv .stmsg p{margin:0;max-width:34ch}
+  #styv .stmsg button,#styv .stmsg .btn{min-height:48px;padding:0 22px;border:0;border-radius:24px;background:#fff;color:#0b2a1e;font:700 16px/48px var(--f-body)}
+  #styv .sttop{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 26px;background:linear-gradient(#06140ed9,#06140e99 60%,#06140e00);pointer-events:none}
+  #styv .stsegs{display:flex;gap:4px} #styv .stsegs span{flex:1;height:3.5px;border-radius:2px;background:#ffffff57;overflow:hidden} #styv .stsegs i{display:block;height:100%;background:#fff}
+  #styv .sthead{display:flex;align-items:center;gap:8px;padding-top:10px} #styv .sthead .tlogo,#styv .sthead .tinit{width:32px;height:32px;flex:0 0 32px}
+  #styv .tinit{background:#fff;color:#1d6b43;font:700 13px/1 var(--f-head)}
+  #styv .sttx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px} #styv .sttx b{font:700 17px/1.1 var(--f-head)} #styv .sttx span{font-size:13.5px;line-height:1.2;color:#dbe8e0}
+  #styv .stb{pointer-events:auto;flex:0 0 44px;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:22px;background:#06140e73;color:#fff}
+  #styv .stb svg,#styv .stnext>svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #styv .stbot{position:absolute;left:0;right:0;bottom:0;padding:44px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#06140e00,#06140ea6 34%,#06140ee6);pointer-events:none;display:flex;flex-direction:column;gap:12px}
+  #styv .stbot button{pointer-events:auto}
+  #styv .stcap{display:flex;align-items:flex-end;gap:10px} #styv .stcapt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px} #styv .stmin{font:800 30px/1 var(--f-num)}
+  #styv .stwhat{min-width:0;font:700 19px/1.2 var(--f-head);overflow-wrap:anywhere} #styv .stwhat .cd{margin-right:7px;width:11px;height:15px;vertical-align:-2px} #styv .stcapt small{flex-basis:100%;font-size:13.5px;color:#dbe8e0}
+  #styv .stacts{display:flex;gap:8px} #styv .stacts button{flex:1;min-width:0;height:48px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:24px;background:#ffffff26;color:#fff;font:700 16px/1 var(--f-body)}
+  #styv .stacts button.on{background:#fff;color:#0b2a1e} #styv .stacts svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round} #styv .stacts .on svg{fill:currentColor}
+  #styv .stnext{display:flex;align-items:center;gap:9px;width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:#ffffff1f;color:#fff;text-align:left} #styv .stnext .tlogo,#styv .stnext .tinit{width:28px;height:28px;flex:0 0 28px;font-size:11px}
+  #styv .stnext span:not(.tinit){flex:1;min-width:0} #styv .stnext small{display:block;font-size:13px;line-height:1.2;color:#dbe8e0} #styv .stnext b{display:block;font:700 16px/1.2 var(--f-head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #styv .sttop,#styv .stbot{transition:opacity .15s} #styv.held .sttop,#styv.held .stbot{opacity:0}
+  #styv.paused .ststage::after{content:"";position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px;border-radius:50%;background:#06140eb3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='white'/%3E%3C/svg%3E") center/38px no-repeat} #styv.held .ststage::after{display:none}
+  #styv .starr{display:none;position:absolute;top:calc(50% - 26px);width:52px;height:52px;border-radius:26px;left:16px} #styv .starr[data-ststep="1"]{left:auto;right:16px} @media (hover:hover){#styv .starr{display:grid}}
+  #styv.embed .stfit,#styv.embed [data-stsound],#styv.nopic .stfit,#styv.nopic [data-stsound]{display:none}
+  #styv :is(button,a):focus-visible{outline:3px solid #fff;outline-offset:2px}
+  @media (min-aspect-ratio:1/1){ #styv .stfit{display:none}
+    #styv .stbot{max-width:760px;margin:0 auto;flex-direction:row;flex-wrap:wrap;align-items:center;background:none;left:0;right:0} #styv::after{content:"";position:absolute;left:0;right:0;bottom:0;height:130px;background:linear-gradient(#06140e00,#06140ee6);pointer-events:none} #styv .stbot{z-index:1}
+    #styv .stcap{flex:1 1 260px} #styv .stacts{flex:0 1 320px} #styv .stnext{flex:1 1 100%} }
+  @media (max-height:520px){ #styv .stnext{display:none} #styv .stbot{padding-top:10px} }
   /* the gallery: a picture and the title; the rest is in the player (vplayer.js) */
   .vbar{display:flex;align-items:center;gap:10px;margin:14px 0 2px;flex-wrap:wrap}
   .vbar .muted{flex:1}
@@ -2187,6 +2233,7 @@ try { const t = JSON.parse(localStorage.getItem('bgRefWatch.theme')); if (t === 
     <!-- the top of the news: a search box that looks like one (a magnifier), the Filters button outlined with its icon and
          name, Refresh; under them the main categories, all four in sight (Новини: all, the three leagues; Свят: all, national
          teams, European cups, the top 5 leagues). The Filters panel opens under them; what is switched on shows as pills -->
+    <div id="styRow" role="group" aria-label="Нови клипове по мачове" hidden></div>
     <div id="newsFilters">
       <div class="fbar">
         <label class="qbox"><svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" placeholder="Търси отбор, съдия" aria-label="Търси в новините" enterkeyhint="search"></label>
@@ -2262,6 +2309,7 @@ try { const t = JSON.parse(localStorage.getItem('bgRefWatch.theme')); if (t === 
 
 <script src="/table.js?v=ddc7283c"></script>
 <script src="/vplayer.js?v=d2ce13f7"></script>
+<script src="/storyframe.js?v=60fa564b"></script>
 <script>
 (() => {
 'use strict';
@@ -3918,7 +3966,7 @@ const splashWatch = () => { if (SPLASH_T || !SPLASH) return;
   SPLASH_T = setInterval(() => { splashCheck(); if (SPLASH.classList.contains('gone')) clearInterval(SPLASH_T); }, 250); };
 function renderAll(){
   renderNav();
-  addFab();
+  addFab(); styRow();
   syncPlayer();
   if (VIEW === 'bg' || VIEW === 'world') { LINK_UNTIL = performance.now() + 40; try { render(); } finally { LINK_UNTIL = Infinity; } lateLinks(); }
   else if (VIEW === 'results') { renderResults(); refreshMatchNews(); }
@@ -5171,7 +5219,7 @@ function momFindAround(id){
 // a recording found by the archive's look: the moments waiting for it play
 function momFound(){
   EBFU_VER++;
-  reelsFound();
+  reelsFound(); styFound();
   syncPlayer();
   if (VIEW === 'videos') renderVideos();
   if (MOM_WAIT) {   // (the event whose review waited for its recording)
@@ -5474,6 +5522,275 @@ function savedHtml(){
       <div class="evpa">${v ? `<button class="small" data-vplay="${esc(v.id)}" data-vq="${esc(v.id)}">✓ Във Видео</button>` : m ? `<button class="small primary" data-svshare="${ref}">Сподели</button>` : ''}
       ${m ? `<button class="small link evphide" data-svdel="${ref}" title="Махни от запазените" aria-label="Махни от запазените: ${esc(y.title)}">✕</button>` : ''}</div></li>`; }).join('')}</ul></div>`;
 }
+
+/* --- the stories at the top of Новини: a circle for each match with new clips (public/storyframe.js frames the picture) --- */
+// The matches whose clips came in the last STY_DAYS days, at most STY_MAX of them, and never fewer than the STY_MIN
+// latest ones. Every clip with a match counts: the moments of the recordings and what the members uploaded or linked. Who
+// added a clip is not shown here. An uploaded clip knows its match only by the names its member wrote, so the match itself
+// (crests, score, page) is looked for among the league's by those names, a day or two around the date.
+const STY_DAYS = 30, STY_MIN = 6, STY_MAX = 12, STY_SEEN_KEY = 'bgRefWatch.clipSeen', STY_FIT_KEY = 'bgRefWatch.clipFit';
+const STY = { open: false, list: [], g: 0, i: 0, at: 0, seen: new Set(loadJSON(STY_SEEN_KEY) || []), ver: 0, found: {}, fr: null, rec: '', fit: loadJSON(STY_FIT_KEY) === 'whole' ? 'whole' : 'auto' };
+const styName = (t, years) => { const s = norm(teamName(t)).replace(/^(?:пфк|фк|ск|офк) /, ''); return years ? s : s.replace(/ ?\b(?:18|19|20)\d\d\b/g, '').trim(); };
+const stySides = t => { const p = String(t || '').split(/\s+[–—-]\s+|\s*[–—]\s*/); return p.length === 2 && p[0].trim() && p[1].trim() ? p.map(x => x.trim()) : null; };
+// the match an uploaded clip is from, among these; '' date: the last one before the clip came
+function styMatch(sides, day, div, ms){
+  const same = (a, b) => a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ');
+  const of = years => ms.filter(m => (!div || LG_DIV[m.league] === div) && same(styName(m.home_name, years), styName(sides[0], years)) && same(styName(m.away_name, years), styName(sides[1], years)));
+  const t = Date.parse(day + 'T12:00:00Z'), l = of(true);
+  return (l.length ? l : of(false)).sort((a, b) => Math.abs(Date.parse(a.kickoff) - t) - Math.abs(Date.parse(b.kickoff) - t))[0] || null;
+}
+function styList(){
+  const gs = new Map();
+  for (const v of VIDEOS) {
+    if (v.region === 'world') continue;
+    const own = isMoment(v) ? CLIP_M[momRec(v).mid] : null, sides = own ? null : stySides(v.match);
+    if (!own && !sides) continue;
+    const ask = sides && vMatchKey(v.match) + '|' + (v.match_date || ''), m = own || STY.found[ask] || null, k = m ? 'm:' + m.id : 't:' + ask;
+    let g = gs.get(k);
+    if (!g) gs.set(k, g = { k, m, ask, sides, v0: v, at: 0, vids: [] });
+    g.vids.push(v); g.at = Math.max(g.at, Date.parse(v.created_at) || 0);
+  }
+  const all = [...gs.values()].sort((a, b) => b.at - a.at), since = Date.now() - STY_DAYS * 864e5;
+  const l = all.filter((g, i) => i < STY_MIN || g.at > since).slice(0, STY_MAX);
+  for (const g of l) {
+    g.vids.sort((a, b) => vMin(a) - vMin(b) || a.id - b.id);
+    g.home = g.m ? teamName(g.m.home_name) : g.sides[0]; g.away = g.m ? teamName(g.m.away_name) : g.sides[1];
+    g.left = g.vids.filter(v => !STY.seen.has(v.id)).length;
+  }
+  return l.filter(g => g.left).concat(l.filter(g => !g.left));   // (the watched ones last)
+}
+// the matches of the uploaded clips, each looked for once
+async function styFind(list){
+  for (const g of list) {
+    if (g.m || g.ask in STY.found) continue;
+    STY.found[g.ask] = null;
+    const v = g.v0, day = v.match_date || sofiaDay(v.created_at), t = Date.parse(day + 'T12:00:00Z');
+    const { data, error } = await SB.from('football_matches').select('id,league,round,kickoff,status,home_name,away_name,home_score,away_score,home_logo,away_logo')
+      .gte('kickoff', new Date(t - (v.match_date ? 2.5 : 21) * 864e5).toISOString()).lte('kickoff', new Date(t + (v.match_date ? 2.5 : 1) * 864e5).toISOString()).limit(1000);
+    if (error) { log('A clip\'s match could not be looked for: ' + error.message); continue; }
+    const m = styMatch(g.sides, day, v.division, data || []);
+    if (m) { CLIP_M[m.id] = CLIP_M[m.id] || m; STY.found[g.ask] = m; STY.ver++; styRow(); }
+  }
+}
+const styRing = g => { const n = g.vids.length, r = 48, c = 2 * Math.PI * r, gap = n === 1 ? 0 : Math.min(9, c / n * 0.35);
+  return `<svg class="string" viewBox="0 0 100 100" aria-hidden="true">${g.vids.map((v, i) => `<circle cx="50" cy="50" r="${r}" class="${STY.seen.has(v.id) ? 'seen' : ''}" stroke-dasharray="${(c / n - gap).toFixed(2)} ${(c - c / n + gap).toFixed(2)}" stroke-dashoffset="${(-(c / n) * i - gap / 2).toFixed(2)}"/>`).join('')}</svg>`; };
+const styCrest = (g, side) => g.m ? logoHtml(g.m[side + '_logo'], g.m[side + '_name']) : `<span class="tinit" data-noi18n>${esc(initials(g[side]))}</span>`;
+function styRow(){
+  const box = $('#styRow'), on = VIEW === 'bg' && approved() && VIDEOS.length > 0;
+  if (!box) return;
+  const list = on ? styList() : [];
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const key = [VID_VER, STY.ver, STY.seen.size, EN].join('|');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    patchHtml(box, list.map(g => `<button class="stc${g.left ? '' : ' seen'}" data-key="st ${esc(g.k)}" data-sty="${esc(g.k)}" aria-label="${esc(`${g.home} – ${g.away}`)}, ${esc(I18N.tr(g.left ? plural(g.left, 'нов клип', 'нови клипа') : 'изгледано'))}">
+      <span class="stcirc">${styRing(g)}<span class="stin">${styCrest(g, 'home')}${styCrest(g, 'away')}</span></span>
+      <span class="stnm" data-noi18n>${esc(g.home)}<br>${esc(g.away)}</span></button>`).join(''));
+  }
+  if (list.some(g => !g.m && !(g.ask in STY.found))) styFind(list);
+}
+// what happened in the clip: its title without the match's name in it; a moment's kind when nothing else is left
+const STY_KIND = { goal: 'Гол', pen: 'Гол от дузпа', og: 'Автогол', miss: 'Пропусната дузпа', y: 'Жълт картон', yr: 'Втори жълт картон', r: 'Червен картон', void: 'Отменен гол', var: 'ВАР проверка' };
+function styText(v, g){
+  const kind = (/:([a-z]+)\|[^:]*$/.exec(v.event_ref || '') || [])[1] || '';
+  let t = String(v.title || '');
+  for (const n of [v.match, `${g.home} – ${g.away}`, `${g.home} - ${g.away}`]) if (n) { const i = t.toLowerCase().indexOf(n.toLowerCase()); if (i >= 0) t = t.slice(0, i) + t.slice(i + n.length); }
+  t = t.replace(/\s*\d+(?:\s*\+\s*\d+)?(?:-\d+)?['’′]\s*$/, '').replace(/^[\s·–-]+|[\s·–-]+$/g, '');
+  const name = /\p{L}{3}/u.test(t) ? t : STY_KIND[kind] || (isMoment(v) ? 'Момент' : 'Качен клип');
+  const c = kind === 'yr' || /^втори жълт/i.test(name) ? 'yr' : kind === 'r' || /^(?:директен )?червен/i.test(name) ? 'r' : kind === 'y' || /^жълт/i.test(name) ? 'y' : '';
+  return { name, card: c ? cardMark(c) : '' };
+}
+const styWide = v => /засад|offside/i.test(v.title || '') || /\|засад/i.test(v.event_ref || '') || [...vCats(v)].some(c => { const x = CATS_V.find(y => y.id === c); return x && /offside|засад/i.test(x.name); });   // (the whole line has to be seen)
+const styMom = (v, m) => ({ ref: v.event_ref || momOwnRef(v.ebfu_rec, Number(v.clip_start)), m, rec: v.ebfu_rec, a: Number(v.clip_start), b: Number(v.clip_end), title: v.title, minutes: v.minutes, note: v.description });
+const ST_IC = { x: '<path d="M6 6l12 12M18 6L6 18"/>', fill: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>', whole: '<path d="M3 8h3a2 2 0 0 0 2-2V3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M21 16h-3a2 2 0 0 0-2 2v3"/>',
+  on: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9a4.500 4.500 0 0 1 0 6"/>', off: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9.500l5 5M22 9.500l-5 5"/>', prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>' };
+const stIc = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ST_IC[k]}</svg>`;
+const styCur = () => { const g = STY.list[STY.g]; return g ? { g, v: g.vids[STY.i] } : {}; };
+const styVid = () => $('#styv video');
+function styOpen(k){
+  STY.list = styList();
+  STY.g = Math.max(0, STY.list.findIndex(g => g.k === k));
+  const g = STY.list[STY.g];
+  if (!g) return;
+  STY.i = Math.max(0, g.vids.findIndex(v => !STY.seen.has(v.id)));   // (from the first one not seen)
+  STY.open = true; STY.from = document.activeElement;
+  let el = $('#styv');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'styv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Клипове от мача'); el.tabIndex = -1;
+    el.innerHTML = `<div class="ststage"><canvas class="stback" width="32" height="18" aria-hidden="true"></canvas><div class="stvid"><video playsinline preload="auto" disablepictureinpicture></video></div><div class="stembed" hidden></div><div class="stload" hidden></div><div class="stmsg" hidden></div></div><button class="stb starr" data-ststep="-1" aria-label="Предишен клип">${stIc('prev')}</button><button class="stb starr" data-ststep="1" aria-label="Следващ клип">${stIc('next')}</button><div class="sttop"></div><div class="stbot"></div>`;
+    document.body.appendChild(el); styWire(el);
+  }
+  el.hidden = false; document.documentElement.classList.add('sty-on');
+  history.pushState({ sty: 1 }, '');
+  const v = styVid(); v.muted = REELS.muted === true;
+  styShow(); el.focus({ preventScroll: true });
+}
+function styClose(back = true){
+  if (!STY.open) return;
+  STY.open = false; styStop();
+  $('#styv').hidden = true; $('#styv .stembed').innerHTML = '';
+  document.documentElement.classList.remove('sty-on');
+  if (back && history.state && history.state.sty) history.back();
+  styRow();
+  if (STY.from && STY.from.isConnected) STY.from.focus({ preventScroll: true });
+}
+function styStop(){
+  if (STY.fr) { STY.fr.stop(); STY.fr = null; }
+  const v = styVid(); if (!v) return;
+  v.pause(); v._src = ''; v._range = null; if (v.hasAttribute('src')) { v.removeAttribute('src'); v.load(); }
+}
+// how a clip plays here: a moment as its own small file (the whole recording if it can't be cut), a file, or a frame of its site
+function stySource(v){
+  if (isMoment(v)) {
+    const rec = momRecording(v), a = Number(v.clip_start), b = Number(v.clip_end);
+    if (!rec) return { msg: vItem(v).msg, gate: !momCan() };
+    const whole = { src: '/ebfu/file?u=' + encodeURIComponent(rec.url), a, b };
+    return RL_WHOLE.has(rec.url) ? whole : { src: '/ebfu/clip?u=' + encodeURIComponent(rec.url) + '&a=' + mr1(a) + '&b=' + mr1(b), whole, rec: rec.url };
+  }
+  const x = vItem(v);
+  if (x.kind === 'file') return { src: x.src, cors: !!x.cors, embed: x.fallback };
+  if (x.kind === 'yt') return { embed: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.ytid)}?autoplay=1&playsinline=1&rel=0` };
+  if (x.kind === 'embed') return { embed: x.src };
+  return { msg: x.msg || 'Този клип се отваря в сайта, от който е.', href: x.href };
+}
+function styEmbed(src){
+  const el = $('#styv');
+  styStop(); el.classList.add('embed');
+  const b = el.querySelector('.stembed'); b.hidden = false;
+  b.innerHTML = `<iframe src="${esc(src)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Видео"></iframe>`;
+  el.querySelector('.stload').hidden = true;
+  stySeen();
+}
+function styShow(){
+  const el = $('#styv'), { g, v } = styCur();
+  if (!STY.open || !v) return;
+  styStop(); STY.at = v.id; STY.src = null;
+  el.classList.remove('embed', 'nopic', 'held', 'paused');
+  const emb = el.querySelector('.stembed'), msg = el.querySelector('.stmsg'), load = el.querySelector('.stload');
+  emb.hidden = true; emb.innerHTML = ''; msg.hidden = true; load.hidden = true;
+  el.querySelector('.stback').getContext('2d').clearRect(0, 0, 32, 18);
+  styBars();
+  if (isMoment(v)) momFind(v);
+  const s = stySource(v);
+  if (!s.src && !s.embed) {
+    el.classList.add('nopic'); msg.hidden = false;
+    msg.innerHTML = `<p>${esc(s.msg)}</p>${s.gate ? '<button data-stgate>Свържи ebfu.net</button>' : s.href ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener" data-sthref>Отвори клипа</a>` : ''}`;
+    return;
+  }
+  if (!s.src) { styEmbed(s.embed); return; }
+  load.hidden = false; styPlay(s);
+  // the next one is got ready
+  const n = g.vids[STY.i + 1] || (STY.list[STY.g + 1] && STY.list[STY.g + 1].vids[0]);
+  if (n && isMoment(n)) { momFind(n); const y = stySource(n); if (y.rec) setTimeout(() => { if (STY.open) rlWarm(y.src, y.rec); }, 1500); }
+}
+function styPlay(s){
+  const el = $('#styv'), o = styVid(), { v } = styCur();
+  if (STY.fr) STY.fr.stop();
+  STY.src = s; o._src = s.src; o._range = s.a != null ? { a: s.a, b: s.b } : null;
+  if (s.cors) o.crossOrigin = 'anonymous'; else o.removeAttribute('crossorigin');
+  o.src = s.src;
+  STY.fr = StoryFrame.run(o, el.querySelector('.stvid'), el.querySelector('.stback'));
+  STY.fr.set(STY.fit === 'whole' || styWide(v) ? 'whole' : 'auto');
+  styGo(o);
+}
+const styGo = o => o.play().catch(e => { if (e && e.name === 'NotAllowedError' && !o.muted) { o.muted = true; styBars(); o.play().catch(() => $('#styv').classList.add('paused')); } else if (e && e.name === 'NotAllowedError') $('#styv').classList.add('paused'); });
+function stySeen(){
+  const { v } = styCur();
+  if (!v || STY.seen.has(v.id)) return;
+  STY.seen.add(v.id);
+  saveJSON(STY_SEEN_KEY, [...STY.seen].slice(-600));
+}
+function styBars(){
+  const el = $('#styv'), { g, v } = styCur(), m = g.m, n = STY.list[STY.g + 1], x = styText(v, g), o = styVid(), fit = STY.fr ? STY.fr.mode : STY.fit === 'whole' || styWide(v) ? 'whole' : 'auto';
+  const sc = m && m.home_score != null ? `${m.home_score}:${m.away_score}` : '–';
+  el.querySelector('.sttop').innerHTML = `<div class="stsegs" aria-hidden="true">${g.vids.map((y, i) => `<span><i style="width:${i < STY.i ? 100 : 0}%"></i></span>`).join('')}</div>
+    <div class="sthead">${styCrest(g, 'home')}${styCrest(g, 'away')}<div class="sttx"><b data-noi18n>${esc(g.home)} ${sc} ${esc(g.away)}</b><span>${m ? esc(LEAGUES[m.league] || '') : ''}${m ? ' · ' : ''}${STY.i + 1} ${EN ? 'of' : 'от'} ${g.vids.length}</span></div>
+      <button class="stb" data-stsound aria-label="${o.muted ? 'Пусни звука' : 'Спри звука'}">${stIc(o.muted ? 'off' : 'on')}</button><button class="stb" data-stclose aria-label="Затвори">${stIc('x')}</button></div>`;
+  const mo = isMoment(v) && m ? styMom(v, m) : null, kept = mo && SAVES.set.has(mo.ref);
+  el.querySelector('.stbot').innerHTML = `<div class="stcap"><div class="stcapt">${v.minutes ? `<b class="stmin">${esc(v.minutes)}′</b>` : ''}<span class="stwhat">${x.card}<span data-noi18n>${esc(I18N.tr(x.name))}</span></span>${isMoment(v) || x.name === 'Качен клип' ? '' : '<small>Качен клип</small>'}</div>
+      <button class="stb stfit" data-stfit aria-pressed="${fit !== 'whole'}" aria-label="${fit === 'whole' ? 'Запълни екрана' : 'Покажи целия кадър'}">${stIc(fit === 'whole' ? 'fill' : 'whole')}</button></div>
+    <div class="stacts">${mo ? `<button data-stsave class="${kept ? 'on' : ''}" aria-pressed="${!!kept}">${SAVE_IC}${kept ? 'Запазен' : 'Запази'}</button>` : `<button data-stvid>${PLAY_ICON}Отвори клипа</button>`}${m ? '<button data-stmatch>Към мача</button>' : ''}</div>
+    ${n ? `<button class="stnext" data-stnextm>${styCrest(n, 'home')}${styCrest(n, 'away')}<span><small>Следва</small><b data-noi18n>${esc(n.home)} – ${esc(n.away)}</b></span>${stIc('next')}</button>` : ''}`;
+  if (EN) { I18N.el(el.querySelector('.sttop')); I18N.el(el.querySelector('.stbot')); I18N.el(el.querySelector('.stmsg')); }
+}
+function styStep(d){   // the next clip, then the next match; before the first one: the match before, at its last clip
+  const { g } = styCur();
+  if (!g) return;
+  if (g.vids[STY.i + d]) { STY.i += d; styShow(); return; }
+  styMatchStep(d, d < 0);
+}
+function styMatchStep(d, last){
+  const n = STY.list[STY.g + d];
+  if (!n) { if (d > 0) styClose(); else { const o = styVid(); if (o._src) { o.currentTime = o._range ? o._range.a : 0; styGo(o); } } return; }
+  STY.g += d; STY.i = last ? n.vids.length - 1 : Math.max(0, n.vids.findIndex(v => !STY.seen.has(v.id)));
+  styShow();
+}
+const styPause = on => { const o = styVid(); if (!o._src) return; if (on) o.pause(); else styGo(o); $('#styv').classList.toggle('paused', on); };
+function styWire(el){
+  const o = el.querySelector('video'), load = el.querySelector('.stload');
+  o.addEventListener('loadedmetadata', () => { const r = o._range; if (r && Math.abs(o.currentTime - r.a) > 1) o.currentTime = r.a; });
+  o.addEventListener('playing', () => { load.hidden = true; el.classList.remove('paused'); });
+  o.addEventListener('waiting', () => { if (o._src) load.hidden = false; });
+  o.addEventListener('ended', () => { if (o._src) { stySeen(); styStep(1); } });
+  o.addEventListener('error', () => {   // (a moment that can't be cut: the recording itself; a Drive file: Drive's own player)
+    const s = STY.src;
+    if (!o._src || !s) return;
+    if (s.whole) { RL_WHOLE.add(s.rec); styPlay(s.whole); return; }
+    if (s.embed) { styEmbed(s.embed); return; }
+    styStop(); load.hidden = true; el.classList.add('nopic');
+    const m = el.querySelector('.stmsg'); m.hidden = false; m.innerHTML = `<p>${esc(I18N.tr('Клипът не се зареди.'))}</p><button data-stagain>${esc(I18N.tr('Опитай пак'))}</button>`;
+  });
+  o.addEventListener('timeupdate', () => {
+    const r = o._range, a = r ? r.a : 0, b = r ? r.b : o.duration || 0;
+    if (!o._src || !b) return;
+    if (o.currentTime - a > 1.5) stySeen();
+    const bar = el.querySelectorAll('.stsegs i')[STY.i]; if (bar) bar.style.width = Math.max(0, Math.min(100, (o.currentTime - a) / (b - a) * 100)) + '%';
+    if (r && o.currentTime >= b) { stySeen(); styStep(1); }
+  });
+  // on the picture: a tap on the right two thirds goes on, on the left goes back; held, it waits; a swipe down closes, sideways changes the match
+  const st = el.querySelector('.ststage'); let d = null, hold = 0;
+  st.addEventListener('pointerdown', e => { if (e.target.closest('button,a,iframe') || e.button) return; d = { x: e.clientX, y: e.clientY, held: false }; clearTimeout(hold); hold = setTimeout(() => { if (d) { d.held = true; el.classList.add('held'); styPause(true); } }, 260); });
+  const up = (e, off) => {
+    clearTimeout(hold); if (!d) return;
+    const x = e.clientX - d.x, y = e.clientY - d.y, was = d; d = null; el.classList.remove('held');
+    if (was.held) { styPause(false); return; }
+    if (off) return;
+    if (y > 70 && y > Math.abs(x)) styClose();
+    else if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y)) styMatchStep(x < 0 ? 1 : -1);
+    else if (Math.abs(x) < 12 && Math.abs(y) < 12) { if (el.classList.contains('paused')) { styPause(false); return; } const r = st.getBoundingClientRect(); styStep((was.x - r.left) / r.width < 0.33 ? -1 : 1); }
+  };
+  st.addEventListener('pointerup', e => up(e)); st.addEventListener('pointercancel', e => up(e, true)); st.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button,a'), { g, v } = styCur();
+    if (!b || !v) return;
+    const k = b.dataset;
+    if ('stclose' in k) styClose();
+    else if ('ststep' in k) styStep(Number(k.ststep));
+    else if ('stsound' in k) { o.muted = !o.muted; REELS.muted = o.muted; styBars(); }
+    else if ('stfit' in k) { if (!STY.fr) return; const whole = STY.fr.mode !== 'whole'; STY.fr.set(whole ? 'whole' : 'auto'); if (!styWide(v)) { STY.fit = whole ? 'whole' : 'auto'; saveJSON(STY_FIT_KEY, STY.fit); } styBars(); }   // (an offside opens whole each time)
+    else if ('stsave' in k) saveMoment(styMom(v, g.m)).then(() => STY.open && styBars());
+    else if ('stvid' in k) { styClose(false); openVideo(v.id); }
+    else if ('stmatch' in k) { styClose(false); location.hash = matchHref(g.m).slice(1); }
+    else if ('stnextm' in k) styMatchStep(1);
+    else if ('stgate' in k) ebfuGate(null, true);
+    else if ('stagain' in k) styShow();
+  });
+}
+// a recording found meanwhile: the clip waiting for it plays
+function styFound(){ const { v } = styCur(); if (STY.open && v && isMoment(v) && !styVid()._src && momRecording(v)) styShow(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-sty]'); if (b) styOpen(b.dataset.sty); });
+document.addEventListener('keydown', e => {
+  if (!STY.open || document.querySelector('#ebfuGate')) return;
+  const k = e.key;
+  if (k === 'Escape') styClose(); else if (k === 'ArrowRight') styStep(1); else if (k === 'ArrowLeft') styStep(-1);
+  else if (k === ' ' && !e.target.closest('#styv button')) styPause(!styVid().paused);
+  else if (k === 'Tab') { const f = [...$('#styv').querySelectorAll('button,a,iframe')].filter(x => x.checkVisibility()); if (e.shiftKey ? document.activeElement === f[0] : document.activeElement === f[f.length - 1]) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } return; }
+  else return;
+  e.preventDefault();
+});
+window.addEventListener('popstate', () => { if (STY.open) styClose(false); });
+document.addEventListener('visibilitychange', () => { if (STY.open) styPause(document.hidden); });
 
 /* --- the month's ranking: who added the most clips (a file, a link, a shared moment) --- */
 let RANK_M = '';   // '2026-12'; '': this month

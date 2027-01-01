@@ -3,6 +3,8 @@
    News, names, team names and articles are not translated: they stay as they were written. */
 window.BGRW_EN = {
   exact: {
+    // the stories in Новини
+    'Предишен клип': 'Previous clip', 'Следващ клип': 'Next clip', 'Нови клипове по мачове': 'New clips by match', 'Клипове от мача': 'Clips from the match', 'изгледано': 'watched', 'Качен клип': 'Uploaded clip', 'Отменен гол': 'Disallowed goal', 'Пусни звука': 'Sound on', 'Спри звука': 'Sound off', 'Запълни екрана': 'Fill the screen', 'Покажи целия кадър': 'Show the whole picture', 'Отвори клипа': 'Open the clip', 'Към мача': 'To the match', 'Следва': 'Next', 'Този клип се отваря в сайта, от който е.': 'This clip opens on the site it is from.', 'Клипът не се зареди.': 'The clip did not load.',
     // „Добави“, one's kept moments, the month's ranking
     'Какво добавяте?': 'What are you adding?', 'Избирате видео от устройството си': 'Choose a video from your device', 'Запази момент': 'Save a moment', 'От записите на мачовете, без качване': 'From the match recordings, nothing to upload',
     'Сложи линк': 'Paste a link', 'YouTube, Facebook, Google Drive и други': 'YouTube, Facebook, Google Drive and others', 'Линк към клип или папка в Google Drive': 'A link to a clip, or to a Google Drive folder', 'Файл или папка в Google Drive трябва да са споделени като „Всеки с линка“.': 'A Google Drive file or folder must be shared as “Anyone with the link”.',
